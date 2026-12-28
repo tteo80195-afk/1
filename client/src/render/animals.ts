@@ -63,14 +63,19 @@ function lion(s: Skin): Model {
     const up: P = [0.001, Math.cos(a0 + dr * 0.5), Math.sin(a0 + dr * 0.5)];
     r.loft([{ p: pt(0, -0.02), r: [0.03, w * 0.7], b, t: tA }, { p: pt(0.28, 0.012), r: [0.05, w], b, t: tA }, { p: pt(0.62, 0.03), r: [0.045, w * 0.8], b: [b, 'mane', 0.45], t: tB }, { p: pt(0.88, 0.045), r: [0.03, w * 0.45], b: 'mane', t: tC }, { p: pt(1.08, 0.035), r: [0.006, 0.012], b: 'mane', t: tC }], { n: 6, up });
   }
-  for (let k = 0; k < 5; k++) { const q = (k - 2) * 0.062, h = 0.2 - Math.abs(k - 2) * 0.035; r.loft([{ p: [1.0, 1.44, q], r: [0.05, 0.05], b: 'head', t: 'mane0' }, { p: [0.95, 1.5 + h * 0.5, q * 1.3], r: [0.055, 0.055], b: 'head', t: 'mane1' }, { p: [0.78, 1.5 + h * 0.75, q * 1.7], r: [0.045, 0.05], b: 'head', t: 'accent' }, { p: [0.62, 1.46 + h * 0.3, q * 2], r: [0.01, 0.01], b: ['head', 'mane', 0.6], t: 'mane2' }], { n: 6, up: [1, 0, 0.01] }); } // kuokštas
+  // ilgos keteros sruogos nuo kaktos per nugarą – jas žaidėjas mato visą laiką
+  for (let k = 0; k < 15; k++) {
+    const row = k < 8 ? 0 : 1, m = row ? 7 : 8, i = row ? k - 8 : k, a = ((i + 0.5) / m - 0.5) * (row ? 2.5 : 2.1), l = (row ? 0.72 : 1.0) * (0.86 + ((i * 5) % 4) * 0.08), x0 = row ? 0.66 : 1.0, lift = row ? 0.035 : 0.05, w = row ? 0.075 : 0.07, b = row ? 'neck' : 'head';
+    const pt = (f: number, o: number): P => { const q = surf(x0 - l * f, a * (1 + f * 0.35), o + Math.sin(f * 7 + i * 1.9) * 0.012); if (f > 0.7) q[1] -= (f - 0.7) * 0.12; return q; }, up: P = [0.001, Math.cos(a), Math.sin(a)], L = i % 2;
+    r.loft([{ p: pt(0, 0), r: [0.03, w * 0.6], b, t: 'mane0' }, { p: pt(0.2, lift), r: [0.045, w], b, t: L ? 'mane0' : 'mane1' }, { p: pt(0.5, lift + 0.01), r: [0.042, w * 0.9], b: [row ? 'neck' : 'neck', 'mane', 0.4], t: L ? 'mane1' : 'accent' }, { p: pt(0.8, lift + 0.02), r: [0.034, w * 0.6], b: 'mane', t: L ? 'accent' : 'mane2' }, { p: pt(1.04, lift), r: [0.006, 0.01], b: 'mane', t: 'mane2' }], { n: 6, up });
+  }
   // galva: platus ilgas snukis, trikampė nosis, didelės gintarinės akys su antakiais
   r.loft([sec(0.82, 1.27, 0.18, 0.17, 'head'), sec(0.95, 1.3, 0.205, 0.205, 'head'), sec(1.06, 1.29, 0.19, 0.2, 'head'), sec(1.14, 1.245, 0.145, 0.17, 'head'), sec(1.23, 1.215, 0.105, 0.14, 'head', 'belly'), sec(1.33, 1.205, 0.095, 0.13, 'head', 'belly'), sec(1.39, 1.205, 0.05, 0.08, 'head', 'belly')], { n: 14 });
   r.loft([{ p: [1.04, 1.44, 0], r: [0.035, 0.08], b: 'head' }, { p: [1.16, 1.365, 0], r: [0.04, 0.066], b: 'head' }, { p: [1.29, 1.305, 0], r: [0.035, 0.062], b: 'head' }, { p: [1.385, 1.285, 0], r: [0.02, 0.058], b: 'head' }], { n: 10 });
   r.loft([{ p: [1.375, 1.315, 0], r: [0.022, 0.066], b: 'head', t: 'nose' }, { p: [1.395, 1.29, 0], r: [0.034, 0.06], b: 'head', t: 'nose' }, { p: [1.395, 1.25, 0], r: [0.026, 0.028], b: 'head', t: 'nose' }, { p: [1.39, 1.228, 0], r: [0.01, 0.008], b: 'head', t: 'dark' }], { n: 10, up: [1, 0, 0] });
   r.ball([1.4, 1.2, 0], [0.012, 0.035, 0.007], 'head', 'pupil', 6);
   r.loft([sec(1.02, 1.13, 0.06, 0.13, 'jaw', 'belly'), sec(1.16, 1.095, 0.05, 0.12, 'jaw', 'belly'), sec(1.29, 1.09, 0.042, 0.1, 'jaw', 'belly'), sec(1.35, 1.1, 0.025, 0.06, 'jaw', 'belly')], { n: 10 }); r.loft([sec(1.12, 1.135, 0.012, 0.1, 'jaw', 'dark'), sec(1.33, 1.128, 0.012, 0.08, 'jaw', 'dark')], { n: 8 });
-  r.loft([{ p: [1.25, 1.09, 0], r: [0.06, 0.055], b: 'jaw', t: 'mane0' }, { p: [1.23, 0.99, 0], r: [0.04, 0.045], b: 'jaw', t: 'mane1' }, { p: [1.16, 0.9, 0], r: [0.008, 0.008], b: 'jaw', t: 'accent' }], { n: 7, up: [1, 0, 0] });
+  r.loft([{ p: [1.25, 1.09, 0], r: [0.06, 0.055], b: 'jaw', t: 'mane1' }, { p: [1.23, 0.99, 0], r: [0.04, 0.045], b: 'jaw', t: 'accent' }, { p: [1.16, 0.9, 0], r: [0.008, 0.008], b: 'jaw', t: 'accent' }], { n: 7, up: [1, 0, 0] });
   both((q) => {
     r.ball([1.325, 1.2, q * 0.07], [0.075, 0.062, 0.07], 'head', 'belly', 9); // ūsų pagalvėlės
     r.ball([1.12, 1.355, q * 0.112], [0.056, 0.05, 0.052], 'head', 'dark', 9); r.ball([1.135, 1.355, q * 0.116], [0.052, 0.045, 0.048], 'head', 'eye', 10); r.ball([1.172, 1.355, q * 0.124], [0.02, 0.026, 0.023], 'head', 'pupil', 7); r.ball([1.186, 1.37, q * 0.118], [0.008, 0.009, 0.009], 'head', 'white', 5);

@@ -66,7 +66,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     move: t('Šliaužia tyliai, lipa sienomis, telpa į žemas angas. Puldama pakyla ir tampa aukštesnė.', 'Slithers silently, climbs walls, fits low gaps. Rears up while attacking.'),
     weak: t('Mažai gyvybių. Šaltis ją žaloja 30 % labiau.', 'Low health. Takes 30% more damage from cold.'),
     hp: 129, speed: 6, mv: { t90: 0.1, brake: 0.2, turn: 0.25 }, r: 0.36, h: 0.6, eye: 1.15, jump: 3.4, climb: 3.6, rear: 1.1, swim: 1.1,
-    resist: { cold: 1.3, venom: 0.5, blunt: 0.85 },
+    resist: { cold: 1.3, venom: 0.5, blunt: 0.85, quill: 0.8 },
     atk: { kind: 'proj', dmg: 7.32, rate: 0.42, range: 18, speed: 28, falloff: 7, grav: 3, radius: 0.16, poison: 6, type: 'venom', name: t('Nuodų spjūvis', 'Venom spit') },
     ab: [
       { id: 'pool', name: t('Nuodų bala', 'Venom pool'), desc: t('Išspjauna balą, kuri 6 s nuodija ir lėtina priešus.', 'Lobs a pool that poisons and slows enemies for 6 s.'), cd: 15, cast: 0.3, v: { speed: 17, r: 3, dur: 6, dps: 11, slow: 0.2 } },
