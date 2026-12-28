@@ -1,4 +1,4 @@
-import type { V3 } from './math.ts';
+import { hypot, type V3 } from './math.ts';
 
 /** Kietas kūnas: dėžė arba nuožulna (dir – kryptis, į kurią kyla). */
 export interface Solid {
@@ -197,7 +197,7 @@ export class Space {
     return best;
   }
   clear(a: V3, b: V3) {
-    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz);
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = hypot(dx, dy, dz);
     if (L < 1e-4) return true;
     return this.ray(a, { x: dx / L, y: dy / L, z: dz / L }, L) >= L - 1e-3;
   }

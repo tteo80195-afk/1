@@ -10,12 +10,17 @@ Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta�
 | Nr. | Būklė | Kaip tikrinau | Kas neveikia ar neišbandyta |
 |---|---|---|---|
 | 000 | įgyvendinta | `grep` nieko neranda; testai `tests/raundas.test.ts`; 40 mačų: vakarai 51,3 % raundų | kiaušiniu baigiasi 20–24 % raundų, reikia ≥ 25 % |
-| 001 | derinama | skaičiai perkelti, −40 % šuolyje, raganosio užmojis ir apsvaigimas (testas) | erelis ir kobra per stiprūs (K/D 2,1 ir 1,6), liūtas žūsta pirmas 48 % |
+| 001 | derinama | matuoklis dabar naudoja tuos pačius numerius kaip serveris | naujas judėjimas vėl pakeitė balansą, žr. 008 |
 | 002 | įgyvendinta | Playwright pats žaidė 45 s liūtu ir meška, klaidų konsolėje 0, nuotraukos peržiūrėtos | 3 raundai iš eilės ir ≤ 2 paspaudimai – dar tikrinsiu |
+| 003 | įgyvendinta | `npm test` (`tests/judejimas.test.ts`): kiekviena pora skiriasi ≥ 3 iš 6 dydžių ≥ 25 %; 60 s atsitiktinės įvesties 3 žemėlapiuose × 10 gyvūnų | lentelė: `RODYK=1 npx vitest run tests/judejimas.test.ts` |
+| 004 | įgyvendinta | `node e2e/smugis.mjs lion` (ir bear, eagle) matuoja kas 16 ms: blyksnis ir ženklas tame pačiame kadre, kameros pikas ≤ 48 ms, nulis iki 290 ms | garsai girdėti ausimi **neišbandyta**; priešo paprastos atakos užmojis tik animacijoje |
 | 005 | iš dalies | mediana 32 s | tikslas 35–65 s |
 | 006 | trys žemėlapiai pastatyti | testas: simetrija, keliai iki centro ir Lizdų | nuotraukos iš viršaus ir žaidėjo akių dar nedarytos |
 | 007 | įgyvendinta | 47 testai: visi gebėjimai, nuotoliai, sienos, determinizmas 3600 žingsnių | |
 | 008 | įgyvendinta | `npm run sim` rašo `sim-rezultatas.json` | 500 mačų balansas dar nepasiektas |
+| 013 | ištaisyta | `tests/kambarys.test.ts`: tyčinė klaida viename kambaryje kito nenutraukia; 6 mačai su neigiamais numeriais | rasta dar viena tos pačios šaknies klaida: serveryje botai netaikydavo į kitus botus, ištaisyta |
+| 014 | ištaisyta | šeideris su naujomis eilutėmis, spalva dauginama po vertimo, dydis pagal piešimo aukštį ir regos lauką; konsolėje klaidų 0 | |
+| 011 | pradėta | nuotraukos iš `viewer.html`: erelio sparnai, anakondos dėmės, kobros gobtas, liūto karčiai ir kojos pataisyti | siluetų lapas dar nepadarytas |
 
 ## Kadrų greitis
 Čia yra tik programinis vaizdavimas (be vaizdo plokštės), 10 kadrų/s. Tikrame kompiuteryje **neišbandyta**. Simuliacijos žingsnis p95 1–3 ms, 32–61 piešimo kvietimas, 106–263 tūkst. trikampių.

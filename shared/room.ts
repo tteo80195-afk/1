@@ -114,12 +114,14 @@ export class Room {
       if (this.closed || this.state !== 'play') return;
       const now = performance.now(); let n = 0;
       if (this.paused) this.next = now + 1;
-      while (this.next <= now && n++ < 12) { this.tick(); this.next += DT * 1000; if (this.state !== 'play') return; }
+      while (this.next <= now && n++ < 12) { try { this.tick(); } catch (e) { return this.fail(e); } this.next += DT * 1000; if (this.state !== 'play') return; }
       if (now - this.next > 500) this.next = now;
       this.timer = setTimeout(run, Math.max(1, this.next - performance.now()));
     };
     run();
   }
+  /** Klaida viename kambaryje uždaro tik jį – kiti kambariai žaidžia toliau. */
+  fail(e: unknown) { console.error(`kambarys ${this.code} uždarytas dėl klaidos:`, e); for (const c of [...this.clients]) { send(c, { t: 'err', m: 'room' }); this.leave(c); send(c, { t: 'left' }); } this.close(); }
   onInput(c: Client, a: number[]) {
     if (a.length !== 7 || a.some((v) => typeof v !== 'number' || !Number.isFinite(v))) return;
     const [seq, b, mx, mz, yaw, pitch, rt] = a; if (seq <= c.ack || (c.queue.length && seq <= c.queue[c.queue.length - 1].seq)) return;

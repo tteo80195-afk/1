@@ -11,7 +11,7 @@ export function playMatch(seed: number, pool: AnimalId[] = ANIMAL_IDS, map = 'co
   const T = teams ?? [pick(), pick()];
   const w = new World({ map, seed, win, buyTime: 0.1, history: false, mode });
   const bots = new Bots(w, seed + 5);
-  T.forEach((t, k) => t.forEach((a, i) => bots.addBot(w.add(k * 5 + i, a + k, k as 0 | 1, a, 0, true), SKILLS[1])));
+  T.forEach((t, k) => t.forEach((a, i) => bots.addBot(w.add(-100 - k * 5 - i, a + k, k as 0 | 1, a, 0, true), SKILLS[1])));
   w.start(); let plants = 0; const rounds: Result['rounds'] = []; let liveAt = 0, firstDone = [false, false];
   const X = new Map(w.players.map((p) => [p.id, { life: 0, first: 0, ab: {} as Record<string, [number, number]>, last: '', lastT: -1 }])); const t0 = performance.now();
   while (w.phase !== 'end' && w.tick < TICK * 3600) {

@@ -1,8 +1,9 @@
 import { ANIMALS, type AnimalId } from './animals.ts';
 import { rampTop, type Space } from './collision.ts';
 import type { MapDef } from './maps/builder.ts';
-import type { V3 } from './math.ts';
+import { hypot, type V3 } from './math.ts';
 
+let heapI = new Int32Array(16384), heapD = new Float32Array(16384); const grow = <T extends Int32Array | Float32Array>(a: T, b: T) => { b.set(a); return b; };
 /** Navigacijos grafas vienam gyvūnui: 1 m tinklelis, keli aukščiai, perėjimai pagal jo judėjimą. */
 export class Nav {
   nx: number[] = []; ny: number[] = []; nz: number[] = [];
@@ -13,7 +14,7 @@ export class Nav {
   // atbulinės briaunos atstumo laukams
   private rStart: Int32Array; private rFrom: Int32Array; private rCost: Float32Array; private rBrk: Uint8Array;
   n = 0;
-  private cache = new Map<number, Float64Array>();
+  private cache = new Map<number, Float32Array>();
   constructor(public map: MapDef, space: Space, animal: AnimalId, breakIdx: Map<number, number>) {
     const a = ANIMALS[animal], r = a.r * 0.92, sx = map.sx, sz = map.sz;
     const jumpH = a.hop ? 2.7 : a.glide ? 5 : (a.jump * a.jump) / 40 + 0.25;
@@ -51,7 +52,7 @@ export class Nav {
         if (!dx && !dz) continue;
         const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= sx || Z >= sz) continue;
         for (const j of grid[Z * sx + X]) {
-          const dh = this.ny[j] - this.ny[i]; let c = Math.hypot(dx, dz) * cost;
+          const dh = this.ny[j] - this.ny[i]; let c = hypot(dx, dz) * cost;
           if (dx && dz) { // įstrižai tik jei abu kaimynai laisvi tame pačiame lygyje
             const f = (q: number[]) => q.some((k) => Math.abs(this.ny[k] - this.ny[i]) < 0.6);
             if (Math.abs(dh) > 0.6 || !f(grid[z * sx + X]) || !f(grid[Z * sx + x])) continue;
@@ -81,33 +82,33 @@ export class Nav {
       for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
         const X = ix + dx, Z = iz + dz; if (X < 0 || Z < 0 || X >= sx || Z >= sz) continue;
-        for (const j of this.grid[Z * sx + X]) { const d = Math.hypot(this.nx[j] - x, this.nz[j] - z) + Math.abs(this.ny[j] - y) * 1.5; if (d < bd) { bd = d; best = j; } }
+        for (const j of this.grid[Z * sx + X]) { const d = hypot(this.nx[j] - x, this.nz[j] - z) + Math.abs(this.ny[j] - y) * 1.5; if (d < bd) { bd = d; best = j; } }
       }
       if (best >= 0 && r >= 1) break;
     }
     return best;
   }
   /** Atstumų laukas iki mazgo (Dijkstra). mask – jau išlaužtos sienos. */
-  field(goal: number, mask: number): Float64Array {
+  field(goal: number, mask: number): Float32Array {
     const key = goal * 1048576 + (mask & 1048575); const hit = this.cache.get(key);
     if (hit) return hit;
     if (this.cache.size > 900) { let k = 0; for (const q of this.cache.keys()) { this.cache.delete(q); if (++k > 300) break; } }
-    const D = new Float64Array(this.n).fill(1e9), H: number[] = [goal], P: number[] = [0]; D[goal] = 0;
-    while (H.length) {
-      const i = H[0], d = P[0]; const li = H.pop()!, lp = P.pop()!;
-      if (H.length) { let k = 0; for (;;) { let c = 2 * k + 1; if (c >= H.length) break; if (c + 1 < H.length && P[c + 1] < P[c]) c++; if (P[c] >= lp) break; H[k] = H[c]; P[k] = P[c]; k = c; } H[k] = li; P[k] = lp; }
+    const D = new Float32Array(this.n).fill(1e9), { rStart, rFrom, rCost, rBrk } = this; let H = heapI, P = heapD, n = 1; H[0] = goal; P[0] = 0; D[goal] = 0;
+    while (n) {
+      const i = H[0], d = P[0], li = H[--n], lp = P[n];
+      if (n) { let k = 0; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && P[c + 1] < P[c]) c++; if (P[c] >= lp) break; H[k] = H[c]; P[k] = P[c]; k = c; } H[k] = li; P[k] = lp; }
       if (d > D[i]) continue;
-      for (let e = this.rStart[i]; e < this.rStart[i + 1]; e++) {
-        const b = this.rBrk[e]; let c = this.rCost[e];
+      for (let e = rStart[i], E = rStart[i + 1]; e < E; e++) {
+        const b = rBrk[e]; let c = rCost[e];
         if (b && !(mask & (1 << (b - 1)))) { if (!this.breaker) continue; c += 3; }
-        const j = this.rFrom[e], nd = d + c;
-        if (nd < D[j]) { D[j] = nd; let k = H.length; H.push(j); P.push(nd); while (k) { const q = (k - 1) >> 1; if (P[q] <= nd) break; H[k] = H[q]; P[k] = P[q]; k = q; } H[k] = j; P[k] = nd; }
+        const j = rFrom[e], nd = Math.fround(d + c);
+        if (nd < D[j]) { D[j] = nd; if (n >= H.length) { H = heapI = grow(H, new Int32Array(n * 2)); P = heapD = grow(P, new Float32Array(n * 2)); } let k = n++; while (k) { const q = (k - 1) >> 1; if (P[q] <= nd) break; H[k] = H[q]; P[k] = P[q]; k = q; } H[k] = j; P[k] = nd; }
       }
     }
     this.cache.set(key, D); return D;
   }
   /** Kitas taškas link tikslo; žiūri kelis mazgus į priekį. */
-  next(from: number, F: Float64Array, mask: number, ahead = 4): { i: number; brk: boolean; up: boolean } {
+  next(from: number, F: Float32Array, mask: number, ahead = 4): { i: number; brk: boolean; up: boolean } {
     let i = from, brk = false, up = false;
     for (let s = 0; s < ahead; s++) {
       let b = -1, bd = F[i], bb = 0;
@@ -121,7 +122,7 @@ export class Nav {
       if (dh > 0.5) { if (s <= 1) { up = true; i = b; } break; }
       if (s > 0 && Math.abs(dh) > 0.6) break;
       // neperšokame kampo: kryptis neturi stipriai pasikeisti
-      if (s > 0) { const ax = this.nx[i] - this.nx[from], az = this.nz[i] - this.nz[from], bx = this.nx[b] - this.nx[i], bz = this.nz[b] - this.nz[i]; const l = Math.hypot(ax, az) * Math.hypot(bx, bz); if (l && (ax * bx + az * bz) / l < 0.9) break; }
+      if (s > 0) { const ax = this.nx[i] - this.nx[from], az = this.nz[i] - this.nz[from], bx = this.nx[b] - this.nx[i], bz = this.nz[b] - this.nz[i]; const l = hypot(ax, az) * hypot(bx, bz); if (l && (ax * bx + az * bz) / l < 0.9) break; }
       i = b;
     }
     return { i, brk, up };

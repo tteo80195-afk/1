@@ -2,7 +2,7 @@ import { ANIMALS, DROPS, ENERGY, ITEMS, type AnimalId, type DmgType } from './an
 import { Space, type Solid } from './collision.ts';
 import { MAPS, type MapDef } from './maps/index.ts';
 import type { Rect, Site } from './maps/builder.ts';
-import { clamp, d3, dirOf, dist2, DT, raySphere, rng, TICK, ticks, wrap, type Rng, type V3 } from './math.ts';
+import { hypot, clamp, d3, dirOf, dist2, DT, raySphere, rng, TICK, ticks, wrap, type Rng, type V3 } from './math.ts';
 import { aimOrigin, bodyHeight, newBody, stepBody, type Body, type Env, type Hooks, type Input } from './movement.ts';
 
 export type Mode = 'classic' | 'quick' | 'range';
@@ -172,7 +172,7 @@ export class World {
     p.carry = this.egg.st === 'carried' && this.egg.by === p.id;
     const od = p.dash;
     stepBody(p, i, this.env, DT, h);
-    const sp = Math.hypot(p.vx, p.vz);
+    const sp = hypot(p.vx, p.vz);
     const a = ANIMALS[p.animal];
     p.noise = p.ground && sp > a.speed * 0.6 ? (a.snake ? 5 : a.r > 0.7 ? 20 : 13) : 0;
     if (a.snake) this.chain(p, a.snake);
@@ -183,7 +183,7 @@ export class World {
   private chain(p: Player, len: number) {
     const seg = len * 0.22; let x = p.x, y = p.y, z = p.z;
     for (const t of p.trail) {
-      const dx = t.x - x, dy = t.y - y, dz = t.z - z, d = Math.hypot(dx, dy, dz) || 1;
+      const dx = t.x - x, dy = t.y - y, dz = t.z - z, d = hypot(dx, dy, dz) || 1;
       if (d > seg) { t.x = x + (dx / d) * seg; t.y = y + (dy / d) * seg; t.z = z + (dz / d) * seg; }
       if (d > seg * 6) { t.x = x; t.y = y; t.z = z; }
       x = t.x; y = t.y; z = t.z;
@@ -269,7 +269,7 @@ export class World {
     if (q.armor > 0 && left > 0) { const c = Math.min(q.armor, left); q.armor -= c; left -= c; }
     const real = Math.min(q.hp, left);
     q.hp -= left; q.tookTotal += n;
-    if (q.coilTo >= 0) { q.coilDmg += n; if (q.coilDmg >= a.ab[1].v.brk) this.uncoil(q); }
+    if (q.coilTo !== -1) { q.coilDmg += n; if (q.coilDmg >= a.ab[1].v.brk) this.uncoil(q); }
     if (by && by !== q) {
       by.dmgDone += real; this.gain(by, n * ENERGY.dmg); q.hurt.set(by.id, this.tick); q.hurtBy.set(by.id, (q.hurtBy.get(by.id) ?? 0) + real);
       if (o.melee && by.animal === 'lion' && by.ultT > 0) by.hp = Math.min(by.maxHp, by.hp + n * ANIMALS.lion.ab[3].v.heal);
@@ -285,8 +285,8 @@ export class World {
   }
   private kill(q: Player, by: Player | null, how: string, head: boolean) {
     q.alive = false; q.hp = 0; q.d++; q.useT = 0;
-    if (q.coilTo >= 0) this.uncoil(q);
-    if (q.coilBy >= 0) { const c = this.get(q.coilBy); if (c) this.uncoil(c); }
+    if (q.coilTo !== -1) this.uncoil(q);
+    if (q.coilBy !== -1) { const c = this.get(q.coilBy); if (c) this.uncoil(c); }
     const as: number[] = [];
     if (by && by !== q) {
       by.k++; this.gain(by, ENERGY.kill);
@@ -305,7 +305,7 @@ export class World {
   slow(q: Player, amt: number, dur: number) { if (q.slowT <= 0 || amt >= q.slowA) { q.slowA = amt; q.slowT = Math.max(dur, 0); } }
   stun(q: Player, dur: number) { q.stunT = Math.max(q.stunT, dur); if (q.dash > 0) q.dash = 0; q.useT = 0; }
   knock(q: Player, dx: number, dz: number, f: number, up = 3) {
-    const l = Math.hypot(dx, dz) || 1, w = ANIMALS[q.animal].r > 0.7 ? 0.6 : 1;
+    const l = hypot(dx, dz) || 1, w = ANIMALS[q.animal].r > 0.7 ? 0.6 : 1;
     q.vx = (dx / l) * f * w; q.vz = (dz / l) * f * w; q.vy = Math.max(q.vy, up * w); q.ground = false; q.climb = false; if (q.dash > 0) q.dash = 0;
   }
   poison(q: Player, total: number, by: Player) {
@@ -326,9 +326,9 @@ export class World {
       const s = rewind ? this.spheresAt(q, p.rt) : q.sph;
       let best = 1e9;
       for (let i = 0; i < s.length; i += 5) {
-        const dx = s[i] - me.x, dy = s[i + 1] - me.y, dz = s[i + 2] - me.z, D = Math.hypot(dx, dy, dz), dd = D - s[i + 3];
+        const dx = s[i] - me.x, dy = s[i + 1] - me.y, dz = s[i + 2] - me.z, D = hypot(dx, dy, dz), dd = D - s[i + 3];
         if (dd > range || dd >= best) continue;
-        const ax = s[i] - o.x, ay = s[i + 1] - o.y, az = s[i + 2] - o.z, A = Math.hypot(ax, ay, az) || 1;
+        const ax = s[i] - o.x, ay = s[i + 1] - o.y, az = s[i + 2] - o.z, A = hypot(ax, ay, az) || 1;
         const ang = Math.acos(clamp((ax * dir.x + ay * dir.y + az * dir.z) / A, -1, 1)) - Math.asin(Math.min(1, s[i + 3] / Math.max(A, s[i + 3])));
         if (ang > arc && !(dd < 0.5 && dx * dir.x + dz * dir.z > 0)) continue;
         if (!this.space.clear(me, { x: s[i], y: s[i + 1], z: s[i + 2] })) continue;
@@ -462,7 +462,7 @@ export class World {
       case 'blizzard': this.zone(p, 'blizzard', p.x, p.y, p.z, v.r, v.dur); break;
       case 'gust': {
         for (const { q } of this.inCone(p, v.range, v.arc)) { this.damage(q, v.dmg, 'blunt', p, { how: 'gust' }); this.knock(q, q.x - p.x, q.z - p.z, v.push, 4); }
-        for (const b of this.proj) if (b.team !== p.team && Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z) < v.range && Math.abs(wrap(Math.atan2(b.z - p.z, b.x - p.x) - p.yaw)) < 1.2) b.life = 0;
+        for (const b of this.proj) if (b.team !== p.team && hypot(b.x - p.x, b.y - p.y, b.z - p.z) < v.range && Math.abs(wrap(Math.atan2(b.z - p.z, b.x - p.x) - p.yaw)) < 1.2) b.life = 0;
         for (const z of this.zones) if (z.kind === 'fog' && dist2(z.x, z.z, p.x, p.z) < v.range) z.t = z.dur;
         break;
       }
@@ -519,7 +519,7 @@ export class World {
       if (v.stun) this.stun(q, v.stun);
       if (v.slow) this.slow(q, v.slow, 1.5);
       if (v.push) this.knock(q, p.dvx || q.x - p.x, p.dvz || q.z - p.z, v.push, 3.5);
-      if (ab.id === 'coil' && q.alive && q.coilBy < 0) {
+      if (ab.id === 'coil' && q.alive && q.coilBy === -1) {
         p.coilTo = q.id; q.coilBy = p.id; p.coilT = v.dur; p.coilDmg = 0; p.rootT = v.dur; q.rootT = v.dur; q.useT = 0; if (q.dash > 0) q.dash = 0;
         p.dash = 0; p.vx = p.vz = q.vx = q.vz = 0; break;
       }
@@ -532,8 +532,8 @@ export class World {
   /** Kiaušinio darbai: pakelti (1 s), padėti į Lizdą (2 s), išplėšti iš priešų Lizdo (3 s). */
   private use(p: Player, i: Input) {
     if (this.mode !== 'classic' || this.phase !== 'live') return;
-    const e = this.egg, hold = !!(i.b & 64) && p.stunT <= 0 && p.coilBy < 0 && p.burrow <= 0;
-    const calm = Math.hypot(p.vx, p.vz) < 0.8 && p.ground, near = (r: number) => dist2(p.x, p.z, e.x, e.z) < r && Math.abs(p.y - e.y) < 1.8;
+    const e = this.egg, hold = !!(i.b & 64) && p.stunT <= 0 && p.coilBy === -1 && p.burrow <= 0;
+    const calm = hypot(p.vx, p.vz) < 0.8 && p.ground, near = (r: number) => dist2(p.x, p.z, e.x, e.z) < r && Math.abs(p.y - e.y) < 1.8;
     let need = 0, what = '';
     if (hold && !this.over) {
       if (e.st === 'ground' && near(1.8)) { need = RULES.pick; what = 'picking'; }
@@ -585,7 +585,7 @@ export class World {
       p.poisonT = dec(p.poisonT);
       if (this.tick % ticks(1 / 3) === 0) this.damage(p, p.poisonDps / 3, 'venom', this.get(p.poisonBy) ?? null, { quiet: true, how: 'poison' });
     }
-    if (p.coilTo >= 0) {
+    if (p.coilTo !== -1) {
       const q = this.get(p.coilTo), v = ANIMALS.anaconda.ab[1].v; p.coilT = dec(p.coilT);
       if (!q || !q.alive || p.coilT === 0 || p.stunT > 0 || dist2(p.x, p.z, q.x, q.z) > 3.5) this.uncoil(p);
       else if (this.tick % ticks(0.2) === 0) this.damage(q, v.dps / 5, 'blunt', p, { how: 'coil', quiet: true });
@@ -596,14 +596,14 @@ export class World {
     const by = this.get(b.by); b.life -= DT;
     if (!by) { b.life = 0; return; }
     if (b.kind === 'stampede') {
-      const v = ANIMALS.rhino.ab[3].v, L = Math.hypot(b.vx, b.vz) * DT;
+      const v = ANIMALS.rhino.ab[3].v, L = hypot(b.vx, b.vz) * DT;
       for (const q of this.enemies(b.team)) if (!b.hit!.includes(q.id) && q.burrow <= 0 && dist2(b.x, b.z, q.x, q.z) < b.r + ANIMALS[q.animal].r * 0.5 && Math.abs(q.y - b.y + 1) < 2.2) { b.hit!.push(q.id); this.damage(q, b.dmg, 'blunt', by, { how: 'stampede' }); this.knock(q, b.vx, b.vz, v.push, 5); this.stun(q, v.stun); }
       const t = this.space.ray({ x: b.x, y: b.y, z: b.z }, { x: b.vx * DT / L, y: 0, z: b.vz * DT / L }, L + 0.6), s = this.space.rayHit;
       if (t < L + 0.6) { if (s?.kind === 'break') this.breakSolid(s); else if (s && s.y1 > 2) b.life = 0; }
       b.x += b.vx * DT; b.z += b.vz * DT; return;
     }
     b.vy -= b.grav * DT;
-    const L = Math.hypot(b.vx, b.vy, b.vz) * DT, d = { x: b.vx * DT / L, y: b.vy * DT / L, z: b.vz * DT / L }, o = { x: b.x, y: b.y, z: b.z };
+    const L = hypot(b.vx, b.vy, b.vz) * DT, d = { x: b.vx * DT / L, y: b.vy * DT / L, z: b.vz * DT / L }, o = { x: b.x, y: b.y, z: b.z };
     const t = this.space.ray(o, d, L), s = this.space.rayHit, wallHit = t < L - 1e-6;
     const atk = b.kind.startsWith('atk:');
     let end = wallHit ? t : L, hitP: Player | null = null;
@@ -623,7 +623,7 @@ export class World {
         } else { this.hitSolid(by, s, b.dmg * 0.7); this.hitDecoys(by, o, d, end + 0.1, b.dmg, 0.1); }
         this.ev.push({ k: 'pop', s: by.animal, x: b.x, y: b.y, z: b.z });
       } else this.burst(b, by);
-    } else if (atk) for (const z of this.zones) if (z.kind === 'decoy' && z.team !== b.team && Math.hypot(z.x - b.x, z.y + 0.4 - b.y, z.z - b.z) < 0.9) { z.hp -= b.dmg; b.life = 0; if (z.hp <= 0) z.t = z.dur; }
+    } else if (atk) for (const z of this.zones) if (z.kind === 'decoy' && z.team !== b.team && hypot(z.x - b.x, z.y + 0.4 - b.y, z.z - b.z) < 0.9) { z.hp -= b.dmg; b.life = 0; if (z.hp <= 0) z.t = z.dur; }
   }
   private burst(b: Proj, by: Player) {
     const v = ANIMALS[by.animal].ab[b.kind === 'mud' ? 2 : 0].v;
@@ -659,7 +659,7 @@ export class World {
       case 'needles':
         if (!by.alive) { z.t = z.dur; break; } z.x = by.x; z.y = by.y; z.z = by.z;
         if (every) { const c = this.centre(by); for (const q of this.players) if (q.team !== z.team && near(q, 3) && this.space.clear(c, this.centre(q))) this.damage(q, v(3).dps / 5 * (dist2(z.x, z.z, q.x, q.z) < z.r * 0.55 ? 1 : 0.6), 'quill', by, { quiet: true, how: 'needles' }); } break;
-      case 'sense': if (!by.alive) { z.t = z.dur; break; } z.x = by.x; z.z = by.z; for (const q of this.players) if (q.team !== z.team && q.alive && near(q, 9) && Math.hypot(q.vx, q.vz) > 1.5 && q.ground) q.revealT = Math.max(q.revealT, 0.4); break;
+      case 'sense': if (!by.alive) { z.t = z.dur; break; } z.x = by.x; z.z = by.z; for (const q of this.players) if (q.team !== z.team && q.alive && near(q, 9) && hypot(q.vx, q.vz) > 1.5 && q.ground) q.revealT = Math.max(q.revealT, 0.4); break;
       case 'trap': case 'mound':
         if (!z.arm) for (const q of this.players) if (q.team !== z.team && near(q, 1)) {
           if (z.kind === 'trap') { this.damage(q, v(0).dmg, 'quill', by, { how: 'trap' }); this.slow(q, v(0).slow, v(0).dur); q.revealT = Math.max(q.revealT, v(0).dur); }
@@ -676,7 +676,7 @@ export class World {
       if (z.kind !== 'fog' && z.kind !== 'blizzard') continue;
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L2 = dx * dx + dy * dy + dz * dz || 1;
       const t = clamp(((z.x - a.x) * dx + (z.y + 1 - a.y) * dy + (z.z - a.z) * dz) / L2, 0, 1);
-      const D = Math.hypot(a.x + dx * t - z.x, a.y + dy * t - z.y - 1, a.z + dz * t - z.z);
+      const D = hypot(a.x + dx * t - z.x, a.y + dy * t - z.y - 1, a.z + dz * t - z.z);
       if (D < z.r * 0.92 && (z.kind === 'fog' ? L2 > 6 : L2 > 100)) return true;
     }
     return false;

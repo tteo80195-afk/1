@@ -1,5 +1,5 @@
 import { ANIMALS } from './animals.ts';
-import { clamp, dist2, dirOf, DT, rng, TICK, ticks, wrap, yawTo, type Rng, type V3 } from './math.ts';
+import { hypot, clamp, dist2, dirOf, DT, rng, TICK, ticks, wrap, yawTo, type Rng, type V3 } from './math.ts';
 import { aimOrigin, B, noInput, SHOULDER, type Input } from './movement.ts';
 import { navFor, type Nav } from './nav.ts';
 import { RULES, type Player, type World } from './world.ts';
@@ -21,7 +21,7 @@ class Squad {
 
 class Bot {
   yaw = 0; pitch = 0; tgt = -1; seenAt = 0; errA = 0; errB = 0; strafe = 1; strafeT = 0; thinkAt = 0;
-  goal = -1; F: Float64Array | null = null; mask = -1; wp = 0; px = 0; pz = 0; stuck = 0; stuckT = 0; unT = 0;
+  goal = -1; F: Float32Array | null = null; mask = -1; wp = 0; px = 0; pz = 0; stuck = 0; stuckT = 0; unT = 0;
   look = 0; lookT = 0; cast = 0; castT = 0; castPitch: number | null = null; dest: V3 | null = null; hold = false; wpDone = false; fleeT = 0; fleeCd = 0; walkT = 0; lastAim = 0; hopT = 0;
   constructor(public id: number, public skill: Skill, public nav: Nav) {}
 }
@@ -128,7 +128,7 @@ export class Bots {
       const q = site(s.nest);
       if (k.id === id) return { at: { x: q.x + ((w.round * 3) % 4) - 1.5, y: 0, z: q.z + ((w.round * 5) % 3) - 1 }, r: 0.9, use: true };
       if (slot % 5 < 2 || dist2(k.x, k.z, q.x, q.z) < 9) { const L = holds(s.nest); return { at: L[(slot * 2 + w.round) % L.length], r: 1.5 }; } // dalis užima Lizdą iš anksto
-      const dx = q.x - k.x, dz = q.z - k.z, l = Math.hypot(dx, dz) || 1, sd = slot % 2 ? 2.5 : -2.5; return { at: { x: k.x + (dx / l) * 4 - (dz / l) * sd, y: k.y, z: k.z + (dz / l) * 4 + (dx / l) * sd }, r: 1.6 }; // palyda
+      const dx = q.x - k.x, dz = q.z - k.z, l = hypot(dx, dz) || 1, sd = slot % 2 ? 2.5 : -2.5; return { at: { x: k.x + (dx / l) * 4 - (dz / l) * sd, y: k.y, z: k.z + (dz / l) * 4 + (dx / l) * sd }, r: 1.6 }; // palyda
     }
     if (e.st === 'placed' && e.team === p.team) {
       const L = holds(e.site); if (slot === 0 || mates.length <= 2) return { at: around(e, 4.5), r: 1.4 };
@@ -158,19 +158,19 @@ export class Bots {
       for (const q of w.players) {
         if (!q.alive || q.team === p.team) continue;
         const vis = w.sees(p, q); if (!vis) continue;
-        const d = Math.hypot(q.x - p.x, q.z - p.z, (q.y - p.y) * 1.5);
+        const d = hypot(q.x - p.x, q.z - p.z, (q.y - p.y) * 1.5);
         let sc = d * (a.ai.far < 4 ? 1.6 : 1) + q.hp * 0.05 + (q.id === b.tgt ? -4 : 0) + (q.useT > 0 ? -12 : 0) + (q.carry ? -8 : 0) + (q.id === p.coilTo ? -20 : 0);
         if (a.ai.far < 4 && q.y > p.y + 2.5 && !a.climb) sc += 15;
         if (sc < bs) { bs = sc; best = q.id; }
       }
-      if (best !== b.tgt) { if (best >= 0 && b.tgt < 0) b.seenAt = t; b.tgt = best; }
+      if (best !== b.tgt) { if (best !== -1 && b.tgt === -1) b.seenAt = t; b.tgt = best; }
       b.errA = (this.rnd() + this.rnd() - 1) * sk.err * 2; b.errB = (this.rnd() + this.rnd() - 1) * sk.err * 1.4;
     }
-    let q = b.tgt >= 0 ? w.get(b.tgt) : undefined; if (q && !q.alive) q = undefined;
+    let q = b.tgt !== -1 ? w.get(b.tgt) : undefined; if (q && !q.alive) q = undefined;
     const ready = !!q && t - b.seenAt > sk.react * TICK;
     let wantYaw = b.yaw, wantPitch = 0, turn = sk.turn;
     const melee = a.atk.kind === 'melee';
-    const D = q ? Math.hypot(q.x - p.x, q.z - p.z) : 99;
+    const D = q ? hypot(q.x - p.x, q.z - p.z) : 99;
     const obj = this.objective(p, b), od = dist2(p.x, p.z, obj.at.x, obj.at.z);
     let go: V3 | null = null, stop = 1;
 
@@ -202,10 +202,10 @@ export class Bots {
       const sp = q.sph.length ? q.sph : [q.x, q.y + 0.5, q.z, 0.4, 0];
       const k = sp.length > 5 && !(sk.smart > 0.9 && (p.id + (t >> 7)) % 3 === 0) ? 5 : 0; // dažniausiai į kūną, kartais į galvą
       let tx = sp[k], ty = sp[k + 1], tz = sp[k + 2];
-      const dd = Math.hypot(tx - o.x, ty - o.y, tz - o.z);
+      const dd = hypot(tx - o.x, ty - o.y, tz - o.z);
       if (a.atk.kind === 'proj') { const tt = dd / a.atk.speed!; tx += q.vx * tt * sk.smart; tz += q.vz * tt * sk.smart; ty += 0.5 * a.atk.grav! * tt * tt; }
       const f = melee && D < 3 ? 0.4 : 1;
-      wantYaw = yawTo(tx - o.x, tz - o.z) + b.errA * f; wantPitch = Math.atan2(ty - o.y, Math.hypot(tx - o.x, tz - o.z)) + b.errB * f;
+      wantYaw = yawTo(tx - o.x, tz - o.z) + b.errA * f; wantPitch = Math.atan2(ty - o.y, hypot(tx - o.x, tz - o.z)) + b.errB * f;
       const off = Math.abs(wrap(wantYaw - b.yaw));
       if (ready && (engage || flee || p.carry) && !using) {
         const reach = melee ? a.atk.range + ANIMALS[q.animal].r * 0.6 : a.id === 'chameleon' ? a.atk.range + 0.3 : a.atk.range * 0.95;
@@ -256,12 +256,12 @@ export class Bots {
         const rel = wrap(my - b.yaw);
         out.mx = Math.cos(rel); out.mz = Math.sin(rel);
         if (engage && !melee) out.mz += b.strafe * 0.3;
-        const near = Math.hypot(wx, wz);
+        const near = hypot(wx, wz);
         if (st.up && near < 1.9 && !(a.climb && st.y - p.y > 1.2)) out.b |= B.jump;
         if (a.glide && st.y > p.y + 0.3) out.b |= B.jump;
         if (st.brk) { if (!q) { wantYaw = my; } if (Math.abs(rel) < 0.6) out.b |= B.atk; }
         // sunkieji prieš posūkį pristabdo, varlė sutrumpina šuolį
-        { const v = Math.hypot(p.vx, p.vz), R = a.mv.turn * Math.pow(v / a.speed, 1.5), tn = v > 1 ? Math.abs(wrap(my - Math.atan2(p.vz, p.vx))) : 0; let k = 1; if (R > 1.2 && tn > 0.35 && near < R * 2.2) k = Math.max(0.3, 1 - tn * 0.75); if (a.hop) k = Math.min(1, Math.max(0.3, near / 3.2)); if (dist2(p.x, p.z, go.x, go.z) < a.mv.brake * 0.9) k = Math.min(k, 0.45); if (k < 1) { out.mx *= k; out.mz *= k; } }
+        { const v = hypot(p.vx, p.vz), R = a.mv.turn * Math.pow(v / a.speed, 1.5), tn = v > 1 ? Math.abs(wrap(my - Math.atan2(p.vz, p.vx))) : 0; let k = 1; if (R > 1.2 && tn > 0.35 && near < R * 2.2) k = Math.max(0.3, 1 - tn * 0.75); if (a.hop) k = Math.min(1, Math.max(0.3, near / 3.2)); if (dist2(p.x, p.z, go.x, go.z) < a.mv.brake * 0.9) k = Math.min(k, 0.45); if (k < 1) { out.mx *= k; out.mz *= k; } }
         // liūtas įsibėgėjęs šuoliuoja
         if (!q && a.sprint && p.mom > 0.95 && p.ground && Math.abs(rel) < 0.15 && t > b.hopT && w.space.ray({ x: p.x, y: p.y + 0.7, z: p.z }, dirOf(my, 0), 9) > 8.5) { out.b |= B.jump; b.hopT = t + 120 + this.rnd() * 180; }
         // įstrigo?
@@ -310,7 +310,7 @@ export class Bots {
         if (can(1) && D < 4.6 && al && level) return use(1, 0); if (can(0) && D > 3 && D < 18 && al) return use(0, lobP(0, 16)); break;
       case 'anaconda':
         if (can(3) && (near >= 2 || (D < 7 && hp < 0.6))) return use(3); if (can(1) && D > 1.5 && D < 5.6 && al && level) return use(1, 0);
-        if (can(2) && hp < 0.6) return use(2); if (can(0) && D < 3.6 && p.coilTo < 0) return use(0); break;
+        if (can(2) && hp < 0.6) return use(2); if (can(0) && D < 3.6 && p.coilTo === -1) return use(0); break;
       case 'bear':
         if (can(3) && (near >= 2 || D < 6)) return use(3); if (can(2) && D < 7.5 && off < 0.4) return use(2); if (can(1) && D > 2.8 && D < 6.6 && al && level) return use(1, 0);
         if (can(0) && D > 13 && hp < 0.6 && al) return use(0); break;

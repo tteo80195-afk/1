@@ -11,7 +11,7 @@ export const wrap = (a: number) => {
   while (a < -Math.PI) a += Math.PI * 2;
   return a;
 };
-export const dist2 = (ax: number, az: number, bx: number, bz: number) => Math.hypot(ax - bx, az - bz);
+export const dist2 = (ax: number, az: number, bx: number, bz: number) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2);
 export interface V3 { x: number; y: number; z: number }
 export const d3 = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 /** Krypties vektorius: yaw 0 žiūri į +X, teigiamas pitch – aukštyn. */
@@ -44,3 +44,5 @@ export function raySphere(o: V3, d: V3, L: number, x: number, y: number, z: numb
   const t = -b - Math.sqrt(disc);
   return t >= 0 && t <= L ? t : -1;
 }
+/** Greitesnis nei Math.hypot – simuliacija jį kviečia tūkstančius kartų per žingsnį. */
+export const hypot = (a: number, b: number, c = 0) => Math.sqrt(a * a + b * b + c * c);

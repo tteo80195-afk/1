@@ -21,7 +21,7 @@ export function packPlayer(p: Player, w: World): number[] {
   if (p.alive) f |= F.alive; if (p.ground) f |= F.ground; if (p.climb) f |= F.climb; if (p.glide) f |= F.glide; if (p.dash > 0) f |= F.dash;
   if (p.roll > 0) f |= F.roll; if (p.burrow > 0) f |= F.burrow; if (p.rear > 0) f |= F.rear; if (p.invisT > 0) f |= F.invis; if (p.revealT > 0) f |= F.reveal;
   if (p.blindT > 0) f |= F.blind; if (p.stunT > 0) f |= F.stun; if (p.slowT > 0) f |= F.slow; if (p.poisonT > 0) f |= F.poison; if (p.redT > 0) f |= F.guard;
-  if (p.ultT > 0) f |= F.ult; if (p.useT > 0.05) f |= F.use; if (w.egg.st === 'carried' && w.egg.by === p.id) f |= F.egg; if (p.coilBy >= 0) f |= F.coil;
+  if (p.ultT > 0) f |= F.ult; if (p.useT > 0.05) f |= F.use; if (w.egg.st === 'carried' && w.egg.by === p.id) f |= F.egg; if (p.coilBy !== -1) f |= F.coil;
   if (p.hasteT > 0) f |= F.haste; if (p.tmpArmor > 0) f |= F.tmp; if (p.animal === 'chameleon' && p.still > 1.2 && p.shotT <= 0) f |= F.camo; if (!p.on) f |= F.off; if (p.wind > 0) f |= F.wind;
   return [p.id, f, r3(p.x), r3(p.y), r3(p.z), r3(p.yaw), r3(p.pitch), r3(p.vx), r3(p.vy), r3(p.vz), Math.ceil(p.hp), Math.round(p.armor + p.tmpArmor), r3(p.useT), Math.round((p.ult / p.ultMax) * 100), Math.round(p.maxHp)];
 }

@@ -32,7 +32,7 @@ wss.on('connection', (ws) => {
     if (++count > 150) return; let m: Record<string, unknown>;
     try { m = JSON.parse(String(raw)); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') { c ??= hub.hello(conn, m); return; }
-    if (c) hub.handle(c, m);
+    if (c) try { hub.handle(c, m); } catch (e) { console.error('žinutė', m.t, e); }
   });
   ws.on('close', () => { clearInterval(rl); clearInterval(hb); if (c) hub.close(c, conn); });
   ws.on('error', () => {});

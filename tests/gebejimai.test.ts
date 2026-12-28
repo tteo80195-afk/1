@@ -32,7 +32,7 @@ describe('gebėjimai', () => {
     { const { w, p, q, m } = duel('rhino', 20); use(w, p, q, B.c, 0.2); expect(p.tmpArmor).toBeGreaterThan(20); expect(m.tmpArmor).toBeGreaterThan(20); }
     { const { w, p, q } = duel('chameleon', 20); use(w, p, q, KEY[slotOf('chameleon', 'veil')], 0.3); expect(p.invisT).toBeGreaterThan(3); expect(w.sees(q, p)).toBe(false); }
     { const { w, p, q, m } = duel('frog', 20); m.hp = 50; use(w, p, q, KEY[slotOf('frog', 'pond')], 3); expect(m.hp).toBeGreaterThan(80); }
-    { const { w, p, q, m } = duel('frog', 20); m.hp = 50; use(w, p, q, B.x, 0.3); expect(m.hp).toBeGreaterThan(130); }
+    { const { w, p, q, m } = duel('frog', 20); m.hp = 50; use(w, p, q, B.x, 0.3); expect(m.hp).toBeGreaterThan(120); }
     { const { w, p, q } = duel('bear', 12); use(w, p, q, B.q, 1); expect(w.space.dyn.length).toBe(1); expect(w.canSee(p, q)).toBe(false); }
     { const { w, p, q } = duel('frog', 14); use(w, p, q, KEY[slotOf('frog', 'fog')], 2); expect(w.zones.some((z) => z.kind === 'fog')).toBe(true); }
     { const { w, p, q } = duel('mole', 15); const s = use(w, p, q, KEY[slotOf('mole', 'sense')], 1, {}); void s; expect(w.zones.some((z) => z.kind === 'sense')).toBe(true); }

@@ -8,15 +8,17 @@ import { Animator, restPose } from './animate.ts';
 const MAX = 2600;
 export const K = { dot: 0, smoke: 1, feather: 2, leaf: 3, star: 4, ring: 5, snow: 6, drop: 7 } as const;
 interface PO { x: number; y: number; z: number; vx?: number; vy?: number; vz?: number; life?: number; size?: number; grow?: number; color?: number; a?: number; kind?: number; grav?: number; drag?: number; add?: number; spin?: number }
-const col = new THREE.Color(), R = () => Math.random(), S = () => Math.random() * 2 - 1;
+const SZ = new THREE.Vector2(), col = new THREE.Color(), R = () => Math.random(), S = () => Math.random() * 2 - 1;
 
 /** Visos dalelės – vienas piešimo kvietimas. */
 class Particles {
   pts: THREE.Points; n = 0; next = 0; d = new Float32Array(MAX * 12); pos = new Float32Array(MAX * 3); c = new Float32Array(MAX * 4); m = new Float32Array(MAX * 4);
   constructor(public density: number) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('c', new THREE.BufferAttribute(this.c, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('m', new THREE.BufferAttribute(this.m, 4).setUsage(THREE.DynamicDrawUsage));
-    const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { tx: { value: particleAtlas() }, h: { value: 900 } }, vertexShader: 'attribute vec4 c,m; varying vec4 vC; varying vec3 vM; uniform float h; void main(){ vC=c; vM=m.yzw; vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; gl_PointSize=min(m.x*h/max(.4,-q.z),420.); if(c.a<=0.001) gl_Position=vec4(9.,9.,9.,1.); }', fragmentShader: 'uniform sampler2D tx; varying vec4 vC; varying vec3 vM; void main(){ vec2 p=gl_PointCoord-.5; float s=sin(vM.y),k=cos(vM.y); p=vec2(p.x*k-p.y*s,p.x*s+p.y*k); if(max(abs(p.x),abs(p.y))>.5) discard; p+=.5; float i=floor(vM.x+.5); vec2 u=vec2((mod(i,4.)+p.x)/4.,1.-(floor(i/4.)+p.y)/2.); vec4 t=texture2D(tx,u); float a=t.a*vC.a; if(a<.004) discard; gl_FragColor=vec4(vC.rgb*mix(1.,t.r/max(t.a,.01),.0+1.*step(.5,t.a))*a,a*(1.-vM.z));\n#include <colorspace_fragment>\n\n}' });
+    const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { tx: { value: particleAtlas() }, h: { value: 900 }, mx: { value: 420 } }, vertexShader: 'attribute vec4 c,m; varying vec4 vC; varying vec3 vM; uniform float h,mx; void main(){ vC=c; vM=m.yzw; vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; gl_PointSize=min(m.x*h/max(.4,-q.z),mx); if(c.a<=0.001) gl_Position=vec4(9.,9.,9.,1.); }', fragmentShader: 'uniform sampler2D tx; varying vec4 vC; varying vec3 vM; void main(){ vec2 p=gl_PointCoord-.5; float s=sin(vM.y),k=cos(vM.y); p=vec2(p.x*k-p.y*s,p.x*s+p.y*k); if(max(abs(p.x),abs(p.y))>.5) discard; p+=.5; float i=floor(vM.x+.5); vec2 u=vec2((mod(i,4.)+p.x)/4.,1.-(floor(i/4.)+p.y)/2.); vec4 t=texture2D(tx,u); float a=t.a*vC.a; if(a<.004) discard; gl_FragColor=vec4(vC.rgb*mix(1.,t.r/max(t.a,.01),.0+1.*step(.5,t.a)),a*(1.-vM.z));\n#include <colorspace_fragment>\ngl_FragColor.rgb*=a;\n\n}' });
     this.pts = new THREE.Points(g, mt); this.pts.frustumCulled = false; this.pts.renderOrder = 5;
+    // dydis pikseliais pagal tikrą piešimo aukštį ir regos lauką, kad nepriklausytų nuo kokybės
+    this.pts.onBeforeRender = (r, _s, cam) => { const h = r.getRenderTarget()?.height ?? r.getDrawingBufferSize(SZ).y, f = Math.tan(((cam as THREE.PerspectiveCamera).fov * Math.PI) / 360); mt.uniforms.h.value = h / (2 * f); mt.uniforms.mx.value = h * 0.45; mt.uniformsNeedUpdate = true; };
   }
   add(o: PO) {
     const i = this.next; this.next = (this.next + 1) % MAX; const d = this.d, k = i * 12; this.pos[i * 3] = o.x; this.pos[i * 3 + 1] = o.y; this.pos[i * 3 + 2] = o.z;
@@ -108,7 +110,7 @@ export class Fx {
     for (const [id, q] of this.projs) if (q.seen !== f) { this.g.remove(q.o); this.projs.delete(id); }
   }
   update(dt: number, theme: string) {
-    this.time.value += dt; this.shake = Math.max(0, this.shake - dt * 1.6);
+    this.time.value += dt; this.shake = Math.max(0, this.shake - dt * 2.4);
     for (const q of this.projs.values()) { q.vy -= q.grav * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.o.position.set(q.x, q.y, q.z); q.o.lookAt(q.x + q.vx, q.y + q.vy, q.z + q.vz); if (q.kind === 'stampede') { for (let i = 0; i < 5; i++) this.p.add({ x: q.x + S() * 2.6, y: 0.4 + R() * 1.6, z: q.z + S() * 2.6, vx: q.vx * 0.35, vy: 1, vz: q.vz * 0.35, size: 1.1, grow: 1.3, a: 0.6, kind: K.smoke, color: R() < 0.5 ? 0xe2cda0 : 0xb99f74, life: 0.8 }); this.shake = Math.max(this.shake, 0.12); } else if (R() < 0.7) this.p.add({ x: q.x, y: q.y, z: q.z, life: 0.3, size: 0.16, color: q.kind === 'atk:frog' ? 0xaff5dc : q.kind.startsWith('atk') || q.kind === 'pool' ? 0xa6e03a : 0xffffff, a: 0.7, add: 0.4 }); }
     for (const v of this.zones.values()) { v.o.position.set(v.x, v.y, v.z); const d = v.o.children[0] as THREE.Mesh | undefined, m = d?.material as THREE.ShaderMaterial | undefined; const fade = clamp(Math.min(v.t * 4, (v.dur - v.t) * 2), 0, 1); if (m?.uniforms?.o) m.uniforms.o.value = fade; if (v.kind === 'fog') v.o.scale.setScalar(0.3 + 0.7 * clamp(v.t * 3, 0, 1)); if (v.anim) v.anim.update({ ...restPose(), x: v.x, y: v.y, z: v.z }, dt);
       v.emit += dt * this.p.density; const at = (rr = 1) => { const a = R() * 6.28, q = Math.sqrt(R()) * v.r * rr; return [v.x + Math.cos(a) * q, v.z + Math.sin(a) * q]; }; const ev = (rate: number, f: () => void) => { while (v.emit > 1 / rate) { v.emit -= 1 / rate; f(); } };

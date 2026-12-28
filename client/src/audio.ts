@@ -16,16 +16,18 @@ export class Audio {
     if (!this.ctx || this.ctx.state !== 'running') return; const now = this.ctx.currentTime; const lk = n + (at ? '' : '!'); if (now - (this.last.get(lk) ?? 0) < 0.028) return; const o = this.out(at, vol); if (!o) return; this.last.set(lk, now); this.count++; const t = now, r = 0.92 + Math.random() * 0.16;
     switch (n) {
       case 'atk:lion': this.noise(o, t, 0.16, 1400 * r, 500, 0.9, 0.7); this.tone(o, t, 0.18, 170 * r, 80, 0.35, 'sawtooth'); break;
-      case 'atk:bear': this.noise(o, t, 0.24, 700 * r, 180, 0.8, 0.9); this.tone(o, t, 0.28, 110 * r, 48, 0.55, 'sawtooth'); break;
+      case 'atk:bear': this.noise(o, t, 0.26, 230 * r, 70, 0.8, 1, 'lowpass'); this.tone(o, t, 0.3, 105 * r, 46, 0.75, 'triangle'); break;
       case 'atk:rhino': this.noise(o, t, 0.2, 500 * r, 150, 0.8, 0.8); this.tone(o, t, 0.2, 130 * r, 60, 0.5, 'triangle'); break;
       case 'atk:mole': this.noise(o, t, 0.09, 2100 * r, 900, 1.4, 0.55); break;
       case 'atk:anaconda': this.noise(o, t, 0.16, 3200 * r, 900, 1.2, 0.55); this.tone(o, t + 0.05, 0.08, 220, 90, 0.4, 'square'); break;
-      case 'atk:cobra': this.noise(o, t, 0.15, 5200 * r, 2200, 2, 0.6); this.tone(o, t, 0.09, 900 * r, 300, 0.16); break;
+      case 'atk:cobra': this.noise(o, t, 0.17, 5600 * r, 3300, 2.2, 0.7); break;
       case 'atk:eagle': this.noise(o, t, 0.08, 4200 * r, 1700, 3, 0.6); this.tone(o, t, 0.05, 1500 * r, 700, 0.14, 'triangle'); break;
       case 'atk:porcupine': for (let i = 0; i < 4; i++) this.noise(o, t + i * 0.013, 0.07, 3000 * r, 1200, 4, 0.5); this.tone(o, t, 0.12, 260 * r, 90, 0.4, 'triangle'); break;
       case 'atk:chameleon': this.tone(o, t, 0.1, 280 * r, 1100, 0.3, 'triangle'); this.noise(o, t + 0.07, 0.06, 1800, 700, 2, 0.6); break;
       case 'atk:frog': this.tone(o, t, 0.13, 340 * r, 760 * r, 0.4); this.tone(o, t + 0.05, 0.08, 800, 300, 0.16); break;
       case 'hit': this.noise(o, t, 0.07, 1800 * r, 600, 1.2, 0.8); this.tone(o, t, 0.08, 320 * r, 150, 0.45, 'triangle'); break;
+      case 'hitM': this.noise(o, t, 0.08, 1500 * r, 450, 1.1, 0.8); this.tone(o, t, 0.14, 140 * r, 90, 0.8, 'triangle', 0.003); break;
+      case 'hitH': this.noise(o, t, 0.09, 1200 * r, 260, 0.9, 1, 'bandpass', 0.002); this.tone(o, t, 0.2, 130 * r, 62, 1, 'sine', 0.003); this.noise(o, t + 0.03, 0.25, 420, 110, 0.6, 0.45, 'lowpass'); break;
       case 'head': this.tone(o, t, 0.16, 1250, 1240, 0.4, 'triangle'); this.tone(o, t, 0.2, 1880, 1870, 0.2); this.noise(o, t, 0.06, 2600, 900, 1.2, 0.8); break;
       case 'hurt': this.noise(o, t, 0.13, 480 * r, 140, 0.9, 1); this.tone(o, t, 0.12, 120, 60, 0.6, 'triangle'); break;
       case 'kill': this.tone(o, t, 0.13, 520, 520, 0.34, 'triangle'); this.tone(o, t + 0.09, 0.26, 784, 784, 0.36, 'triangle'); this.noise(o, t, 0.18, 900, 200, 0.8, 0.5); break;

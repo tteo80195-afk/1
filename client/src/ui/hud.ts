@@ -102,7 +102,7 @@ export class HudView {
     const hm = E.hit; cls(hm, 'on', g.hitT < 0.18); cls(hm, 'head', g.hitHead); cls(hm, 'kill', g.hitKill && g.hitT < 0.4);
     this.dirs.forEach((el, i) => { const d = g.dmgDir[i]; el.style.opacity = d ? String(1 - d.t) : '0'; if (d) el.style.transform = `rotate(${wrap(d.a - g.ctl.yaw)}rad)`; });
     // skaičiai
-    this.nums.forEach((el, i) => { const n = settings.dmg ? g.nums[i] : undefined; if (!n) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; } const q = this.proj(n.x, n.y + 0.35 + n.t * 0.9, n.z, w, hh); if (!q) { el.style.opacity = '0'; return; } const s = n.t < 0.1 ? 1.5 - n.t * 5 : 1; el.className = 'num' + (n.head ? ' head' : n.weak ? ' weak' : ''); set(el, String(Math.max(1, Math.round(n.n)))); el.style.opacity = String(clamp((0.9 - n.t) * 3, 0, 1)); el.style.transform = `translate(${q.x + ((n.id * 37 + i * 13) % 30) - 15}px,${q.y}px) scale(${s})`; });
+    this.nums.forEach((el, i) => { const n = settings.dmg ? g.nums[i] : undefined; if (!n) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; } const q = this.proj(n.x, n.y + 0.35 + clamp((n.t - 0.1) / 0.4, 0, 1) * 0.7, n.z, w, hh); if (!q) { el.style.opacity = '0'; return; } const s = n.t < 0.1 ? 1.5 - n.t * 5 : 1; el.className = 'num' + (n.head ? ' head' : n.weak ? ' weak' : ''); set(el, String(Math.max(1, Math.round(n.n)))); el.style.opacity = String(clamp((0.6 - n.t) * 5, 0, 1)); el.style.transform = `translate(${q.x + ((n.id * 37 + i * 13) % 30) - 15}px,${q.y}px) scale(${s})`; });
     this.nameplates(w, hh); this.worldMarks(w, hh);
     // darbas prie kiaušinio
     const u = me && alive ? me.cur[12] ?? 0 : 0, eg = H.egg, mine = eg.by === g.me && eg.st === 'carried', job = mine ? RULES.place : eg.st === 'ground' ? RULES.pick : RULES.loot; const busy = g.mode === 'classic' && u > 0.03 && H.phase === 'live'; cls(E.use, 'on', busy); if (busy) { E.useB.style.width = `${Math.min(100, (u / job) * 100)}%`; set(E.useT, mine ? t('Dedi kiaušinį', 'Placing the egg') : eg.st === 'ground' ? t('Imi kiaušinį', 'Picking up the egg') : t('Plėši kiaušinį', 'Looting the egg')); }
@@ -110,7 +110,7 @@ export class HudView {
     cls(E.fall, 'on', !alive && !!g.fall && g.fall.t < 6 && H.phase !== 'end');
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) cls(E.banner, 'on', false); }
     E.blind.style.opacity = String(clamp(H.blind * 1.4, 0, 0.97)); const low = alive ? clamp(1 - hp / (mh * 0.4), 0, 1) * 0.55 : 0; E.hurt.style.opacity = String(Math.max(low, me && me.hurtT < 0.35 ? 0.7 * (1 - me.hurtT / 0.35) : 0)); cls(E.hurt, 'poison', !!(me && me.f & F.poison && alive));
-    const sq = !alive && g.spect >= 0 ? g.ents.get(g.spect) : null; set(E.spect, !alive && H.phase !== 'end' ? (sq ? `${t('Stebi', 'Watching')}: ${sq.info.name} · ${tl(ANIMALS[sq.info.animal].kind)}  –  ${t('spustelėk kitam', 'click for next')}` : g.mode !== 'classic' ? `${t('Atgimsti po', 'Respawn in')} ${Math.max(0, Math.ceil(H.respawn))}` : '') : '');
+    const sq = !alive && g.spect !== -1 ? g.ents.get(g.spect) : null; set(E.spect, !alive && H.phase !== 'end' ? (sq ? `${t('Stebi', 'Watching')}: ${sq.info.name} · ${tl(ANIMALS[sq.info.animal].kind)}  –  ${t('spustelėk kitam', 'click for next')}` : g.mode !== 'classic' ? `${t('Atgimsti po', 'Respawn in')} ${Math.max(0, Math.ceil(H.respawn))}` : '') : '');
     this.shop(); this.board(); this.minimap(); set(E.perf, settings.fps ? perf : '');
   }
   private abilities(alive: boolean) {

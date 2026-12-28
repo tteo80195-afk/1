@@ -5,6 +5,8 @@ import { TICK } from '../shared/math.ts';
 import { B, noInput } from '../shared/movement.ts';
 import { RULES, World } from '../shared/world.ts';
 import { put } from './pagalba.ts';
+import { MAP_IDS } from '../shared/maps/index.ts';
+import { playMatch } from '../tools/match.ts';
 
 const mk = (n = 2) => { const w = new World({ map: 'coast', seed: 3, buyTime: 0, history: false }); for (let i = 0; i < n; i++) w.add(i + 1, 'Ž' + i, (i % 2) as 0 | 1, ANIMAL_IDS[i]); w.start(); w.step(); return w; };
 const run = (w: World, sec: number, f?: (t: number) => void) => { const all: Record<string, unknown>[] = []; for (let t = 0; t < sec * TICK; t++) { f?.(t); w.step(); all.push(...w.ev); w.ev = []; } return all; };
@@ -40,4 +42,7 @@ it('priedai: kaina, grąžinimas, dovana, išlieka tik gyvam', () => {
 it('ta pati sėkla duoda visiškai tą pačią eigą (3600 žingsnių)', () => {
   const go = (seed: number) => { const w = new World({ map: 'ice', seed, buyTime: 1 }), b = new Bots(w, seed); for (let i = 0; i < 10; i++) b.addBot(w.add(i + 1, 'B', (i % 2) as 0 | 1, ANIMAL_IDS[i], 0, true), SKILLS[2]); w.start(); let h = 2166136261; for (let t = 0; t < 3600; t++) { b.update(); w.step(); w.ev = []; for (const p of w.players) for (const v of [p.x, p.y, p.z, p.hp, p.yaw]) h = Math.imul(h ^ Math.round(v * 1e4), 16777619); } return h >>> 0; };
   const a = go(7); expect(go(7)).toBe(a); expect(go(8)).not.toBe(a);
+});
+it('botai su neigiamais numeriais (kaip serveryje) kaunasi tarpusavyje, 6 mačai be klaidų', () => {
+  for (let s = 1; s <= 6; s++) { const m = playMatch(s, undefined, MAP_IDS[s % 3], 2); expect(m.stats.reduce((n, q) => n + q.k, 0)).toBeGreaterThan(8); }
 });

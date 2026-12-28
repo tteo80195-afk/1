@@ -9,6 +9,8 @@
 | Kiaušinį imti, dėti ir plėšti reikia laikyti F | Aiškiau nei automatinis paėmimas, galima pertraukti. |
 | Pirmame mače du pirmus raundus priedai perkami automatiškai | Naujokas pirma mokosi judėti ir kautis (ekonomika.md). |
 | Atsukimas iki 150 ms | Pagal tinklas.md; esant didesnei delsai reikia taikyti truputį į priekį. |
+| Simuliacija lieka 60 Hz, nors 60 Hz prašymas atšauktas | Jau įdiegta ir išbandyta: valdymo delsa mažesnė, serverio žingsnis apie 0,05 ms. Būsena siunčiama 30 kartų per sekundę. |
+| Smūgio kameros posūkis nekeičia taikinio krypties | Vaizdas pakrypsta iki 2,5°, bet šūvis lekia, kur taikei. |
 
 ## Abejonės
 

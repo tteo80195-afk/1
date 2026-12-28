@@ -91,8 +91,8 @@ export class Animator {
     const hx = p.x + f.x * 0.22, hz = p.z + f.z * 0.22; const P = this.pts; P[0].set(hx, p.y, hz);
     for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i]; let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; const d = Math.hypot(dx, dy, dz) || 1e-3; if (d > sg) { const q = sg / d; b.set(a.x + dx * q, a.y + dy * q, a.z + dz * q); } else if (d < sg * 0.55) { const q = (sg * 0.55) / d; b.set(a.x + dx * q, a.y + dy * q, a.z + dz * q); } if (!p.climb && b.y > p.y && this.air < 0.5) b.y = Math.max(p.y, b.y - dt * 7); }
     const strike = this.hit(p.atk, cobra ? 0.26 : 0.36), c = this.hit(p.cast, 0.5);
-    const up = Math.max(this.rearA, cobra ? 0.12 : 0.1 + c * 0.6) * (1 - this.climbA), liftN = cobra ? 5 : 5, H = (cobra ? 0.95 : 0.75) * up;
-    this.hood = lerp(this.hood, cobra ? Math.max(this.rearA, c) : 0, 1 - Math.exp(-dt * 12));
+    const up = Math.max(this.rearA, cobra ? 0.42 : 0.1 + c * 0.6) * (1 - this.climbA), liftN = cobra ? 5 : 5, H = (cobra ? 0.95 : 0.75) * up;
+    this.hood = lerp(this.hood, cobra ? Math.max(0.55, this.rearA, c) : 0, 1 - Math.exp(-dt * 12));
     const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), wv = (i: number) => Math.sin(this.ph - i * 0.85 + this.t * 0.6) * (0.09 + this.amp * 0.1) * Math.min(1, i / 3) * (cobra ? 1 : 1.35);
     const W: THREE.Vector3[] = []; let R = 0;
     for (let i = 0; i < n; i++) {
@@ -126,8 +126,8 @@ export class Animator {
     const fl = fly && !p.dash ? Math.sin(this.flap) * (p.vy > 0.5 ? 0.85 : p.glide ? 0.06 : 0.4) : 0, F = this.fold, spread = Math.max(a * 0.55, c);
     for (const [n, q] of [['R', 1], ['L', -1]] as const) {
       const f = F * (1 - spread);
-      this.rot(`W${n}0`, q * (-(1 - f) * (0.12 + fl) + f * 0.95), q * (f * 1.05 - spread * 0.35 - (p.dash ? 0.3 : 0)), 0);
-      this.rot(`W${n}1`, q * (-(1 - f) * fl * 0.5 + f * 0.25), q * (-f * 1.15), 0); this.rot(`W${n}2`, q * (-(1 - f) * fl * 0.45), q * f * 1.0, 0);
+      this.rot(`W${n}0`, q * (-(1 - f) * (0.12 + fl) ), q * (-spread * 0.35 - (p.dash ? 0.3 : 0)), 0); if (f > 0.01) { const w = this.b(`W${n}0`); w.quaternion.slerp(q > 0 ? FOLD_R : FOLD_L, f); w.scale.set(1, 1, 1 - 0.28 * f); }
+      this.rot(`W${n}1`, q * (-(1 - f) * fl * 0.5), q * -f * 0.18, 0); this.rot(`W${n}2`, q * (-(1 - f) * fl * 0.45), q * -f * 0.22, 0);
       const s = Math.sin(this.ph + (q > 0 ? 0 : Math.PI)); this.rot(`T${n}u`, 0, 0, fly ? (p.dash ? 0.9 : -1.0) : s * this.amp * 0.8); this.rot(`T${n}l`, 0, 0, fly ? 0.4 : -Math.max(0, Math.cos(this.ph + (q > 0 ? 0 : Math.PI))) * this.amp * 0.9);
     }
     const body = this.b('body'), H = this.a.rest.get('body')!.y, tilt = fly ? (p.dash ? -1.0 + clamp(p.vy * 0.03, -0.3, 0.3) : -0.62 + clamp(p.vy * 0.05, -0.2, 0.3)) : -0.05; const cur = lerp(body.rotation.z, tilt, 1 - Math.exp(-dt * 10));
@@ -146,3 +146,7 @@ export class Animator {
   }
 }
 void wrap;
+
+// suglausti sparnai: sparnas guli palei šoną, plunksnos krenta žemyn
+const foldQ = (q: number) => { const z = new THREE.Vector3(-0.97 * q, -0.2 * q, 0.02), x = new THREE.Vector3(0.2, 0.95, -0.24 * q); x.addScaledVector(z, -x.dot(z)).normalize(); z.normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z)); };
+const FOLD_R = foldQ(1), FOLD_L = foldQ(-1);

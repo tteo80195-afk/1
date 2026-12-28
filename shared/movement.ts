@@ -1,5 +1,5 @@
 import { ANIMALS, ENERGY, type Animal, type AnimalId } from './animals.ts';
-import { clamp, dirOf, DT, lerp, wrap, type V3 } from './math.ts';
+import { hypot, clamp, dirOf, DT, lerp, wrap, type V3 } from './math.ts';
 import { STEP, type Solid, type Space } from './collision.ts';
 import type { MapDef } from './maps/builder.ts';
 
@@ -82,7 +82,7 @@ export function aimOrigin(p: Body, sp: Space): V3 {
 export function moveSpeed(p: Body, env: Env, walk: boolean) {
   const a = ANIMALS[p.animal];
   let s = a.speed * (p.carry ? 0.85 : 1);
-  if (a.sprint) s *= lerp(1, a.sprint, p.mom);
+  if (a.sprint) s *= p.tired ? 0.79 : lerp(1, a.sprint, p.mom);
   if (a.fly && !p.ground && !p.climb) s = a.fly * (p.carry ? 0.85 : 1);
   if (p.hasteT > 0) s *= 1 + p.hasteA;
   if (p.slowT > 0) s *= 1 - p.slowA;
@@ -129,9 +129,9 @@ function tryCast(p: Body, slot: number, env: Env, h?: Hooks) {
 /** Bėgimas su svoriu: greitis įgyjamas ir prarandamas pagal gyvūno charakterį, posūkis – lanku. */
 function run(p: Body, a: Animal, wx: number, wz: number, ml: number, speed: number, dt: number) {
   const full = a.fly && !p.ground ? a.fly : a.speed * (a.sprint ? 1 + (a.sprint - 1) * p.mom : 1), air = !p.ground && !p.climb;
-  const c = air && a.fly ? FLY : a.mv, brake = (full * full) / (2 * c.brake) * dt; let v = Math.hypot(p.vx, p.vz);
+  const c = air && a.fly ? FLY : a.mv, brake = (full * full) / (2 * c.brake) * dt; let v = hypot(p.vx, p.vz);
   if (air && !a.fly) { // ore krypties beveik nepakeisi
-    const m = Math.min(12, (0.9 * full) / c.t90 * 0.35) * dt, dx = wx * speed - p.vx, dz = wz * speed - p.vz, dl = Math.hypot(dx, dz); if (ml < 0.05) return; if (dl <= m) { p.vx += dx; p.vz += dz; } else { p.vx += (dx / dl) * m; p.vz += (dz / dl) * m; } return;
+    const m = Math.min(12, (0.9 * full) / c.t90 * 0.35) * dt, dx = wx * speed - p.vx, dz = wz * speed - p.vz, dl = hypot(dx, dz); if (ml < 0.05) return; if (dl <= m) { p.vx += dx; p.vz += dz; } else { p.vx += (dx / dl) * m; p.vz += (dz / dl) * m; } return;
   }
   if (ml < 0.05) { const k = v <= brake ? 0 : (v - brake) / v; p.vx *= k; p.vz *= k; return; }
   const want = Math.atan2(wz, wx); let dir = v > 0.5 ? Math.atan2(p.vz, p.vx) : want; const d = wrap(want - dir), tv = speed * ml;
@@ -171,7 +171,7 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   }
 
   // --- norimas greitis
-  const ml = Math.hypot(mx, mz);
+  const ml = hypot(mx, mz);
   if (ml > 1) { mx /= ml; mz /= ml; }
   const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
   // mx – pirmyn, mz – į dešinę
@@ -190,18 +190,18 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
     if (p.dash === 0) { p.vx *= 0.45; p.vz *= 0.45; if (a.id === 'eagle') p.vy *= 0.3; }
   } else if (a.hop && p.roll <= 0 && !p.climb) {
     // varlė juda tik šuoliais: ant žemės sustoja, susispaudžia ir vėl atsispiria
-    if (p.ground) { const br = (a.speed * a.speed) / (2 * a.mv.brake) * dt, sp = Math.hypot(p.vx, p.vz); if (sp <= br) p.vx = p.vz = 0; else { p.vx -= (p.vx / sp) * br; p.vz -= (p.vz / sp) * br; }
-      if (ml > 0.15 && p.fuel >= 0.085 && !((b & B.jump) && !p.jumped)) { const q = b & B.walk ? 0.62 : 1; p.vx = wx * speed; p.vz = wz * speed; p.vy = 4.9 * q; p.ground = false; p.fuel = 0; h?.jump?.(); } }
-    else { const m = 9 * dt, dx = wx * speed - p.vx, dz = wz * speed - p.vz, dl = Math.hypot(dx, dz); if (ml > 0.1) { if (dl <= m) { p.vx += dx; p.vz += dz; } else { p.vx += (dx / dl) * m; p.vz += (dz / dl) * m; } } }
+    if (p.ground) { const br = (a.speed * a.speed) / (2 * a.mv.brake) * dt, sp = hypot(p.vx, p.vz); if (sp <= br) p.vx = p.vz = 0; else { p.vx -= (p.vx / sp) * br; p.vz -= (p.vz / sp) * br; }
+      if (ml > 0.15 && p.fuel >= 0.085 && !((b & B.jump) && !p.jumped)) { const q = b & B.walk ? 0.62 : 1; p.vx = wx * speed; p.vz = wz * speed; p.vy = 6.2 * q; p.ground = false; p.fuel = 0; h?.jump?.(); } }
+    else { const m = 9 * dt, dx = wx * speed - p.vx, dz = wz * speed - p.vz, dl = hypot(dx, dz); if (ml > 0.1) { if (dl <= m) { p.vx += dx; p.vz += dz; } else { p.vx += (dx / dl) * m; p.vz += (dz / dl) * m; } } }
   } else run(p, a, wx, wz, Math.min(1, ml), speed, dt);
-  // liūto sprintas: 3 s bėga, 2,5 s ilsisi
+  // liūto sprintas: 3 s bėga, 2 s pavargęs
   if (a.sprint) {
-    const go = mx > 0.6 && p.ground && !p.tired && !p.carry && p.slowT <= 0 && !(b & (B.walk | B.atk)) && Math.hypot(p.vx, p.vz) > a.speed * 0.6;
+    const go = mx > 0.6 && p.ground && !p.tired && !p.carry && p.slowT <= 0 && !(b & (B.walk | B.atk)) && hypot(p.vx, p.vz) > a.speed * 0.6;
     p.mom = go ? Math.min(1, p.mom + dt * 4) : p.ground ? Math.max(0, p.mom - dt * 4) : p.mom;
-    if (go) p.fuel = Math.max(0, p.fuel - dt / 3); else if (p.ground) p.fuel = Math.min(1, p.fuel + dt / 2.5);
+    if (go) p.fuel = Math.max(0, p.fuel - dt / 3); else if (p.ground) p.fuel = Math.min(1, p.fuel + dt / 2);
     if (p.fuel <= 0) p.tired = true; else if (p.fuel >= 1) p.tired = false;
   }
-  p.still = Math.hypot(p.vx, p.vz) < 0.4 && p.ground || (p.climb && Math.abs(p.vy) < 0.3) ? p.still + dt : 0;
+  p.still = hypot(p.vx, p.vz) < 0.4 && p.ground || (p.climb && Math.abs(p.vy) < 0.3) ? p.still + dt : 0;
 
   // --- vertikaliai
   const jump = !!(b & B.jump), jp = !!(press & B.jump);
@@ -229,7 +229,7 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
 
   // --- perkėlimas dalimis
   const hgt = bodyHeight(p);
-  const dist = Math.hypot(p.vx, p.vz) * dt;
+  const dist = hypot(p.vx, p.vz) * dt;
   const n = Math.max(1, Math.ceil(dist / (a.r * 0.6)));
   let wall = false, crash = false;
   for (let k = 0; k < n; k++) {
@@ -291,7 +291,7 @@ export function surface(p: Body, env: Env) {
     const ix = Math.floor(x), iz = Math.floor(z);
     if (ix < 1 || iz < 1 || ix >= m.sx - 1 || iz >= m.sz - 1 || !m.open[iz * m.sx + ix] || env.space.pit(x, z)) return false;
     const q = { x, z };
-    return !env.space.push(q, a.r, 0, a.h) || Math.hypot(q.x - x, q.z - z) < 0.3;
+    return !env.space.push(q, a.r, 0, a.h) || hypot(q.x - x, q.z - z) < 0.3;
   };
   if (!ok(p.x, p.z)) {
     let best = 1e9, bx = p.x, bz = p.z;
