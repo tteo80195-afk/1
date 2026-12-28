@@ -8,6 +8,7 @@ export interface Attack {
   arc?: number;            // melee: pusė kampo radianais
   pellets?: number; spread?: number; falloff?: number; // ray: nuo kurio nuotolio silpsta
   speed?: number; grav?: number; radius?: number;      // proj
+  wind?: number;           // užmojis: tiek sekundžių priešas turi pasitraukti
   poison?: number; slow?: number;
   name: L;
 }
@@ -44,7 +45,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Neturi tolimos atakos. Dygliai jam skauda 15 % labiau.', 'No ranged attack. Takes 15% more damage from quills.'),
     hp: 189, speed: 6.6, sprint: 1.33, mv: { t90: 0.45, brake: 1.4, turn: 3.2 }, r: 0.6, h: 1.35, eye: 1.5, jump: 7,
     resist: { quill: 1.15 },
-    atk: { kind: 'melee', dmg: 35.22, rate: 0.52, range: 2.7, arc: 0.75, type: 'claw', name: t('Nagų kirtis', 'Claw swipe') },
+    atk: { kind: 'melee', dmg: 35.22, rate: 0.52, range: 2.7, wind: 0.12, arc: 0.75, type: 'claw', name: t('Nagų kirtis', 'Claw swipe') },
     ab: [
       { id: 'roar', name: t('Riaumojimas', 'Roar'), desc: t('Kūgiu priešais: priešai 3 s sulėtėja, muša silpniau ir tampa matomi.', 'Cone in front: enemies are slowed, weakened and revealed for 3 s.'), cd: 14, cast: 0.35, v: { range: 13, arc: 0.7, slow: 0.22, weak: 0.18, dur: 3 } },
       { id: 'pounce', name: t('Šuolis', 'Pounce'), desc: t('Šuolis, kur žiūri. Pirmas paliestas priešas gauna žalos ir susvyruoja.', 'Leap where you look. The first enemy touched is hurt and staggered.'), cd: 10, v: { speed: 17, time: 0.5, up: 3.2, dmg: 32, stun: 0.3 } },
@@ -78,7 +79,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Lėta atvirame lauke, šaltis žaloja 25 % labiau. Apvijimą nutraukia 55 žalos.', 'Slow in the open; 25% more cold damage. 55 damage breaks her coil.'),
     hp: 224, speed: 5, mv: { t90: 0.55, brake: 0.9, turn: 1.8 }, r: 0.42, h: 0.7, eye: 1.2, jump: 2.6, climb: 3, swim: 1.6,
     resist: { cold: 1.25, blunt: 0.85 },
-    atk: { kind: 'melee', dmg: 28.64, rate: 0.55, range: 2.9, arc: 0.6, type: 'claw', name: t('Kandis', 'Bite') },
+    atk: { kind: 'melee', dmg: 28.64, rate: 0.55, range: 2.9, wind: 0.12, arc: 0.6, type: 'claw', name: t('Kandis', 'Bite') },
     ab: [
       { id: 'sweep', name: t('Uodegos kirtis', 'Tail sweep'), desc: t('Smūgis aplink save: nubloškia ir sužaloja.', 'Strike around you: knocks back and hurts.'), cd: 11, cast: 0.3, v: { r: 4.2, dmg: 28, push: 9 } },
       { id: 'coil', name: t('Apsivijimas', 'Coil'), desc: t('Puola pirmyn ir apsiveja pirmą priešą: abu nejudate, auka dūsta.', 'Lunge and coil the first enemy: both are held while the victim is crushed.'), cd: 12, v: { speed: 16, time: 0.38, up: 0.5, dps: 34, dur: 1.7, brk: 55 } },
@@ -95,7 +96,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Didelis taikinys, į lindynes netelpa. Nuodai žaloja 25 % labiau.', 'Big target, too large for tunnels. Takes 25% more venom damage.'),
     hp: 270, speed: 7.4, mv: { t90: 1, brake: 3, turn: 4.5 }, r: 0.85, h: 1.7, eye: 1.9, jump: 3.7, breaker: 6, swim: 1.15,
     resist: { cold: 0.4, venom: 1.25 },
-    atk: { kind: 'melee', dmg: 39.20, rate: 0.82, range: 3, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
+    atk: { kind: 'melee', dmg: 39.20, rate: 0.82, range: 3, wind: 0.26, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
     ab: [
       { id: 'icewall', name: t('Ledo siena', 'Ice wall'), desc: t('Pastato ledo sieną, kuri stovi 9 s arba kol sudaužoma.', 'Raises an ice wall for 9 s or until smashed.'), cd: 18, cast: 0.3, v: { range: 9, w: 6, h: 2.8, hp: 200, dur: 9 } },
       { id: 'smash', name: t('Taranas', 'Smash'), desc: t('Puola pirmyn, išlaužia sienas, pirmą priešą nubloškia ir apsvaigina.', 'Rush forward through wooden walls; the first enemy is thrown and stunned.'), cd: 11, v: { speed: 14, time: 0.5, up: 0.8, dmg: 38, stun: 0.55, push: 7 } },
@@ -146,7 +147,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Iš nugaros gauna 30 % daugiau žalos, iš priekio – 15 % mažiau.', 'Takes 30% more damage from behind, 15% less from the front.'),
     hp: 249, speed: 8.8, mv: { t90: 1.4, brake: 4.2, turn: 8 }, r: 0.85, h: 1.6, eye: 1.8, jump: 3.6, breaker: 5, back: 1.3, front: 0.85,
     resist: { claw: 0.95 },
-    atk: { kind: 'melee', dmg: 32.97, rate: 0.75, range: 2.9, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
+    atk: { kind: 'melee', dmg: 32.31, rate: 0.75, range: 2.9, wind: 0.2, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
     ab: [
       { id: 'stomp', name: t('Trypimas', 'Stomp'), desc: t('Drebina žemę 5,5 m aplink: žaloja ir lėtina.', 'Shakes the ground 5.5 m around: damages and slows.'), cd: 12, cast: 0.35, v: { r: 5.5, dmg: 28, slow: 0.4, dur: 2 } },
       { id: 'charge', name: t('Įsiutęs bėgis', 'Charge'), desc: t('Trumpai kasa žemę, tada lekia tiesiai: laužo medines sienas ir trenkia visiems. Rėžęsis į mūrą pats apsvaigsta.', 'Paws the ground, then runs straight: breaks wooden walls and hits everyone. Hitting stone stuns him instead.'), cd: 13, v: { wind: 0.45, wall: 1.2, speed: 14.5, time: 0.9, up: 0, dmg: 40, push: 9, stun: 0.35 } },
@@ -163,7 +164,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Trapus. Garsas (riaumojimas, drebėjimas) nuplėšia slaptumą ir žaloja 20 % labiau.', 'Fragile. Sonic effects strip the camouflage and hurt 20% more.'),
     hp: 134, speed: 5.2, mv: { t90: 0.12, brake: 0.15, turn: 0.4 }, r: 0.45, h: 0.95, eye: 1.25, jump: 5.6, climb: 4.2,
     resist: { sonic: 1.2 },
-    atk: { kind: 'ray', dmg: 22.65, rate: 0.55, range: 9, pellets: 1, spread: 0, falloff: 9, type: 'blunt', name: t('Liežuvio pliaukštelėjimas', 'Tongue lash') },
+    atk: { kind: 'ray', dmg: 23.10, rate: 0.55, range: 9, pellets: 1, spread: 0, falloff: 9, type: 'blunt', name: t('Liežuvio pliaukštelėjimas', 'Tongue lash') },
     ab: [
       { id: 'burst', name: t('Spalvų sprogimas', 'Colour burst'), desc: t('Mesta dažų pūslė sprogsta ir apakina.', 'A thrown paint bubble bursts and blinds.'), cd: 15, cast: 0.25, v: { speed: 20, r: 6, dur: 1.2 } },
       { id: 'hook', name: t('Liežuvio kablys', 'Tongue hook'), desc: t('Pagauna priešą iki 16 m ir pritraukia.', 'Grabs an enemy up to 16 m away and pulls them in.'), cd: 12, cast: 0.3, v: { range: 16, dmg: 18, pull: 15 } },
@@ -195,9 +196,9 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Ateina iš ten, kur sienos nesaugo.', 'Comes from where walls offer no protection.'),
     move: t('Paviršiuje lėtas, bet išsirausia po sienomis. Telpa į žemas angas.', 'Slow above ground, but burrows under walls. Fits low gaps.'),
     weak: t('Prastai mato. Garsas žaloja 25 % labiau.', 'Poor sight. Takes 25% more sonic damage.'),
-    hp: 198, speed: 5, mv: { t90: 0.15, brake: 0.21, turn: 0.8 }, r: 0.45, h: 0.75, eye: 1.2, jump: 2.6,
+    hp: 199, speed: 5, mv: { t90: 0.15, brake: 0.21, turn: 0.8 }, r: 0.45, h: 0.75, eye: 1.2, jump: 2.6,
     resist: { sonic: 1.25, blunt: 0.9 },
-    atk: { kind: 'melee', dmg: 25.49, rate: 0.34, range: 2.5, arc: 0.65, type: 'claw', name: t('Kastuvai', 'Digging claws') },
+    atk: { kind: 'melee', dmg: 26.25, rate: 0.34, range: 2.5, arc: 0.65, type: 'claw', name: t('Kastuvai', 'Digging claws') },
     ab: [
       { id: 'mound', name: t('Kurmiarausis', 'Molehill'), desc: t('Paslėptas kauburys išsprogsta po priešu ir išmeta jį aukštyn.', 'A hidden mound erupts under an enemy and throws them up.'), cd: 14, cast: 0.25, v: { r: 1.8, dmg: 34, up: 8, life: 90 } },
       { id: 'burrow', name: t('Rausimasis', 'Burrow'), desc: t('2,2 s neria po žeme: nepažeidžiamas, pralenda po sienomis. Išnirdamas trenkia.', 'Dive underground for 2.2 s: untouchable, passes under walls, hits on emerging.'), cd: 13, v: { speed: 8.6, time: 2.2, r: 2.6, dmg: 28 } },

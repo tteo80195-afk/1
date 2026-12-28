@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, wrap } from '../../../shared/math.ts';
+import { ANIMALS } from '../../../shared/animals.ts';
 import type { AnimalMesh } from './animals.ts';
 
 export interface Pose {
@@ -40,11 +41,16 @@ export class Animator {
   /** 0→1→0 smūgio kreivė. */
   private hit(t: number, d: number) { if (t > d) return 0; const u = t / d; return u < 0.35 ? Math.sin((u / 0.35) * Math.PI * 0.5) : Math.cos(((u - 0.35) / 0.65) * Math.PI * 0.5); }
 
+  /** Smūgis su užmoju: iki nulio kyla (kuo ilgesnis, tuo aukščiau), po jo trenkia žemyn. */
+  private strike(atk: number, d: number) {
+    const w = ANIMALS[this.a.id].atk.wind; if (!w) return this.hit(atk, d); if (atk < 0) { const u = clamp((1 + atk / w) * 2.1, 0, 1); return 1 - (1 - u) * (1 - u); }
+    return atk < 0.09 ? lerp(1, -0.3, atk / 0.09) : atk < 0.3 ? -0.3 * (1 - (atk - 0.09) / 0.21) : 0;
+  }
   private quad(p: Pose, dt: number, sp: number) {
     const id = this.a.id, L = this.a.model.legs!.len * this.a.model.scale, dir = p.fwd < -0.3 ? -1 : 1;
     const gal = (id === 'lion' || id === 'rhino' || id === 'bear') ? clamp((sp - 4.6) / 1.6, 0, 1) : 0, st = this.stride(sp, gal); this.ph += dt * Math.PI * 2 * st.f; void L; void dir;
     const A = this.amp * (id === 'chameleon' ? 0.55 : 0.62), idle = Math.sin(this.t * 1.7), air = this.air;
-    const a = this.hit(p.atk, id === 'bear' ? 0.6 : id === 'mole' ? 0.28 : 0.42), c = this.hit(p.cast, 0.5);
+    const a = this.strike(p.atk, id === 'mole' ? 0.28 : 0.42), c = this.hit(p.cast, 0.5);
     const legs: [string, number, number][] = [['FL', 0, 0], ['FR', Math.PI, 0.55], ['BL', Math.PI, Math.PI * 0.9], ['BR', 0, Math.PI * 0.9 + 0.55]];
     for (const [n, w, gp] of legs) {
       const f = n[0] === 'F', s = n[1] === 'R' ? 1 : -1, ph = this.ph + lerp(w, gp, gal), sw = Math.sin(ph), lift = Math.max(0, Math.cos(ph));
@@ -61,7 +67,7 @@ export class Animator {
       this.rot(n + 'u', ux + (id === 'chameleon' ? sw * 0.2 * s * A : 0), 0, u); this.rot(n + 'l', 0, 0, l); this.rot(n + 'f', 0, 0, ft - (u + l) * 0.35 * (1 - air));
     }
     const bob = Math.abs(Math.sin(this.ph)) * A, H = this.a.rest.get('body')!.y, body = this.b('body'), root = this.b('root');
-    const up = id === 'bear' ? a * 0.62 : id === 'lion' ? a * 0.2 : id === 'rhino' ? -a * 0.12 + c * 0.25 : id === 'mole' ? a * 0.25 : 0;
+    const up = id === 'bear' ? a * 0.72 : id === 'lion' ? a * 0.2 : id === 'rhino' ? -a * 0.12 + c * 0.25 : id === 'mole' ? a * 0.25 : 0;
     root.rotation.set(0, -this.off * 0.75, 0);
     const gp = Math.sin(this.ph + 0.4) * gal * A;
     body.position.y = H * (1 - this.land * 0.16 - this.bur * 0.2 - (p.use ? 0.12 : 0)) + bob * 0.03 * H - this.amp * 0.1 * H * (1 - air) + gp * 0.09 * H + idle * 0.006; body.position.x = a * (id === 'lion' ? 0.22 : id === 'rhino' ? 0.35 : 0.12);
@@ -78,7 +84,7 @@ export class Animator {
     for (let i = 0; this.a.bones.has('tail' + i); i++) this.rot('tail' + i, 0, Math.sin(this.t * 2.1 - i * 0.7 + this.ph * 0.5) * (id === 'chameleon' ? 0.05 : 0.2), id === 'lion' ? -0.12 - this.amp * 0.16 + air * -0.1 : 0);
     const hold = (1 - air) * (1 - this.climbA) * (1 - this.rollA) * (p.stun || p.dash || p.dead >= 0 ? 0 : 1);
     if (hold < 0.4) this.feet.clear(); else for (const [n, w, gp] of legs) {
-      const f = n[0] === 'F', mine = (n[1] === 'R' ? 1 : -1) === this.swing; let k = hold; if (f && p.use) k = 0; if (f && a && (id === 'bear' || ((id === 'lion' || id === 'mole') && mine))) k *= 1 - a; if (f && c && (id === 'bear' || id === 'rhino')) k *= 1 - c;
+      const f = n[0] === 'F', mine = (n[1] === 'R' ? 1 : -1) === this.swing; let k = hold; if (f && p.use) k = 0; if (f && a && (id === 'bear' || ((id === 'lion' || id === 'mole') && mine))) k *= 1 - Math.abs(a); if (f && c && (id === 'bear' || id === 'rhino')) k *= 1 - c;
       this.step(p, n, (this.ph + lerp(w, gp, gal)) / (Math.PI * 2), st, sp, dt, k);
     }
     // kamuolys
@@ -121,7 +127,7 @@ export class Animator {
     // galva seka kūną, likusios dalys – grandine; vingis – skersinė banga
     const hx = p.x + f.x * 0.22, hz = p.z + f.z * 0.22; const P = this.pts; P[0].set(hx, p.y, hz);
     for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i]; let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; const d = Math.hypot(dx, dy, dz) || 1e-3; if (d > sg) { const q = sg / d; b.set(a.x + dx * q, a.y + dy * q, a.z + dz * q); } else if (d < sg * 0.55) { const q = (sg * 0.55) / d; b.set(a.x + dx * q, a.y + dy * q, a.z + dz * q); } if (!p.climb && b.y > p.y && this.air < 0.5) b.y = Math.max(p.y, b.y - dt * 7); }
-    const strike = this.hit(p.atk, cobra ? 0.26 : 0.36), c = this.hit(p.cast, 0.5);
+    const strike = cobra ? this.hit(p.atk, 0.26) : p.atk < 0 ? -0.6 * this.strike(p.atk, 0) : this.hit(p.atk, 0.24) * 1.5, c = this.hit(p.cast, 0.5);
     const up = Math.max(this.rearA, cobra ? 0.85 : 0.1 + c * 0.6) * (1 - this.climbA), liftN = cobra ? 5 : 5, H = (cobra ? 1.1 : 0.75) * up;
     this.hood = lerp(this.hood, cobra ? Math.max(0.8, this.rearA, c) : 0, 1 - Math.exp(-dt * 12));
     const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), wv = (i: number) => Math.sin(this.ph - i * 0.85 + this.t * 0.6) * (0.12 + this.amp * 0.12) * (cobra ? clamp((i - 3) / 3, 0, 1) : Math.min(1, i / 3)) * (cobra ? 1 : 1.7);

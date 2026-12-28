@@ -15,7 +15,7 @@ export interface Player extends Body {
   coilBy: number; coilTo: number; coilT: number; coilDmg: number;
   drops: number; it: [number, number, number]; prev: [number, number, number]; maxHp: number; hurtT: number; // hurtT – laikas nuo paskutinės žalos
   k: number; d: number; a: number; dmgDone: number; plants: number; steals: number;
-  useT: number; respawn: number; shotT: number; noise: number;
+  useT: number; swingK: number; respawn: number; shotT: number; noise: number;
   dashHit: number[]; sph: number[]; trail: V3[]; hist: Float32Array; hurt: Map<number, number>; hurtBy: Map<number, number>;
   rt: number; // kurią serverio akimirką matė žaidėjas (delsos kompensacija)
   tookTotal: number;
@@ -66,7 +66,7 @@ export class World {
       ...newBody(animal), id, name, team, bot, skin, on: true, alive: false, hp: 0, armor: 0, tmpArmor: 0, tmpT: 0,
       blindT: 0, revealT: 0, poisonT: 0, poisonDps: 0, poisonBy: -1, invisT: 0, redT: 0, redA: 0, weakT: 0, weakA: 0,
       coilBy: -1, coilTo: -1, coilT: 0, coilDmg: 0, drops: DROPS.start, it: [0, 0, 0], prev: [0, 0, 0], maxHp: 0, hurtT: 99,
-      k: 0, d: 0, a: 0, dmgDone: 0, plants: 0, steals: 0, useT: 0, respawn: 0, shotT: 0, noise: 0,
+      k: 0, d: 0, a: 0, dmgDone: 0, plants: 0, steals: 0, swingK: -1, useT: 0, respawn: 0, shotT: 0, noise: 0,
       dashHit: [], sph: [], trail: [], hist: this.history ? new Float32Array(HIST * HW) : new Float32Array(0), hurt: new Map(), hurtBy: new Map(), rt: 0, tookTotal: 0,
     };
     this.players.push(p); this.byId.set(id, p);
@@ -172,7 +172,7 @@ export class World {
     if (!p.alive || this.phase === 'end') { p.yaw = i.yaw; p.pitch = i.pitch; return; }
     p.rt = i.rt ?? this.tick;
     p.rt = clamp(p.rt, this.tick - REWIND * TICK, this.tick);
-    const h: Hooks = { attack: () => this.attack(p), cast: (s) => this.cast(p, s), land: (v) => { if (v > 5) this.sound(p, 'land', 12); }, jump: () => this.sound(p, 'jump', 10), crash: () => { this.ev.push({ k: 'fx', s: 'crash', id: p.id, x: p.x, y: p.y, z: p.z }); this.sound(p, 'boom', 24); } };
+    const h: Hooks = { heave: () => { p.swingK = this.tick; p.useT = 0; if (p.invisT > 0) p.invisT = 0; this.ev.push({ k: 'heave', id: p.id }); }, attack: () => this.attack(p), cast: (s) => this.cast(p, s), land: (v) => { if (v > 5) this.sound(p, 'land', 12); }, jump: () => this.sound(p, 'jump', 10), crash: () => { this.ev.push({ k: 'fx', s: 'crash', id: p.id, x: p.x, y: p.y, z: p.z }); this.sound(p, 'boom', 24); } };
     p.carry = this.egg.st === 'carried' && this.egg.by === p.id;
     const od = p.dash;
     stepBody(p, i, this.env, DT, h);

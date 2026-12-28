@@ -84,6 +84,7 @@ export class Game {
   event(e: GameEvent) {
     const n = (k: string) => e[k] as number, at = { x: n('x'), y: n('y'), z: n('z') }, A = this.audio;
     switch (e.k) {
+      case 'heave': { const q = this.ents.get(n('id')); if (q && n('id') !== this.me) this.heave(q); break; }
       case 'atk': { const q = this.ents.get(n('id')); if (!q || n('id') === this.me) break; q.atkT = 0; this.attackFx(q, e.e as number[] | undefined); break; }
       case 'cast': { const q = this.ents.get(n('id')); if (!q || n('id') === this.me) break; q.castT = 0; this.castFx(e.ab as string, at.x, at.y, at.z, n('yaw'), n('pitch'), q); break; }
       case 'ray': { const q = this.ents.get(n('id')); if (!q) break; const E = e.e as number[]; if (e.s === 'hook') { this.fx.tongue(() => this.muzzle(q), E, 0.42); A.play('atk:chameleon', this.muzzle(q), 1.4); } else { const M = this.muzzle(q); this.fx.line([M.x, M.y, M.z], E, 0.05, 0xffe9b8, 0.35); this.fx.hit(E[0], E[1], E[2], 'quill', false); } break; }
@@ -118,6 +119,8 @@ export class Game {
     this.onEvent(e);
   }
   muzzle(e: Ent) { const m = e.am.model.muzzle, s = e.am.model.scale, p = e.pose, up = e.f & F.rear && e.info.animal === 'cobra' ? 1 : 0; return new THREE.Vector3(p.x + Math.cos(p.yaw) * m[0] * s, p.y + m[1] * s + up, p.z + Math.sin(p.yaw) * m[0] * s); }
+  /** Užmojis: poza ir garsas tame pačiame kadre kaip paspaudimas. */
+  private heave(e: Ent) { const id = e.info.animal; e.atkT = -ANIMALS[id].atk.wind!; this.audio.play('heave:' + id, this.muzzle(e), e.info.id === this.me ? 0.6 : 1.2); if (ANIMALS[id].atk.wind! >= 0.2) this.fx.dust(e.pose.x, e.pose.y, e.pose.z, 4); }
   private attackFx(e: Ent, ends?: number[]) {
     const id = e.info.animal, a = ANIMALS[id].atk, p = e.pose, M = this.muzzle(e); this.audio.play('atk:' + id, M, e.info.id === this.me ? 0.75 : 1.1);
     if (a.kind === 'melee') this.fx.slash(p.x + Math.cos(p.yaw) * 0.9, p.y + ANIMALS[id].h * 0.75 + p.pitch * 0.6, p.z + Math.sin(p.yaw) * 0.9, p.yaw, e.anim.swing, { lion: 0xffd27a, bear: 0xdff2ff, mole: 0xf2d0b0, anaconda: 0xd8f08a, rhino: 0xffe2b0 }[id as string] ?? 0xffffff, a.range / 2.6, id === 'anaconda' || id === 'rhino' ? 1 : 3);
@@ -125,6 +128,7 @@ export class Game {
   }
   private castFx(ab: string, x: number, y: number, z: number, yaw: number, pitch: number, e: Ent) { this.fx.cast(ab, x, y, z, yaw, pitch, ANIMALS[e.info.animal].h * 0.8); this.audio.play(this.audio.castSound(ab), { x, y, z }, 1.2); }
   private hooks: Hooks = {
+    heave: () => { const e = this.my; if (e) this.heave(e); this.buf.atk = 0; },
     attack: () => { const e = this.my; if (!e) return; e.atkT = 0; const a = ANIMALS[e.info.animal].atk; let ends: number[] | undefined; if (a.kind === 'ray') { ends = []; const o = aimOrigin(this.pred, this.space); for (let i = 0; i < a.pellets!; i++) { const d = dirOf(this.pred.yaw + (Math.random() + Math.random() - 1) * a.spread! * 1.4, this.pred.pitch + (Math.random() + Math.random() - 1) * a.spread! * 1.4); let L = this.space.ray(o, d, a.range); for (const q of this.ents.values()) if (q.info.team !== this.team && q.seen && q.f & F.alive) { const u = raySphere(o, d, L, q.pose.x, q.pose.y + ANIMALS[q.info.animal].h * 0.6, q.pose.z, ANIMALS[q.info.animal].r + 0.15); if (u >= 0) L = u; } ends.push(o.x + d.x * L, o.y + d.y * L, o.z + d.z * L); } } this.attackFx(e, ends); this.kick = Math.max(this.kick, a.kind === 'melee' ? 0.16 : 0.12); this.buf.atk = 0; },
     cast: (s) => { this.buf.ab.fill(0); const e = this.my; if (!e) return; e.castT = 0; const p = this.pred; if (s === 4) return; this.castFx(ANIMALS[p.animal].ab[s].id, p.x, p.y, p.z, p.yaw, p.pitch, e); if (s === 1) this.kick = Math.max(this.kick, 0.8); },
     land: (v) => { if (v > 5) { this.audio.play('land', null, 0.4); this.fx.dust(this.pred.x, this.pred.y, this.pred.z, 8); this.fx.shake = Math.max(this.fx.shake, Math.min(0.2, v * 0.012)); } }, jump: () => this.audio.play('jump', null, 0.4),
@@ -159,7 +163,7 @@ export class Game {
       p.x = lerp(x[2], y[2], w); p.y = lerp(x[3], y[3], w); p.z = lerp(x[4], y[4], w); p.yaw = lerpA(x[5], y[5], w); p.pitch = lerp(x[6], y[6], w); vx = lerp(x[7], y[7], w); p.vy = lerp(x[8], y[8], w); vz = lerp(x[9], y[9], w); f = u > 0.5 ? y[1] : x[1];
       p.ground = !!(f & F.ground); p.climb = !!(f & F.climb); p.glide = !!(f & F.glide); p.dash = !!(f & F.dash); p.roll = !!(f & F.roll); p.burrow = !!(f & F.burrow); p.rear = !!(f & F.rear);
     }
-    p.stun = !!(e.f & F.stun); p.use = !!(e.f & F.use); p.coil = !!(e.f & F.coil); p.dead = e.f & F.alive ? -1 : e.deadT < 0 ? 9 : e.deadT; p.atk = Math.max(0, e.atkT - e.lag); p.cast = Math.max(0, e.castT - e.lag);
+    p.stun = !!(e.f & F.stun); p.use = !!(e.f & F.use); p.coil = !!(e.f & F.coil); p.dead = e.f & F.alive ? -1 : e.deadT < 0 ? 9 : e.deadT; p.atk = e.atkT < 0 ? e.atkT : Math.max(0, e.atkT - e.lag); p.cast = Math.max(0, e.castT - e.lag);
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw); p.fwd = vx * c + vz * s; p.side = -vx * s + vz * c;
     const m = e.am.mat; let al = 1; const inv = !!(e.f & (F.invis | F.camo)); if (inv) al = self ? 0.4 : e.info.team === this.team ? 0.4 : 0.09; e.alpha = lerp(e.alpha, al, 1 - Math.exp(-dt * 8)); let A = e.alpha; if (self && alive) { const d = this.cam.position.distanceTo(this.pubPos); A *= clamp((d - 0.7) / 1.1, 0.08, 1); }
     const tr = A < 0.97; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = A; m.depthWrite = A > 0.5; e.am.mesh.castShadow = A > 0.35;

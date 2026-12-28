@@ -27,6 +27,7 @@ export interface Body {
   slowT: number; slowA: number; stunT: number; rootT: number; hasteT: number; hasteA: number;
   cdm: number;     // gebėjimų atsistatymo daugiklis (priedas)
   carry: boolean;  // neša Saulės kiaušinį
+  swing: number;   // likęs smūgio užmojis
   wind: number;    // užsimojimas prieš taraną
 }
 export interface Env {
@@ -34,6 +35,7 @@ export interface Env {
   freeze: boolean;   // pasiruošimas – gebėjimai ir atakos negalimi
 }
 export interface Hooks {
+  heave?(): void; // užmojo pradžia
   attack?(): void;
   cast?(slot: number): void;
   land?(v: number): void;
@@ -46,7 +48,7 @@ export function newBody(animal: AnimalId): Body {
     animal, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, climb: false, glide: false, jumped: false, tired: false,
     fuel: 1, mom: 0, still: 0, prevB: 0, dash: 0, dvx: 0, dvy: 0, dvz: 0, dashK: 0, roll: 0, burrow: 0, rear: 0, atkCd: 0, lock: 0,
     cd: [0, 0, 0], ult: 0, ultMax: ENERGY.max, ultT: 0,
-    slowT: 0, slowA: 0, stunT: 0, rootT: 0, hasteT: 0, hasteA: 0, cdm: 1, carry: false, wind: 0,
+    slowT: 0, slowA: 0, stunT: 0, rootT: 0, hasteT: 0, hasteA: 0, cdm: 1, carry: false, wind: 0, swing: 0,
   };
 }
 export const bodyHeight = (p: Body) => {
@@ -90,6 +92,7 @@ export function moveSpeed(p: Body, env: Env, walk: boolean) {
   if (inWater(env.map, p)) s *= a.swim ?? 0.75;
   if (p.lock > 0) s *= 0.6;
   if (p.wind > 0) s *= 0.15;
+  if (p.swing > 0 && a.atk.wind! >= 0.2) s *= 0.55; // sunkus užmojis pristabdo
   return s;
 }
 
@@ -111,7 +114,7 @@ function tryCast(p: Body, slot: number, env: Env, h?: Hooks) {
     if (p.rootT > 0 && (ab.v.time ?? 0) > 0 && ab.v.speed) return; // prikaustytas nešoka
     p.cd[slot] = ab.cd * p.cdm;
   }
-  p.lock = Math.max(p.lock, ab.cast ?? 0.1);
+  p.swing = 0; p.lock = Math.max(p.lock, ab.cast ?? 0.1);
   p.atkCd = Math.max(p.atkCd, ab.cast ?? 0.1);
   if (a.rear) p.rear = 1;
   const v = ab.v;
@@ -164,10 +167,10 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
     else if (press & B.c) tryCast(p, 2, env, h);
     else if (press & B.x) tryCast(p, 3, env, h);
   }
+  if (p.swing > 0) { p.swing = stunned ? 0 : dec(p.swing); if (p.swing === 0 && !stunned) h?.attack?.(); }
   if (!env.freeze && (b & B.atk) && p.atkCd <= 0 && p.lock <= 0 && p.roll <= 0 && p.burrow <= 0 && p.wind <= 0 && !stunned) {
-    p.atkCd = a.atk.rate;
-    if (a.rear) p.rear = 0.9;
-    h?.attack?.();
+    p.atkCd = a.atk.rate; if (a.rear) p.rear = 0.9;
+    if (a.atk.wind) { p.swing = a.atk.wind; h?.heave?.(); } else h?.attack?.();
   }
 
   // --- norimas greitis

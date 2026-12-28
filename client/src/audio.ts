@@ -15,6 +15,10 @@ export class Audio {
   play(n: string, at?: { x: number; y: number; z: number } | null, vol = 1) {
     if (!this.ctx || this.ctx.state !== 'running') return; const now = this.ctx.currentTime; const lk = n + (at ? '' : '!'); if (now - (this.last.get(lk) ?? 0) < 0.028) return; const o = this.out(at, vol); if (!o) return; this.last.set(lk, now); this.count++; const t = now, r = 0.92 + Math.random() * 0.16;
     switch (n) {
+      case 'heave:lion': this.noise(o, t, 0.12, 300 * r, 1100, 0.8, 0.35); this.tone(o, t, 0.14, 95 * r, 150, 0.3, 'sawtooth'); break;
+      case 'heave:anaconda': this.noise(o, t, 0.13, 2400, 4600, 1.4, 0.4); break;
+      case 'heave:rhino': this.noise(o, t, 0.2, 260 * r, 900, 0.9, 0.7); this.tone(o, t, 0.2, 75 * r, 120, 0.5, 'sawtooth'); break;
+      case 'heave:bear': this.tone(o, t, 0.28, 70 * r, 135, 0.75, 'sawtooth', 0.03, 22); this.noise(o, t, 0.26, 180, 700, 0.9, 0.6); break;
       case 'atk:lion': this.noise(o, t, 0.16, 1400 * r, 500, 0.9, 0.7); this.tone(o, t, 0.18, 170 * r, 80, 0.35, 'sawtooth'); break;
       case 'atk:bear': this.noise(o, t, 0.26, 230 * r, 70, 0.8, 1, 'lowpass'); this.tone(o, t, 0.3, 105 * r, 46, 0.75, 'triangle'); break;
       case 'atk:rhino': this.noise(o, t, 0.2, 500 * r, 150, 0.8, 0.8); this.tone(o, t, 0.2, 130 * r, 60, 0.5, 'triangle'); break;

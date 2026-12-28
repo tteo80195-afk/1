@@ -52,10 +52,15 @@ function lion(s: Skin): Model {
   const r = new Rig();
   quadBones(r, { hips: [-0.5, 0.92, 0], chest: [0.35, 0.95, 0], neck: [0.55, 1.05, 0], head: [0.85, 1.22, 0], jaw: [0.95, 1.12, 0], tail: [[-0.72, 0.98, 0], [-0.98, 0.86, 0], [-1.2, 0.66, 0], [-1.42, 0.62, 0]] });
   r.loft([sec(-0.78, 0.95, 0.1, 0.09, 'hips'), sec(-0.66, 0.93, 0.24, 0.2, 'hips'), sec(-0.42, 0.92, 0.29, 0.235, 'hips'), sec(-0.08, 0.91, 0.25, 0.215, ['hips', 'chest', 0.5]), sec(0.25, 0.92, 0.31, 0.25, 'chest'), sec(0.5, 0.98, 0.32, 0.245, 'chest'), sec(0.7, 1.1, 0.24, 0.19, 'neck'), sec(0.86, 1.2, 0.19, 0.16, 'neck')], { n: 14, belly: -0.55 });
-  // karčiai: glotnus pagrindas ir trys eilės atgal krentančių sruogų
+  // karčių pagrindas
   r.loft([sec(0.24, 1.02, 0.22, 0.19, 'chest', 'accent'), sec(0.4, 1.03, 0.38, 0.31, 'chest', 'accent'), sec(0.56, 1.1, 0.4, 0.33, 'neck', 'accent'), sec(0.7, 1.17, 0.36, 0.31, 'neck', 'accent'), sec(0.86, 1.23, 0.25, 0.23, 'head', 'accent')], { n: 16, smooth: 2 });
-  for (const [x, y, ry, rz, n, L, bk, up, b, tg] of [[0.9, 1.24, 0.22, 0.2, 14, 0.24, 0.42, 0.8, 'head', 'accent'], [0.8, 1.2, 0.3, 0.27, 17, 0.32, 0.5, 0.8, 'head', 'accent'], [0.66, 1.14, 0.35, 0.31, 16, 0.34, 0.7, 0.6, 'neck', 'dark'], [0.5, 1.07, 0.37, 0.31, 15, 0.32, 0.85, 0.42, 'neck', 'accent'], [0.36, 1.02, 0.34, 0.28, 13, 0.3, 0.9, 0.36, 'chest', 'dark']] as const)
-    for (let k = 0; k < n; k++) { const a = ((k + (n % 4 ? 0.5 : 0)) / n) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), l = L * (0.85 + ((k * 7) % 5) * 0.07) * (c < -0.4 ? 1.15 : 1); r.cone([x, y + c * ry * 0.86, q * rz * 0.86], [x - l * bk, y + c * (ry + l * up) - 0.04, q * (rz + l * up)], 0.1, b, tg, 5); }
+  // karčiai: plačios, minkštos, atgal ir žemyn krentančios sruogos
+  for (const [x, y, ry, rz, n, L, b, dk] of [[0.36, 1.02, 0.33, 0.27, 11, 0.36, 'chest', 1], [0.5, 1.06, 0.37, 0.31, 12, 0.4, 'neck', 0], [0.66, 1.14, 0.35, 0.31, 12, 0.38, 'neck', 1], [0.8, 1.2, 0.3, 0.27, 12, 0.34, 'head', 0], [0.92, 1.25, 0.22, 0.2, 10, 0.24, 'head', 0]] as const)
+    for (let k = 0; k < n; k++) {
+      const a = ((k + (dk ? 0.5 : 0)) / n) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), l = L * (0.9 + ((k * 7) % 5) * 0.06) * (c < -0.5 ? 1.2 : 1), w = (Math.PI * (ry + rz)) / n * 0.8, tg: Tag = dk && k % 2 ? 'dark' : 'accent';
+      const at = (f: number, o: number, g: number): P => [x - l * f, y + c * (ry * 0.9 + l * o) - l * g, q * (rz * 0.9 + l * o)];
+      r.loft([{ p: at(-0.12, 0.02, 0), r: [0.045, w * 0.75], b, t: tg }, { p: at(0.3, 0.42, 0.0), r: [0.055, w * 0.95], b, t: tg }, { p: at(0.78, 0.62, 0.14), r: [0.038, w * 0.55], b, t: tg }, { p: at(1.25, 0.62, 0.42), r: [0.01, w * 0.1], b, t: tg }], { n: 6, up: [0.001, c, q] });
+    }
   // galva
   r.loft([sec(0.78, 1.24, 0.16, 0.16, 'head'), sec(0.92, 1.27, 0.19, 0.175, 'head'), sec(1.03, 1.26, 0.18, 0.165, 'head'), sec(1.1, 1.21, 0.135, 0.145, 'head', 'belly'), sec(1.19, 1.19, 0.115, 0.13, 'head', 'belly'), sec(1.24, 1.19, 0.07, 0.085, 'head', 'belly')], { n: 12 });
   r.loft([sec(0.98, 1.11, 0.05, 0.09, 'jaw', 'belly'), sec(1.1, 1.08, 0.05, 0.1, 'jaw', 'belly'), sec(1.19, 1.085, 0.035, 0.07, 'jaw', 'belly')], { n: 8 });

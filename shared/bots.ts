@@ -4,11 +4,11 @@ import { aimOrigin, B, noInput, SHOULDER, type Input } from './movement.ts';
 import { navFor, type Nav } from './nav.ts';
 import { RULES, type Player, type World } from './world.ts';
 
-export interface Skill { react: number; err: number; turn: number; smart: number }
+export interface Skill { react: number; err: number; turn: number; smart: number; dodge: number }
 export const SKILLS: Skill[] = [
-  { react: 0.55, err: 0.075, turn: 5, smart: 0.45 },
-  { react: 0.32, err: 0.04, turn: 8, smart: 0.8 },
-  { react: 0.18, err: 0.02, turn: 13, smart: 1 },
+  { react: 0.55, err: 0.075, turn: 5, smart: 0.45, dodge: 0.12 },
+  { react: 0.32, err: 0.04, turn: 8, smart: 0.8, dodge: 0.35 },
+  { react: 0.18, err: 0.02, turn: 13, smart: 1, dodge: 0.6 },
 ];
 interface Mem { x: number; y: number; z: number; t: number; vx: number; vz: number }
 
@@ -22,7 +22,7 @@ class Squad {
 class Bot {
   yaw = 0; pitch = 0; tgt = -1; seenAt = 0; errA = 0; errB = 0; strafe = 1; strafeT = 0; thinkAt = 0;
   goal = -1; F: Float32Array | null = null; mask = -1; wp = 0; px = 0; pz = 0; stuck = 0; stuckT = 0; unT = 0;
-  sx = 0; sz = 0; sinceT = 0; shiftT = 0; waitT = 0; shift: V3 | null = null;
+  dodgeA = 0; dodgeT = 0; dodgeK = -1; sx = 0; sz = 0; sinceT = 0; shiftT = 0; waitT = 0; shift: V3 | null = null;
   look = 0; lookT = 0; cast = 0; castT = 0; castPitch: number | null = null; dest: V3 | null = null; hold = false; wpDone = false; fleeT = 0; fleeCd = 0; walkT = 0; lastAim = 0; lateT = -9999; hopT = 0;
   constructor(public id: number, public skill: Skill, public nav: Nav) {}
 }
@@ -266,6 +266,12 @@ export class Bots {
         if (t >= b.castT) this.idleAbilities(p, b, obj, od, md, out);
       }
     }
+    // priešas užsimojo sunkiam smūgiui: įgudęs botas spėja atšokti
+    if (!using && !p.carry) for (const e of w.players) if (e.swing > 0 && e.alive && e.team !== p.team && e.swingK !== b.dodgeK && ANIMALS[e.animal].atk.wind! >= 0.2) {
+      const d = dist2(e.x, e.z, p.x, p.z), rg = ANIMALS[e.animal].atk.range + a.r; if (d > rg + 0.4 || d < rg - 1.6 || Math.abs(wrap(Math.atan2(p.z - e.z, p.x - e.x) - e.yaw)) > 0.8 || t - e.swingK < 4) continue;
+      b.dodgeK = e.swingK; if (this.rnd() < sk.dodge) { b.dodgeT = t + ticks(0.24); b.dodgeA = Math.atan2(p.z - e.z, p.x - e.x); }
+    }
+    if (t < b.dodgeT) { go = null; const r = b.dodgeA - b.yaw; out.mx = Math.cos(r); out.mz = Math.sin(r); }
     if (using) { out.mx = out.mz = 0; if (!q) { wantYaw = b.look; turn *= 0.3; } }
 
     // --- kelias
