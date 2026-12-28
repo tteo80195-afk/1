@@ -3,7 +3,7 @@ import type { Net } from './net.ts';
 import type { Game } from './game.ts';
 import { B } from '../../shared/movement.ts';
 
-export interface TestInput { priekin?: number; sonu?: number; posukis?: number; pakreipimas?: number; suolis?: boolean; tyliai?: boolean; puolimas?: boolean; g1?: boolean; g2?: boolean; g3?: boolean; ypatingas?: boolean; naudoti?: boolean }
+export interface TestInput { priekin?: number; sonu?: number; posukis?: number; pakreipimas?: number; suolis?: boolean; tyliai?: boolean; atsokis?: boolean; puolimas?: boolean; g1?: boolean; g2?: boolean; g3?: boolean; ypatingas?: boolean; naudoti?: boolean }
 const pct = (L: number[], q: number) => { const s = [...L].sort((a, b) => a - b); return +(s[Math.min(s.length - 1, Math.floor(s.length * q))] ?? 0).toFixed(2); };
 
 /** window.__nasrai – tik automatiniams bandymams (?testas=1). posukis ir pakreipimas – radianais, absoliutūs. */
@@ -12,7 +12,7 @@ export function installTest(o: { net: Net; ctl: Controls; game: () => Game | nul
   ctl.sample = () => {
     const s = own(); if (inp.posukis !== undefined) s.yaw = ctl.yaw = inp.posukis; if (inp.pakreipimas !== undefined) s.pitch = ctl.pitch = inp.pakreipimas;
     s.mx = inp.priekin ?? s.mx; s.mz = inp.sonu ?? s.mz;
-    for (const [k, b] of [['suolis', B.jump], ['tyliai', B.walk], ['puolimas', B.atk], ['g1', B.q], ['g2', B.e], ['g3', B.c], ['ypatingas', B.x], ['naudoti', B.use]] as const) if (inp[k]) s.b |= b;
+    for (const [k, b] of [['suolis', B.jump], ['tyliai', B.walk], ['atsokis', B.hop], ['puolimas', B.atk], ['g1', B.q], ['g2', B.e], ['g3', B.c], ['ypatingas', B.x], ['naudoti', B.use]] as const) if (inp[k]) s.b |= b;
     return s;
   };
   const PH: Record<string, string> = { buy: 'pasirengimas', live: 'kova', post: 'po raundo', end: 'pabaiga' };

@@ -89,8 +89,9 @@ export class Room {
       for (const c of mine) { c.animal ??= free.pop()!; w.add(c.id, c.name, t, c.animal, c.skin); }
       if (this.map === 'pamoka') continue;
       if (this.mode === 'range') { if (t === 1) this.dummies(w, b); continue; }
-      for (let i = mine.length; i < size; i++) { const a = free.pop()!; b.addBot(w.add(bid--, names.pop()!, t, a, Math.floor(R() * 4), true), SKILLS[this.diff]); }
+      for (let i = mine.length; i < size; i++) { const a = free.pop()!; b.addBot(w.add(bid--, names.pop()!, t, a, Math.floor(R() * 4), true), SKILLS[this.diff === 0 && mine.length ? 1 : this.diff]); }
     }
+    w.mercy = this.diff === 0 ? 0.5 : 1;
     this.setup();
     w.start();
     for (const c of this.clients) { c.queue = []; c.credit = 0; c.ack = 0; this.sendStart(c); }

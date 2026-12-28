@@ -104,5 +104,6 @@ kbd{font:700 .78em/1 var(--body);display:inline-block;min-width:1.9em;padding:.4
 .narrow .endscr.on{grid-template-columns:330px 1fr;gap:10px 24px;padding:0 16px}
 .wm.main{font-size:1.5rem;padding:.3em .6em .22em;box-shadow:0 3px 0 rgba(0,0,0,.35)}.wm.main:after{content:"";position:absolute;left:50%;top:100%;border:9px solid transparent;border-top-color:currentColor;transform:translateX(-50%)}.wm.main.egg:after{border-top-color:var(--amber)}.wm.main.ours:after{border-top-color:var(--us)}.wm.main.theirs:after{border-top-color:var(--them)}
 .np{transform-origin:50% 100%;text-shadow:0 1px 3px rgba(0,0,0,.8)}.np.far span{display:none}
+.hopi{position:relative;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:1.15rem;color:var(--ink);background:conic-gradient(rgba(20,32,28,.85) var(--p,0%),var(--amber) 0)}.hopi.off{color:var(--bone);filter:saturate(.8)}
 .meter:empty{display:none}.meter{margin-top:12px;width:264px;padding:14px 16px;border-radius:10px;background:rgba(20,32,28,.92);display:grid}.meter strong{font:850 3.4rem/1 var(--disp);color:var(--amber)}.meter dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:12px 0 0}.meter dd{margin:0;font-weight:750;text-align:right}.meter p{margin:12px 0 0;font-size:.9rem;opacity:.85}
 .shopping .banner{opacity:0}

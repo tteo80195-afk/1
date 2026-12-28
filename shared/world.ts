@@ -1,4 +1,4 @@
-import { ANIMALS, DROPS, ENERGY, ITEMS, type AnimalId, type DmgType } from './animals.ts';
+import { ANIMALS, DROPS, ENERGY, ITEMS, type AnimalId, type DmgType, BRACE } from './animals.ts';
 import { Space, type Solid } from './collision.ts';
 import { MAPS, type MapDef } from './maps/index.ts';
 import type { Rect, Site } from './maps/builder.ts';
@@ -35,6 +35,8 @@ const HIST = 40, HW = 14;
 export interface WorldOpts { map: string; mode?: Mode; seed?: number; win?: number; buyTime?: number; history?: boolean }
 
 export class World {
+  /** Kiek botų žalos gauna žmogus (lengvame lygyje mažiau). */
+  mercy = 1;
   map: MapDef; space: Space; env: Env; mode: Mode; rnd: Rng;
   tick = 0; players: Player[] = []; byId = new Map<number, Player>();
   proj: Proj[] = []; zones: Zone[] = []; ev: Ev[] = [];
@@ -172,7 +174,7 @@ export class World {
     if (!p.alive || this.phase === 'end') { p.yaw = i.yaw; p.pitch = i.pitch; return; }
     p.rt = i.rt ?? this.tick;
     p.rt = clamp(p.rt, this.tick - REWIND * TICK, this.tick);
-    const h: Hooks = { heave: () => { p.swingK = this.tick; p.useT = 0; if (p.invisT > 0) p.invisT = 0; this.ev.push({ k: 'heave', id: p.id }); }, attack: () => this.attack(p), cast: (s) => this.cast(p, s), land: (v) => { if (v > 5) this.sound(p, 'land', 12); }, jump: () => this.sound(p, 'jump', 10), crash: () => { this.ev.push({ k: 'fx', s: 'crash', id: p.id, x: p.x, y: p.y, z: p.z }); this.sound(p, 'boom', 24); } };
+    const h: Hooks = { hop: (brace) => { if (!brace) this.sound(p, 'hop', 10); this.ev.push({ k: 'hop', id: p.id, b: brace ? 1 : 0 }); }, heave: () => { p.swingK = this.tick; p.useT = 0; if (p.invisT > 0) p.invisT = 0; this.ev.push({ k: 'heave', id: p.id }); }, attack: () => this.attack(p), cast: (s) => this.cast(p, s), land: (v) => { if (v > 5) this.sound(p, 'land', 12); }, jump: () => this.sound(p, 'jump', 10), crash: () => { this.ev.push({ k: 'fx', s: 'crash', id: p.id, x: p.x, y: p.y, z: p.z }); this.sound(p, 'boom', 24); } };
     p.carry = this.egg.st === 'carried' && this.egg.by === p.id;
     const od = p.dash;
     stepBody(p, i, this.env, DT, h);
@@ -266,7 +268,9 @@ export class World {
     if (a.air && !q.ground && !q.climb) m *= a.air;
     if (q.redT > 0) m *= 1 - q.redA;
     if (q.dash > 0) m *= 0.6; // šuolio ar tarano metu sunkiau sužeisti
+    if (q.brace > 0) m *= 1 - BRACE;
     if (q.roll > 0) m *= 1 - a.ab[1].v.red;
+    if (by?.bot && !q.bot) m *= this.mercy;
     n *= m; q.hurtT = 0; if (n > 0 && q.useT > 0 && this.egg.st === 'placed') q.useT = 0; // žala pertraukia plėšimą
     let left = n;
     if (q.tmpArmor > 0) { const c = Math.min(q.tmpArmor, left); q.tmpArmor -= c; left -= c; }
@@ -309,11 +313,12 @@ export class World {
   slow(q: Player, amt: number, dur: number) { if (q.slowT <= 0 || amt >= q.slowA) { q.slowA = amt; q.slowT = Math.max(dur, 0); } }
   stun(q: Player, dur: number) { q.stunT = Math.max(q.stunT, dur); if (q.dash > 0) q.dash = 0; q.useT = 0; }
   knock(q: Player, dx: number, dz: number, f: number, up = 3) {
+    if (q.brace > 0) return; if (q.hop > 0) q.hop = 0;
     const l = hypot(dx, dz) || 1, w = ANIMALS[q.animal].r > 0.7 ? 0.6 : 1;
     q.vx = (dx / l) * f * w; q.vz = (dz / l) * f * w; q.vy = Math.max(q.vy, up * w); q.ground = false; q.climb = false; if (q.dash > 0) q.dash = 0;
   }
   /** Lengvas pastūmimas žeme: apie 10–25 cm, neatplėšia nuo žemės. */
-  shove(q: Player, dx: number, dz: number, f: number) { const l = hypot(dx, dz) || 1, w = ANIMALS[q.animal].r > 0.7 ? 0.6 : 1; q.vx += (dx / l) * f * w; q.vz += (dz / l) * f * w; }
+  shove(q: Player, dx: number, dz: number, f: number) { if (q.brace > 0) return; const l = hypot(dx, dz) || 1, w = ANIMALS[q.animal].r > 0.7 ? 0.6 : 1; q.vx += (dx / l) * f * w; q.vz += (dz / l) * f * w; }
   poison(q: Player, total: number, by: Player) {
     const dps = total / 2.5;
     q.poisonDps = Math.min(20, (q.poisonT > 0 ? q.poisonDps * (q.poisonT / 2.5) : 0) + dps); q.poisonT = 2.5; q.poisonBy = by.id;

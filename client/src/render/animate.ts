@@ -6,17 +6,17 @@ import type { AnimalMesh } from './animals.ts';
 export interface Pose {
   x: number; y: number; z: number; yaw: number; pitch: number;
   fwd: number; side: number; vy: number;
-  ground: boolean; climb: boolean; glide: boolean; dash: boolean; roll: boolean; burrow: boolean; rear: boolean; stun: boolean; coil: boolean; use: boolean;
+  ground: boolean; climb: boolean; glide: boolean; dash: boolean; roll: boolean; burrow: boolean; rear: boolean; hop: boolean; brace: boolean; stun: boolean; coil: boolean; use: boolean;
   atk: number;  // sekundės nuo paskutinės atakos
   cast: number; // sekundės nuo gebėjimo
   dead: number; // sekundės nuo žūties, -1 – gyvas
   water: boolean;
 }
-export const restPose = (): Pose => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fwd: 0, side: 0, vy: 0, ground: true, climb: false, glide: false, dash: false, roll: false, burrow: false, rear: false, stun: false, coil: false, use: false, atk: 9, cast: 9, dead: -1, water: false });
+export const restPose = (): Pose => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fwd: 0, side: 0, vy: 0, ground: true, climb: false, glide: false, dash: false, roll: false, burrow: false, rear: false, hop: false, brace: false, stun: false, coil: false, use: false, atk: 9, cast: 9, dead: -1, water: false });
 
 /** Vieno gyvūno animatorius: jokių įrašytų klipų – viskas skaičiuojama iš judėjimo. */
 export class Animator {
-  ph = 0; amp = 0; off = 0; air = 0; rearA = 0; rollA = 0; bur = 0; climbA = 0; crouch = 0; flap = 0; fold = 1; t = Math.random() * 10; swing = 1; lastAtk = 9; land = 0; wasAir = false; hood = 0;
+  ph = 0; amp = 0; off = 0; air = 0; rearA = 0; rollA = 0; bur = 0; climbA = 0; crouch = 0; flap = 0; fold = 1; t = Math.random() * 10; swing = 1; lastAtk = 9; land = 0; wasAir = false; hood = 0; hopA = 0; braceA = 0;
   pts: THREE.Vector3[] = []; private v = new THREE.Vector3(); private q = new THREE.Quaternion(); private m = new THREE.Matrix4(); private prev = new THREE.Vector3(NaN, 0, 0);
   constructor(public a: AnimalMesh) {}
   private b(n: string) { return this.a.bones.get(n)!; }
@@ -73,6 +73,8 @@ export class Animator {
     body.position.y = H * (1 - this.land * 0.16 - this.bur * 0.2 - (p.use ? 0.12 : 0)) + bob * 0.03 * H - this.amp * 0.1 * H * (1 - air) + gp * 0.09 * H + idle * 0.006; body.position.x = a * (id === 'lion' ? 0.22 : id === 'rhino' ? 0.35 : 0.12);
     body.rotation.set(-this.off * this.amp * 0.08, 0, up + gp * 0.16 + clamp(p.vy * 0.035, -0.4, 0.4) * air + this.climbA * 1.25);
     if (this.climbA > 0.02) { body.position.x += this.climbA * 0.2; root.rotation.y *= 1 - this.climbA; }
+    // atšokis: kūnas ištįsta ir pasvyra į šuolio pusę; įsitvirtinęs sunkusis pritupia ir nuleidžia galvą
+    this.hopA = lerp(this.hopA, p.hop ? 1 : 0, 1 - Math.exp(-dt * (p.hop ? 30 : 12))); this.braceA = lerp(this.braceA, p.brace ? 1 : 0, 1 - Math.exp(-dt * 18)); if (this.hopA > 0.01) { body.position.y += this.hopA * 0.14 * H; body.rotation.z += this.hopA * (p.fwd < -1 ? 0.3 : p.fwd > 1 ? -0.16 : 0.05); body.rotation.x += this.hopA * clamp(p.side * 0.03, -0.3, 0.3); } if (this.braceA > 0.01) { body.position.y -= this.braceA * 0.2 * H; body.rotation.z -= this.braceA * 0.12; }
     this.rot('chest', 0, 0, gp * -0.18); this.rot('hips', 0, 0, gp * 0.28 - this.land * 0.1);
     const look = clamp(p.pitch, -0.7, 0.7), nk = this.off * 0.75;
     let nz = look * 0.45 - up * 0.7 - this.climbA * 0.5 - gp * 0.12 + idle * 0.02, hz = look * 0.45 + Math.sin(this.ph * 2) * A * 0.05, jaw = 0;

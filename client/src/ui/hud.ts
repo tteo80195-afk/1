@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TRIM_AT, Tracker } from '../pazanga.ts';
 import { TRIMS } from '../../../shared/skins.ts';
-import { ANIMALS, ITEMS, SLOTS, type AnimalId } from '../../../shared/animals.ts';
+import { ANIMALS, HOP_CD, ITEMS, SLOTS, type AnimalId } from '../../../shared/animals.ts';
 import { clamp, wrap } from '../../../shared/math.ts';
 import { F } from '../../../shared/protocol.ts';
 import { RULES } from '../../../shared/world.ts';
@@ -27,7 +27,7 @@ export class HudView {
       h('div.tl', {}, this.map, m('role', 'div.role'), m('meter', 'div.meter')), this.feed,
       h('div.warm', {}, h('div.us', {}, m('wA', 'i')), h('div.them', {}, m('wB', 'i'))), m('cross', 'div.cross', { html: '<i></i><i></i><i></i><i></i><b></b>' }), m('hit', 'div.hitm', { html: '<i></i><i></i><i></i><i></i>' }), m('dirs', 'div.dirs'),
       m('use', 'div.use', {}, m('useT', 'span'), h('div.bar', {}, m('useB', 'i'))), m('prompt', 'div.prompt'), m('banner', 'div.banner'), m('objective', 'div.wmark'),
-      h('div.bl', {}, m('face', 'div.face'), h('div.vit', {}, h('div.nm', {}, m('name', 'b'), m('fx', 'span.fxs')), h('div.hpbar', {}, m('hpG', 'i.ghost'), m('hpB', 'i.hp'), m('arB', 'i.ar')), h('div.hpn', {}, m('hp', 'strong'), m('ar', 'span'), m('money', 'span.money')))),
+      h('div.bl', {}, m('face', 'div.face'), h('div.vit', {}, h('div.nm', {}, m('name', 'b'), m('fx', 'span.fxs')), h('div.hpbar', {}, m('hpG', 'i.ghost'), m('hpB', 'i.hp'), m('arB', 'i.ar')), h('div.hpn', {}, m('hp', 'strong'), m('ar', 'span'), m('hopi', 'span.hopi', { html: icon('hop') }), m('money', 'span.money')))),
       m('abs', 'div.abs'), m('spect', 'div.spect'), m('lesson', 'div.lesson'), m('fall', 'div.fall.panel'), m('shop', 'div.shop.panel'), m('board', 'div.board.panel'), m('end', 'div.endscr'), h('div.chat', {}, this.chat, this.chatIn), m('perf', 'div.perf'),
     );
     for (let i = 0; i < 24; i++) { const q = h('div.num'); this.e.nums.append(q); this.nums.push(q); } for (let i = 0; i < 6; i++) { const q = h('div.dir'); this.e.dirs.append(q); this.dirs.push(q); } for (let i = 0; i < 5; i++) { const q = h('div.mark', { html: icon('keen') }); this.e.labels.append(q); this.marks.push(q); }
@@ -118,6 +118,7 @@ export class HudView {
     // savo būsena
     const c = me?.cur ?? [], hp = alive ? c[10] ?? 0 : 0, ar = alive ? c[11] ?? 0 : 0, mh = c[14] || a.hp; set(E.hp, String(hp)); set(E.ar, ar ? `+${ar}` : ''); E.hpB.style.width = `${(hp / mh) * 100}%`; E.hpG.style.width = `${(hp / mh) * 100}%`; E.arB.style.width = `${Math.min(100, (ar / mh) * 100)}%`; cls(E.hpB, 'low', hp / mh < 0.35); const ik = g.mode === 'classic' ? H.it.join() + H.drops + getLang() : ''; if (E.money.dataset.k !== ik) { E.money.dataset.k = ik; E.money.replaceChildren(...(ik ? [...ITEMS.filter((i) => H.it[i.slot] === i.lvl).map((i) => h('span.oi', { html: icon(i.id), title: tl(i.name) })), h('i.drop'), String(H.drops)] : [])); } const fk = p.animal + (me?.info.skin ?? 0) + getLang(); if (E.face.dataset.k !== fk && me) { E.face.dataset.k = fk; E.face.replaceChildren(h('img', { src: this.host.portrait(p.animal, me.info.skin), alt: '' })); E.name.textContent = a.name; }
     const fx: string[] = []; if (me) { const f = me.f; if (f & F.poison) fx.push(t('nuodai', 'poison')); if (f & F.slow) fx.push(t('sulėtintas', 'slowed')); if (f & F.stun) fx.push(t('apsvaigęs', 'stunned')); if (f & F.reveal) fx.push(t('matomas', 'revealed')); if (f & (F.invis | F.camo)) fx.push(t('nematomas', 'hidden')); if (f & F.guard) fx.push(t('skydas', 'guarded')); if (f & F.haste) fx.push(t('greitas', 'hasted')); if (f & F.egg) fx.push(t('neši kiaušinį', 'carrying egg')); if (f & F.wind) fx.push(t('užsimoji', 'winding up')); } set(E.fx, alive ? fx.join(' · ') : '');
+    E.hopi.style.setProperty('--p', `${clamp(p.hopCd / HOP_CD, 0, 1) * 100}%`); cls(E.hopi, 'off', !alive || p.carry || p.hopCd > 0);
     this.abilities(alive); cls(this.root, 'shopping', this.shopOpen); cls(this.root, 'dead', !alive && g.hud.phase !== 'end');
     // taikiklis
     const cr = E.cross; cls(cr, 'melee', a.atk.kind === 'melee'); cls(cr, 'off', !alive || H.phase === 'end'); cr.style.color = settings.cross; const sp = 5 + Math.min(16, Math.hypot(p.vx, p.vz) * 0.5 + (a.atk.spread ?? 0) * 190 + g.kick * 16); cr.style.setProperty('--g', `${sp}px`);
@@ -166,7 +167,7 @@ export class HudView {
         [t('Eik link švieselės', 'Walk to the light'), k(keyName(b.fwd), keyName(b.left), keyName(b.back), keyName(b.right))],
         [now ? t('Šok dabar!', 'Jump now!') : t('Įsibėgėk ir šok per griovį', 'Run and jump the ditch'), k(keyName(b.fwd), keyName(b.jump))],
         [now ? t('Pulk!', 'Attack!') : t('Prieik prie varlės', 'Go up to the frog'), now ? [mouse] : k(keyName(b.fwd))],
-        [now ? t('Trauktis! Letena pakelta!', 'Back off! The paw is up!') : t('Prieik, o pakėlus leteną – traukis', 'Come close, back off when it rears'), k(now ? keyName(b.back) : keyName(b.fwd))],
+        [now ? t('Atšok atgal! Spustelėk trumpai', 'Hop back! Tap quickly') : t('Prieik, o pakėlus leteną – atšok', 'Come close, hop when it rears'), now ? k(keyName(b.back), keyName(b.walk)) : k(keyName(b.fwd))],
         [now ? t('Šok ant priešo', 'Pounce on the enemy') : t('Prieik arčiau ir taikykis', 'Get closer and aim'), k(now ? keyName(b.e) : keyName(b.fwd))],
         [now ? t('Laikyk ir paimk kiaušinį', 'Hold to take the egg') : t('Eik prie Saulės kiaušinio', 'Go to the Sun Egg'), k(now ? use : keyName(b.fwd))],
         [now === 2 ? t('Pakelk kiaušinį', 'Pick the egg up') : now ? t('Sustok ir laikyk: padėk', 'Stand and hold: place it') : t('Nešk į šviečiantį Lizdą', 'Carry it to the glowing Nest'), k(now ? use : keyName(b.fwd))],
@@ -183,7 +184,7 @@ export class HudView {
   private worldMarks(w: number, hh: number) {
     const g = this.g, H = g.hud, W = this.e.objective; const place = (el: HTMLElement, x: number, y: number, z: number) => { const v = V.set(x, y, z).project(g.cam), back = v.z > 1; let sx = v.x, sy = v.y; if (back) { sx = -sx; sy = -1; } sx = clamp(sx, -0.92, 0.92); sy = clamp(sy, -0.7, 0.74); el.style.transform = `translate(${(sx * 0.5 + 0.5) * w}px,${(-sy * 0.5 + 0.5) * hh}px) translate(-50%,-50%)`; };
     const G = g.guide.goal, items: { k: string; x: number; y: number; z: number; c: string }[] = []; if (G) items.push({ k: G.text, x: G.x, y: G.y + 2.3, z: G.z, c: G.c + ' main' }); if (g.mode === 'classic' && !g.lesson && H.egg.by === g.me && G) for (const s of g.map.sites) if (Math.hypot(s.x - G.x, s.z - G.z) > 3) items.push({ k: tl(s.name), x: s.x, y: 3, z: s.z, c: 'site' });
-    while (W.childElementCount < items.length) W.append(h('div.wm')); [...W.children].forEach((c, i) => { const el = c as HTMLElement, it = items[i]; el.style.display = it ? '' : 'none'; if (!it) return; const d = Math.round(Math.hypot(it.x - g.pred.x, it.z - g.pred.z)); el.className = 'wm ' + it.c; set(el, `${it.k}${it.k ? ' · ' : ''}${d} m`); place(el, it.x, it.y, it.z); });
+    while (W.childElementCount < items.length) W.append(h('div.wm')); [...W.children].forEach((c, i) => { const el = c as HTMLElement, it = items[i]; el.style.display = it ? '' : 'none'; if (!it) return; const d = Math.round(Math.hypot(it.x - g.pred.x, it.z - g.pred.z)); if (g.lesson && d < 4) { el.style.display = 'none'; return; } el.className = 'wm ' + it.c; set(el, `${it.k}${it.k ? ' · ' : ''}${d} m`); place(el, it.x, it.y, it.z); });
     this.marks.forEach((el, i) => { const m = g.marks[i]; el.style.display = m ? '' : 'none'; if (m) place(el, m.x, m.y + 0.6, m.z); });
   }
   private minimap() {

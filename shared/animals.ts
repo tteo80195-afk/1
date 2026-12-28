@@ -2,6 +2,10 @@ export type L = { lt: string; en: string };
 export type DmgType = 'claw' | 'venom' | 'cold' | 'quill' | 'blunt' | 'sonic';
 export type AnimalId = 'lion' | 'cobra' | 'anaconda' | 'bear' | 'eagle' | 'porcupine' | 'rhino' | 'chameleon' | 'frog' | 'mole';
 
+/** Atšokis: d – atstumas (m), t – trukmė (s); be atstumo – įsitvirtina ir gauna mažiau žalos. */
+export const HOP: Record<AnimalId, { d: number; t: number }> = { cobra: { d: 3, t: 0.18 }, chameleon: { d: 3, t: 0.18 }, mole: { d: 3, t: 0.18 }, lion: { d: 2.6, t: 0.2 }, anaconda: { d: 2.6, t: 0.2 }, porcupine: { d: 2.6, t: 0.2 }, frog: { d: 3.4, t: 0.26 }, eagle: { d: 2.8, t: 0.2 }, bear: { d: 0, t: 0.45 }, rhino: { d: 0, t: 0.45 } };
+export const HOP_CD = 3.5, BRACE = 0.35;
+
 export interface Attack {
   kind: 'melee' | 'ray' | 'proj';
   dmg: number; rate: number; range: number; type: DmgType;
@@ -97,7 +101,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Didelis taikinys, į lindynes netelpa. Nuodai žaloja 25 % labiau.', 'Big target, too large for tunnels. Takes 25% more venom damage.'),
     hp: 270, speed: 7.4, mv: { t90: 1, brake: 3, turn: 4.5 }, r: 0.85, h: 1.7, eye: 1.9, jump: 3.7, breaker: 6, swim: 1.15,
     resist: { cold: 0.4, venom: 1.25 },
-    atk: { kind: 'melee', dmg: 39.20, push: 5, rate: 0.82, range: 3, wind: 0.26, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
+    atk: { kind: 'melee', dmg: 39.20, push: 5, rate: 0.82, range: 3, wind: 0.28, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
     ab: [
       { id: 'icewall', name: t('Ledo siena', 'Ice wall'), desc: t('Pastato ledo sieną, kuri stovi 9 s arba kol sudaužoma.', 'Raises an ice wall for 9 s or until smashed.'), cd: 18, cast: 0.3, v: { range: 9, w: 6, h: 2.8, hp: 200, dur: 9 } },
       { id: 'smash', name: t('Taranas', 'Smash'), desc: t('Puola pirmyn, išlaužia sienas, pirmą priešą nubloškia ir apsvaigina.', 'Rush forward through wooden walls; the first enemy is thrown and stunned.'), cd: 11, v: { speed: 14, time: 0.5, up: 0.8, dmg: 38, stun: 0.55, push: 7 } },
@@ -148,7 +152,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Iš nugaros gauna 30 % daugiau žalos, iš priekio – 15 % mažiau.', 'Takes 30% more damage from behind, 15% less from the front.'),
     hp: 249, speed: 8.8, mv: { t90: 1.4, brake: 4.2, turn: 8 }, r: 0.85, h: 1.6, eye: 1.8, jump: 3.6, breaker: 5, back: 1.3, front: 0.85,
     resist: { claw: 0.95 },
-    atk: { kind: 'melee', dmg: 32.31, push: 5, rate: 0.75, range: 2.9, wind: 0.2, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
+    atk: { kind: 'melee', dmg: 32.31, push: 5, rate: 0.75, range: 2.9, wind: 0.26, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
     ab: [
       { id: 'stomp', name: t('Trypimas', 'Stomp'), desc: t('Drebina žemę 5,5 m aplink: žaloja ir lėtina.', 'Shakes the ground 5.5 m around: damages and slows.'), cd: 12, cast: 0.35, v: { r: 5.5, dmg: 28, slow: 0.4, dur: 2 } },
       { id: 'charge', name: t('Įsiutęs bėgis', 'Charge'), desc: t('Trumpai kasa žemę, tada lekia tiesiai: laužo medines sienas ir trenkia visiems. Rėžęsis į mūrą pats apsvaigsta.', 'Paws the ground, then runs straight: breaks wooden walls and hits everyone. Hitting stone stuns him instead.'), cd: 13, v: { wind: 0.45, wall: 1.2, speed: 14.5, time: 0.9, up: 0, dmg: 40, push: 9, stun: 0.35 } },

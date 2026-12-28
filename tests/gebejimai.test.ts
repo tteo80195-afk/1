@@ -51,7 +51,7 @@ describe('nuotolis', () => {
 });
 
 it('sunkūs smūgiai turi užmojį: iš zonos pasitraukęs per 200 ms žalos negauna, stovintis – gauna užmojo gale', () => {
-  for (const [a, w] of [['lion', 0.12], ['anaconda', 0.12], ['rhino', 0.2], ['bear', 0.26]] as const) for (const away of [false, true]) {
+  for (const [a, w] of [['lion', 0.12], ['anaconda', 0.12], ['rhino', 0.26], ['bear', 0.28]] as const) for (const away of [false, true]) {
     const s = duel(a, 2.2, 'frog'), A = aim(s.w, s.p, s.q), hp = s.q.hp; let at = -1, heave = -1;
     for (let t = 0; t < 40; t++) { if (away) s.q.x = 26.2 + Math.min(1.5, (t / 12) * 1.5); s.w.input(s.p, { ...noInput(A.yaw, A.pitch), b: t < 2 ? B.atk : 0 }); s.w.input(s.q, noInput(Math.PI)); s.w.step(); for (const e of s.w.ev) if (e.k === 'heave') heave = t; s.w.ev = []; if (at < 0 && s.q.hp < hp) at = t; }
     expect(heave, a).toBe(0); if (away && w >= 0.2) expect(s.q.hp, a).toBe(hp); if (!away) { expect(at / 60, a).toBeGreaterThanOrEqual(w - 0.02); expect(at / 60, a).toBeLessThan(w + 0.04); }

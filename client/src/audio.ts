@@ -40,6 +40,8 @@ export class Audio {
       case 'stepBig': this.noise(o, t, 0.13, 220 * r, 70, 0.9, 0.7, 'lowpass'); break;
       case 'slither': this.noise(o, t, 0.2, 2600 * r, 1700, 1.4, 0.1, 'bandpass', 0.07); break;
       case 'splash': this.noise(o, t, 0.2, 1400 * r, 500, 0.7, 0.4); break;
+      case 'hop': this.noise(o, t, 0.16, 900 * r, 2600, 1.1, 0.5); this.noise(o, t + 0.12, 0.08, 400, 140, 0.8, 0.35, 'lowpass'); break;
+      case 'brace': this.noise(o, t, 0.16, 260 * r, 80, 0.7, 0.9, 'lowpass'); this.tone(o, t, 0.2, 90 * r, 55, 0.7, 'triangle'); break;
       case 'jump': this.noise(o, t, 0.12, 600 * r, 1300, 1, 0.24); break; case 'land': this.noise(o, t, 0.12, 330, 90, 0.8, 0.6); break;
       case 'flap': this.noise(o, t, 0.16, 520 * r, 240, 0.9, 0.42, 'bandpass', 0.03); break;
       case 'roar': this.tone(o, t, 1.1, 120, 58, 0.7, 'sawtooth', 0.08, 26); this.noise(o, t, 1.0, 620, 210, 0.6, 0.9, 'bandpass', 0.07); this.tone(o, t, 1, 61, 40, 0.5, 'square', 0.1, 19); break;

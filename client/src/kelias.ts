@@ -6,7 +6,7 @@ import type { Game } from './game.ts';
 import { t } from './i18n.ts';
 
 export interface Goal { x: number; y: number; z: number; text: string; c: string }
-const N = 16;
+const N = 16, WAIT = 13; // laukiame su komanda savo pusėje, ne vieni atvirame centre
 /** Ką daryti dabar ir kur eiti: vienas tikslas su atstumu ir rodyklių takelis žemėje. */
 export class Guide {
   goal: Goal | null = null; shown = false; mesh: THREE.InstancedMesh; private nav: Nav | null = null; private navA = ''; private t = 0; private stuck = 0; private help = 0; private pts: [number, number, number, number][] = []; private site = ''; private brk = new Map<number, number>(); private col = new THREE.Color(); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private s = new THREE.Vector3(); private p = new THREE.Vector3();
@@ -23,7 +23,8 @@ export class Guide {
     if (g.mode === 'quick') return { ...c, text: H.cap.own === g.team ? t('Laikyk Lizdą', 'Hold the Nest') : t('Užimk Lizdą', 'Take the Nest'), c: H.cap.own === g.team ? 'ours' : H.cap.own >= 0 ? 'theirs' : 'egg' };
     if (g.mode !== 'classic' || H.over || H.phase === 'post' || H.phase === 'end' || e.st === 'done') return g.mode === 'classic' && H.over && H.phase === 'live' ? { ...c, text: t('Kovok', 'Fight'), c: 'theirs' } : null;
     const P = g.pred, near = () => { const n = this.nav!, i = n.node(P.x, P.y, P.z), d = g.map.sites.map((s) => ({ s, d: n.field(n.node(s.x, 0, s.z), this.mask())[i] - (s.id === this.site ? 6 : 0) })).sort((a, b) => a.d - b.d)[0].s; this.site = d.id; return d; };
-    if (H.phase === 'buy' || e.st === 'none') return { ...c, text: H.phase === 'live' ? `${t('Kiaušinis po', 'Egg in')} ${Math.max(1, Math.ceil(e.t))} s` : t('Čia atsiras kiaušinis', 'The egg appears here'), c: 'egg' };
+    if (H.phase === 'buy' || (e.st === 'none' && e.t > 1)) return { x: c.x + (g.team ? WAIT : -WAIT), y: 0, z: c.z, text: H.phase === 'live' ? `${t('Palauk čia', 'Wait here')} ${Math.ceil(e.t)} s` : t('Čia lauksime kiaušinio', 'We wait for the egg here'), c: 'egg' };
+    if (e.st === 'none') return { ...c, text: H.phase === 'live' ? `${t('Kiaušinis po', 'Egg in')} ${Math.max(1, Math.ceil(e.t))} s` : t('Čia atsiras kiaušinis', 'The egg appears here'), c: 'egg' };
     if (e.st === 'ground') return { x: e.x, y: e.y, z: e.z, text: t('Paimk kiaušinį', 'Take the egg'), c: 'egg' };
     if (e.st === 'placed') return { x: e.x, y: e.y, z: e.z, text: e.team === g.team ? t('Saugok kiaušinį', 'Guard the egg') : t('Išplėšk kiaušinį', 'Loot the egg'), c: e.team === g.team ? 'ours' : 'theirs' };
     if (e.by === g.me) { const s = near(); return { x: s.x, y: 0, z: s.z, text: t('Nešk į Lizdą', 'Carry to the Nest'), c: 'ours' }; }

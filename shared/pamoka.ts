@@ -10,7 +10,7 @@ export type Step = (typeof STEPS)[number];
 const START = { eik: 4, sok: 15, pulk: 28, trauktis: 38, geba: 42, paimk: 48, nesk: 54, saugok: 58, baigta: 58 } as Record<Step, number>;
 const MID = 9;
 export class Lesson {
-  step = 0; prog = 0; at: [number, number] = [0, 0]; /** papildoma būsena tekstui: 1 – „dabar“ (meška pakėlė leteną, kiaušinis Lizde ir pan.) */ now = 0; dirty = false; times: number[] = []; private t0 = 0; private id = -200; private foe: Player | null = null; private wind = 0; private rest = 0; private tries = 0; private near = false; private sx = NaN;
+  step = 0; prog = 0; at: [number, number] = [0, 0]; /** papildoma būsena tekstui: 1 – „dabar“ (meška pakėlė leteną, kiaušinis Lizde ir pan.) */ now = 0; dirty = false; times: number[] = []; private t0 = 0; private id = -200; private foe: Player | null = null; private wind = 0; private rest = 0; private tries = 0; private near = false; private hopped = false; private sx = NaN;
   constructor(private w: World, private bots: Bots, private me: number) { w.script = true; }
   get name(): Step { return STEPS[this.step]; }
   private next() { const w = this.w; this.times.push(+((w.tick - this.t0) * DT).toFixed(1)); this.t0 = w.tick; this.step++; this.prog = 0; this.now = 0; if (this.foe) { w.remove(this.foe.id); this.bots.removeBot(this.foe.id); this.foe = null; } const p = w.get(this.me); if (p) p.hp = p.maxHp; w.ev.push({ k: 'lesson', s: this.step }); this.enter(); }
@@ -29,7 +29,7 @@ export class Lesson {
   }
   /** Po kiekvieno pasaulio žingsnio. */
   update() {
-    const w = this.w, p = w.get(this.me); if (!p) return; const n = this.name, f = this.foe;
+    const w = this.w, p = w.get(this.me); if (!p) return; w.env.calm = this.step < 4; const n = this.name, f = this.foe;
     if (Number.isNaN(this.sx)) this.sx = p.x;
     // kritęs ar partrenktas – grįžta į šio žingsnio pradžią
     if (p.y < -2.5 || !p.alive) { w.spawn(p); p.x = START[n]; p.z = MID; p.yaw = 0; p.hp = p.maxHp; w.ev.push({ k: 'lessonBack' }); }
@@ -53,10 +53,10 @@ export class Lesson {
     const w = this.w, d = dist2(p.x, p.z, f.x, f.z), yaw = Math.atan2(p.z - f.z, p.x - f.x); this.at = [f.x, f.z]; f.hp = f.maxHp;
     const i = noInput(f.yaw + Math.max(-0.05, Math.min(0.05, wrap(yaw - f.yaw))));
     if (this.wind > 0) {
-      this.wind -= DT; this.now = 1; f.lock = 0.2;
+      this.wind -= DT; this.now = 1; if (p.hop > 0) this.hopped = true; f.lock = 0.2;
       if (this.wind <= 0) { // smūgis
         w.ev.push({ k: 'slam', x: f.x, z: f.z, r: 4.2, id: f.id }); this.rest = 1.5; this.now = 0;
-        if (d < 4.2) { this.tries++; w.damage(p, 34, 'claw', f, { how: 'atk' }); w.knock(p, p.x - f.x, p.z - f.z, 7, 3); } else if (this.near) return this.next();
+        if (d < 4.2) { this.tries++; w.damage(p, 34, 'claw', f, { how: 'atk' }); w.knock(p, p.x - f.x, p.z - f.z, 7, 3); } else if (this.near && this.hopped) return this.next(); this.hopped = false;
         if (this.tries >= 3) return this.next();
       }
     } else { this.now = 0; this.rest -= DT; if (d > 3 && f.x > 36 && f.x < 48) i.mx = 0.45; if (this.rest <= 0 && d < 3.9) { this.wind = 1.1; this.near = true; w.ev.push({ k: 'tell', x: f.x, z: f.z, r: 4.2, t: 1.1, id: f.id }); } }

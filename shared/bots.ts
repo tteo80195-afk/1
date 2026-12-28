@@ -1,4 +1,4 @@
-import { ANIMALS } from './animals.ts';
+import { ANIMALS, HOP } from './animals.ts';
 import { hypot, clamp, dist2, dirOf, DT, rng, TICK, ticks, wrap, yawTo, type Rng, type V3 } from './math.ts';
 import { aimOrigin, B, noInput, SHOULDER, type Input } from './movement.ts';
 import { navFor, type Nav } from './nav.ts';
@@ -6,7 +6,7 @@ import { RULES, type Player, type World } from './world.ts';
 
 export interface Skill { react: number; err: number; turn: number; smart: number; dodge: number }
 export const SKILLS: Skill[] = [
-  { react: 0.55, err: 0.075, turn: 5, smart: 0.45, dodge: 0.12 },
+  { react: 0.7, err: 0.1, turn: 4, smart: 0.4, dodge: 0 },
   { react: 0.32, err: 0.04, turn: 8, smart: 0.8, dodge: 0.35 },
   { react: 0.18, err: 0.02, turn: 13, smart: 1, dodge: 0.6 },
 ];
@@ -101,7 +101,7 @@ export class Bots {
     const w = this.w, s = this.squads[p.team], e = w.egg, id = p.id, c = w.map.centre, slot = s.slot.get(id) ?? 0;
     if (w.mode !== 'classic') { const k = id * 2.4; const rr = ANIMALS[p.animal].ai.far > 5 ? 5.4 : 3.5; return { at: { x: c.x + Math.cos(k) * rr, y: 0, z: c.z + Math.sin(k) * rr }, r: 1.6 }; }
     const mates = w.players.filter((q) => q.alive && q.team === p.team), foes = w.players.reduce((n, q) => n + (q.alive && q.team !== p.team ? 1 : 0), 0);
-    const nearest = (x: number, z: number) => { let best = id, bd = 1e9; for (const q of mates) { const d = dist2(q.x, q.z, x, z) / ANIMALS[q.animal].speed - (q.useT > 0 ? 50 : 0) + (q.hp < q.maxHp * 0.3 ? 2 : 0); if (d < bd) { bd = d; best = q.id; } } return best; };
+    const nearest = (x: number, z: number) => { let best = id, bd = 1e9; for (const q of mates) { const d = dist2(q.x, q.z, x, z) / ANIMALS[q.animal].speed - (q.useT > 0 ? 50 : 0) + (q.hp < q.maxHp * 0.3 ? 2 : 0) - (!q.bot && b.skill.smart < 0.9 && hypot(q.vx, q.vz) + q.useT > 1 && dist2(q.x, q.z, x, z) < 24 ? 4 : 0); if (d < bd) { bd = d; best = q.id; } } return best; };
     const dir = p.team ? -1 : 1, around = (at: V3, r: number, k = slot): V3 => this.pull(p, at, ring(at, r, k)), ring = (at: V3, r: number, k: number): V3 => { const a = (k / 5) * Math.PI * 2 + (p.team ? Math.PI : 0); return { x: at.x + Math.cos(a) * r, y: at.y, z: at.z + Math.sin(a) * r }; };
     // laimime laiku ir likome mažumoje – nebesikišame
     if (!w.over && w.timer < 12 && e.warm[p.team] > e.warm[1 - p.team] + 0.5 && e.st !== 'placed' && mates.length < foes) { const h = w.map.spawns[p.team]; return { at: { x: (h.x0 + h.x1) / 2 + dir * 2, y: 0, z: (h.z0 + h.z1) / 2 }, r: 3 }; }
@@ -175,7 +175,7 @@ export class Bots {
         if (!q.alive || q.team === p.team) continue;
         const vis = w.sees(p, q); if (!vis) continue;
         const d = hypot(q.x - p.x, q.z - p.z, (q.y - p.y) * 1.5);
-        let sc = d * (a.ai.far < 4 ? 1.6 : 1) + q.hp * 0.05 + (q.id === b.tgt ? -4 : 0) + (q.useT > 0 ? -12 : 0) + (q.carry ? -8 : 0) + (q.id === p.coilTo ? -20 : 0);
+        let sc = d * (a.ai.far < 4 ? 1.6 : 1) + q.hp * 0.05 + (q.id === b.tgt ? -4 : 0) + (sk.smart < 0.5 && !q.bot ? 7 : (q.useT > 0 ? -12 : 0) + (q.carry ? -8 : 0)) + (q.id === p.coilTo ? -20 : 0); // lengvi botai naujoko tyčia nemedžioja
         if (a.ai.far < 4 && q.y > p.y + 2.5 && !a.climb) sc += 15;
         if (sc < bs) { bs = sc; best = q.id; }
       }
@@ -268,10 +268,10 @@ export class Bots {
     }
     // priešas užsimojo sunkiam smūgiui: įgudęs botas spėja atšokti
     if (!using && !p.carry) for (const e of w.players) if (e.swing > 0 && e.alive && e.team !== p.team && e.swingK !== b.dodgeK && ANIMALS[e.animal].atk.wind! >= 0.2) {
-      const d = dist2(e.x, e.z, p.x, p.z), rg = ANIMALS[e.animal].atk.range + a.r; if (d > rg + 0.4 || d < rg - 1.6 || Math.abs(wrap(Math.atan2(p.z - e.z, p.x - e.x) - e.yaw)) > 0.8 || t - e.swingK < 4) continue;
-      b.dodgeK = e.swingK; if (this.rnd() < sk.dodge) { b.dodgeT = t + ticks(0.24); b.dodgeA = Math.atan2(p.z - e.z, p.x - e.x); }
+      const d = dist2(e.x, e.z, p.x, p.z), rg = ANIMALS[e.animal].atk.range + a.r; if (d > rg + 0.4 || d < rg - 1.6 || Math.abs(wrap(Math.atan2(p.z - e.z, p.x - e.x) - e.yaw)) > 0.8 || t - e.swingK < (sk.dodge > 0.5 ? 6 : 9)) continue; // žmogaus dydžio reakcija
+      b.dodgeK = e.swingK; if (this.rnd() < sk.dodge) { b.dodgeT = t + ticks(HOP[p.animal].d ? 0.24 : 0.05); b.dodgeA = Math.atan2(p.z - e.z, p.x - e.x); }
     }
-    if (t < b.dodgeT) { go = null; const r = b.dodgeA - b.yaw; out.mx = Math.cos(r); out.mz = Math.sin(r); }
+    if (t < b.dodgeT) { go = null; const r = b.dodgeA - b.yaw; out.mx = Math.cos(r); out.mz = Math.sin(r); if (p.hopCd <= 0) out.b |= B.hop; }
     if (using) { out.mx = out.mz = 0; if (!q) { wantYaw = b.look; turn *= 0.3; } }
 
     // --- kelias

@@ -1,0 +1,31 @@
+import { expect, it } from 'vitest';
+import { ANIMAL_IDS, ANIMALS, HOP, HOP_CD, type AnimalId } from '../shared/animals.ts';
+import { TICK } from '../shared/math.ts';
+import { B, noInput } from '../shared/movement.ts';
+import { aim, duel } from './pagalba.ts';
+
+const mk = (a: AnimalId, b: AnimalId, d = 8) => { const { w, p, q } = duel(a, d, b); for (let i = 0; i < 20; i++) { w.input(p, noInput(0)); w.input(q, noInput(Math.PI)); w.step(); } return { w, p, q }; };
+const LIGHT = ANIMAL_IDS.filter((a) => HOP[a].d);
+
+it('atšokio atstumas, atsistatymas ir draudimas pulti', () => {
+  for (const a of LIGHT) {
+    const { w, p } = mk(a, 'mole'), x = p.x; const go = (n: number, b = 0) => { for (let i = 0; i < n; i++) { w.input(p, { ...noInput(0), b }); w.step(); } };
+    go(1, B.hop); expect(p.atkCd, a).toBeGreaterThan(HOP[a].t + 0.2); go(Math.ceil(HOP[a].t * TICK) + 12); const d = x - p.x; expect(d, `${a} ${d.toFixed(2)}`).toBeGreaterThan(HOP[a].d * 0.93); expect(d, `${a} ${d.toFixed(2)}`).toBeLessThan(HOP[a].d * 1.15);
+    const y = p.x; go(1, B.hop); go(30); expect(Math.abs(p.x - y), a).toBeLessThan(0.3); expect(p.hopCd).toBeGreaterThan(HOP_CD - 1.2);
+  }
+});
+it('trumpai spustelėtas tylaus ėjimo klavišas atšoka, laikomas – tyliai eina; su kiaušiniu atšokio nėra', () => {
+  const { w, p } = mk('lion', 'mole'), go = (n: number, b = 0, mx = 0) => { for (let i = 0; i < n; i++) { w.input(p, { ...noInput(0), b, mx }); w.step(); } }; let x = p.x;
+  go(5, B.walk); go(16); expect(x - p.x).toBeGreaterThan(2.3); p.hopCd = 0; x = p.x; go(70, B.walk, 1); go(20); expect(p.hopCd).toBe(0); expect(p.x).toBeGreaterThan(x + 0.5); x = p.x; w.egg = { ...w.egg, st: 'carried', by: 1, team: 0 }; p.carry = true; w.input(p, { ...noInput(0), b: B.hop }); w.step(); go(10); expect(Math.abs(p.x - x)).toBeLessThan(0.2);
+});
+it('iš 2,7 m per 0,2 s sureagavęs atšokis išgelbsti nuo meškos ir raganosio, per 0,3 s – nebe', () => {
+  const T: string[] = [];
+  for (const foe of ['bear', 'rhino'] as const) for (const a of LIGHT) for (const late of [0.2, 0.3]) {
+    const { w, p, q } = mk(foe, a, 2.7), A = aim(w, p, q), hp = q.hp; let k = 0; for (; k < 60; k++) { w.input(p, { ...noInput(A.yaw, A.pitch), b: k < 2 ? B.atk : 0 }); w.input(q, { ...noInput(Math.PI), b: k === Math.round(late * TICK) ? B.hop : 0 }); w.step(); }
+    const safe = q.hp >= hp; if (safe !== (late < 0.25)) T.push(`${foe} prieš ${a} ${late}: ${safe ? 'išvengė' : 'gavo'}`);
+  }
+  expect(T).toEqual([]);
+});
+it('meška ir raganosis įsitvirtina: 35 % mažiau žalos ir nepastumiami', () => {
+  for (const a of ['bear', 'rhino'] as const) { const { w, p, q } = mk('mole', a); const n0 = q.hp; w.damage(q, 20, 'cold', p); const full = n0 - q.hp; q.hp = q.maxHp; w.input(q, { ...noInput(Math.PI), b: B.hop }); w.step(); const n1 = q.hp; w.damage(q, 20, 'cold', p); expect((n1 - q.hp) / full).toBeCloseTo(0.65); w.knock(q, 1, 0, 10); expect(Math.abs(q.vx)).toBeLessThan(0.5); expect(ANIMALS[a].hp).toBeGreaterThan(0); }
+});
