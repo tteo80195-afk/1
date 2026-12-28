@@ -21,7 +21,7 @@ class Geo { // kaupia keturkampius vienai medžiagai
 }
 
 export class MapView {
-  group = new THREE.Group(); breaks = new Map<number, THREE.Object3D>(); ice = new Map<number, THREE.Mesh>(); barriers = new THREE.Group(); water: THREE.Mesh[] = []; sun!: THREE.DirectionalLight; sway: { value: number }[] = []; theme: Theme; sky!: THREE.Mesh; sites = new Map<string, THREE.Object3D>(); private r = rng(77);
+  group = new THREE.Group(); breaks = new Map<number, THREE.Object3D>(); ice = new Map<number, THREE.Mesh>(); barriers = new THREE.Group(); who = { value: new THREE.Vector3(0, -99, 0) }; water: THREE.Mesh[] = []; sun!: THREE.DirectionalLight; sway: { value: number }[] = []; theme: Theme; sky!: THREE.Mesh; sites = new Map<string, THREE.Object3D>(); private r = rng(77);
   time = { value: 0 };
   constructor(public map: MapDef, private space: Space, public quality: number) {
     this.theme = THEMES[map.theme]; const old = space.barriers; space.barriers = false; this.ground(); this.solids(); this.decor(); space.barriers = old; this.lights(); this.skyDome();
@@ -168,9 +168,14 @@ export class MapView {
     const sail = new THREE.PlaneGeometry(3, 3.2, 8, 8), p = sail.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setZ(i, Math.cos((p.getX(i) / 3) * Math.PI) * Math.cos((p.getY(i) / 3.4) * Math.PI) * 0.6); sail.computeVertexNormals(); const sm = new THREE.Mesh(sail, new THREE.MeshStandardMaterial({ color: 0x8e3a2a, roughness: 1, side: THREE.DoubleSide })); sm.position.set(cx + 0.6, 4.9, cz); sm.rotation.y = Math.PI / 2; sm.castShadow = true; this.group.add(sm);
   }
   private breakWall(s: Solid) { const g = new Geo(); this.boxFaces(g, s, C(this.map.theme === 'ice' ? 0xa9917a : 0xb07a48), 2, { fit: true, bottom: true }); const m = new THREE.Mesh(g.build(), this.mat(tex.cracked())); m.castShadow = m.receiveShadow = true; this.group.add(m); this.breaks.set(s.id, m); }
+  /** Pasiruošimo užtvara: beveik nematoma. Iki 3 m – šviesos linija prie žemės, prisilietus – raibuliai. */
   private barrier(s: Solid) {
-    const g = new THREE.BoxGeometry(s.x1 - s.x0, s.y1, s.z1 - s.z0), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: this.time }, vertexShader: 'varying vec3 w; void main(){vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: 'uniform float t; varying vec3 w; void main(){ float a=.5+.5*sin((w.x+w.z)*3.+sin(w.y*2.2+t*1.4)*1.3); float b=smoothstep(.86,1.,a); float f=smoothstep(4.6,0.,w.y); gl_FragColor=vec4(1.,.72,.28,(b*.55+.13)*f);\n#include <colorspace_fragment>\n\n}' });
-    const x = new THREE.Mesh(g, m); x.position.set((s.x0 + s.x1) / 2, s.y1 / 2, (s.z0 + s.z1) / 2); this.barriers.add(x);
+    const alongX = s.x1 - s.x0 > s.z1 - s.z0, L = alongX ? s.x1 - s.x0 : s.z1 - s.z0, g = new THREE.PlaneGeometry(L, 2.6);
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: this.time, who: this.who }, vertexShader: 'varying vec3 w; void main(){vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: `uniform float t; uniform vec3 who; varying vec3 w; void main(){
+      float d=distance(w.xz,who.xz), near=1.-smoothstep(1.6,3.,d); float line=smoothstep(.09,.03,w.y)*.8+smoothstep(.5,.0,w.y)*.12;
+      float k=distance(w,who+vec3(0.,.7,0.)), touch=1.-smoothstep(.5,1.5,k); float rip=(.5+.5*sin(k*13.-t*7.))*touch*.22;
+      float a=near*line+rip; if(a<.004) discard; gl_FragColor=vec4(1.,.83,.5,a);\n#include <colorspace_fragment>\n}` });
+    const x = new THREE.Mesh(g, m); if (!alongX) x.rotation.y = Math.PI / 2; x.position.set((s.x0 + s.x1) / 2, 1.3, (s.z0 + s.z1) / 2); this.barriers.add(x);
   }
   addIce(s: Solid) { const g = new THREE.BoxGeometry(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, 6, 4, 1), p = g.getAttribute('position'), r = rng(s.id); for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.9) p.setY(i, p.getY(i) + (r() - 0.3) * 0.5); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xbfeaff, roughness: 0.12, transparent: true, opacity: 0.86, map: tex.ice(), emissive: 0x2a6f92, emissiveIntensity: 0.35, flatShading: true })); m.position.set((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2); m.castShadow = true; this.group.add(m); this.ice.set(s.id, m); }
   removeIce(id: number) { const m = this.ice.get(id); if (m) { this.group.remove(m); m.geometry.dispose(); this.ice.delete(id); } }

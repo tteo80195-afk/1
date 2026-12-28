@@ -16,7 +16,7 @@ export const restPose = (): Pose => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fwd: 
 
 /** Vieno gyvūno animatorius: jokių įrašytų klipų – viskas skaičiuojama iš judėjimo. */
 export class Animator {
-  ph = 0; amp = 0; off = 0; air = 0; rearA = 0; rollA = 0; bur = 0; climbA = 0; crouch = 0; flap = 0; fold = 1; t = Math.random() * 10; swing = 1; lastAtk = 9; land = 0; wasAir = false; hood = 0; hopA = 0; braceA = 0;
+  mz = 1; my = 0; ph = 0; amp = 0; off = 0; air = 0; rearA = 0; rollA = 0; bur = 0; climbA = 0; crouch = 0; flap = 0; fold = 1; t = Math.random() * 10; swing = 1; lastAtk = 9; land = 0; wasAir = false; hood = 0; hopA = 0; braceA = 0;
   pts: THREE.Vector3[] = []; private v = new THREE.Vector3(); private q = new THREE.Quaternion(); private m = new THREE.Matrix4(); private prev = new THREE.Vector3(NaN, 0, 0);
   constructor(public a: AnimalMesh) {}
   private b(n: string) { return this.a.bones.get(n)!; }
@@ -83,6 +83,7 @@ export class Animator {
     if (id === 'porcupine') { nz -= a * 0.4; const ch = 1 + a * 0.12; this.b('hips').scale.setScalar(ch); }
     if (p.stun) { nz -= 0.3; hz += Math.sin(this.t * 9) * 0.15; }
     this.rot('neck', 0, nk * 0.5, nz); this.rot('head', p.stun ? Math.sin(this.t * 7) * 0.3 : 0, nk * 0.5 + (sp < 0.4 ? Math.sin(this.t * 0.6) * 0.12 : 0), hz); this.rot('jaw', 0, 0, jaw);
+    if (id === 'lion') { const k = 1 - Math.exp(-dt * 10); this.mz = lerp(this.mz, body.position.y / H, k); this.my = lerp(this.my, this.off, k); this.rot('mane', this.hopA * 0.1, (this.my - this.off) * 0.5, clamp((body.position.y / H - this.mz) * 2.4, -0.22, 0.22) - this.amp * 0.1); } // karčiai vėluoja 100 ms
     for (let i = 0; this.a.bones.has('tail' + i); i++) this.rot('tail' + i, 0, Math.sin(this.t * 2.1 - i * 0.7 + this.ph * 0.5) * (id === 'chameleon' ? 0.05 : 0.2), id === 'lion' ? -0.12 - this.amp * 0.16 + air * -0.1 : 0);
     const hold = (1 - air) * (1 - this.climbA) * (1 - this.rollA) * (p.stun || p.dash || p.dead >= 0 ? 0 : 1);
     if (hold < 0.4) this.feet.clear(); else for (const [n, w, gp] of legs) {

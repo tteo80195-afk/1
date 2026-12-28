@@ -52,35 +52,54 @@ function lion(s: Skin): Model {
   const r = new Rig();
   quadBones(r, { hips: [-0.5, 0.92, 0], chest: [0.35, 0.95, 0], neck: [0.55, 1.05, 0], head: [0.85, 1.22, 0], jaw: [0.95, 1.12, 0], tail: [[-0.72, 0.98, 0], [-0.98, 0.86, 0], [-1.2, 0.66, 0], [-1.42, 0.62, 0]] });
   r.loft([sec(-0.78, 0.95, 0.1, 0.09, 'hips'), sec(-0.66, 0.93, 0.24, 0.2, 'hips'), sec(-0.42, 0.92, 0.29, 0.235, 'hips'), sec(-0.08, 0.91, 0.25, 0.215, ['hips', 'chest', 0.5]), sec(0.25, 0.92, 0.31, 0.25, 'chest'), sec(0.5, 0.98, 0.32, 0.245, 'chest'), sec(0.7, 1.1, 0.24, 0.19, 'neck'), sec(0.86, 1.2, 0.19, 0.16, 'neck')], { n: 14, belly: -0.55 });
-  // karčių pagrindas
-  r.loft([sec(0.24, 1.02, 0.22, 0.19, 'chest', 'accent'), sec(0.4, 1.03, 0.38, 0.31, 'chest', 'accent'), sec(0.56, 1.1, 0.4, 0.33, 'neck', 'accent'), sec(0.7, 1.17, 0.36, 0.31, 'neck', 'accent'), sec(0.86, 1.23, 0.25, 0.23, 'head', 'accent')], { n: 16, smooth: 2 });
-  // karčiai: plačios, minkštos, atgal ir žemyn krentančios sruogos
-  for (const [x, y, ry, rz, n, L, b, dk] of [[0.36, 1.02, 0.33, 0.27, 11, 0.36, 'chest', 1], [0.5, 1.06, 0.37, 0.31, 12, 0.4, 'neck', 0], [0.66, 1.14, 0.35, 0.31, 12, 0.38, 'neck', 1], [0.8, 1.2, 0.3, 0.27, 12, 0.34, 'head', 0], [0.92, 1.25, 0.22, 0.2, 10, 0.24, 'head', 0]] as const)
-    for (let k = 0; k < n; k++) {
-      const a = ((k + (dk ? 0.5 : 0)) / n) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), l = L * (0.9 + ((k * 7) % 5) * 0.06) * (c < -0.5 ? 1.2 : 1), w = (Math.PI * (ry + rz)) / n * 0.8, tg: Tag = dk && k % 2 ? 'dark' : 'accent';
-      const at = (f: number, o: number, g: number): P => [x - l * f, y + c * (ry * 0.9 + l * o) - l * g, q * (rz * 0.9 + l * o)];
-      r.loft([{ p: at(-0.12, 0.02, 0), r: [0.045, w * 0.75], b, t: tg }, { p: at(0.3, 0.42, 0.0), r: [0.055, w * 0.95], b, t: tg }, { p: at(0.78, 0.62, 0.14), r: [0.038, w * 0.55], b, t: tg }, { p: at(1.25, 0.62, 0.42), r: [0.01, w * 0.1], b, t: tg }], { n: 6, up: [0.001, c, q] });
-    }
-  // galva
-  r.loft([sec(0.78, 1.24, 0.16, 0.16, 'head'), sec(0.92, 1.27, 0.19, 0.175, 'head'), sec(1.03, 1.26, 0.18, 0.165, 'head'), sec(1.1, 1.21, 0.135, 0.145, 'head', 'belly'), sec(1.19, 1.19, 0.115, 0.13, 'head', 'belly'), sec(1.24, 1.19, 0.07, 0.085, 'head', 'belly')], { n: 12 });
-  r.loft([sec(0.98, 1.11, 0.05, 0.09, 'jaw', 'belly'), sec(1.1, 1.08, 0.05, 0.1, 'jaw', 'belly'), sec(1.19, 1.085, 0.035, 0.07, 'jaw', 'belly')], { n: 8 });
-  r.ball([1.24, 1.255, 0], [0.04, 0.036, 0.065], 'head', 'pupil', 7); eyes(r, 1.075, 1.34, 0.1, 0.042);
-  both((q) => { r.ball([0.9, 1.47, q * 0.17], [0.05, 0.085, 0.08], 'head', 'body', 7); r.ball([0.93, 1.47, q * 0.172], [0.032, 0.055, 0.052], 'head', 'dark', 6); r.cone([1.18, 1.12, q * 0.065], [1.175, 1.04, q * 0.066], 0.013, 'head', 'white', 5); });
+  // karčiai: vientisas tūris, ant jo trys sluoksniai ilgų sruogų, krentančių atgal ir žemyn; galai priklauso vėluojančiam kaului
+  r.bone('mane', 'neck', [0.6, 1.2, 0]);
+  const M: [number, number, number, number][] = [[0.02, 1.0, 0.2, 0.17], [0.18, 1.02, 0.36, 0.27], [0.36, 1.06, 0.45, 0.34], [0.54, 1.12, 0.47, 0.36], [0.7, 1.19, 0.41, 0.35], [0.84, 1.25, 0.33, 0.31], [0.95, 1.28, 0.25, 0.245]];
+  r.loft(M.map(([x, y, a, b], i) => sec(x, y, a, b, x < 0.4 ? 'chest' : x < 0.8 ? 'neck' : 'head', i < 2 ? 'mane2' : i < 4 ? 'accent' : i < 6 ? 'mane1' : 'mane0')), { n: 20, smooth: 2 });
+  const surf = (x: number, a: number, o: number): P => { let i = 0; while (i < M.length - 2 && x > M[i + 1][0]) i++; const A = M[i], B = M[i + 1], u = (x - A[0]) / (B[0] - A[0]), l = (k: number) => A[k] + (B[k] - A[k]) * Math.max(-0.25, Math.min(1.1, u)); return [x, l(1) + Math.cos(a) * (l(2) + o), Math.sin(a) * (l(3) + o)]; };
+  for (const [x0, n, L, w, sh, tA, tB, tC] of [[0.97, 11, 0.5, 0.105, 0, 'mane0', 'mane1', 'accent'], [0.8, 9, 0.62, 0.14, 0.5, 'mane1', 'accent', 'mane2'], [0.56, 8, 0.6, 0.15, 0, 'accent', 'mane2', 'mane2']] as const) for (let k = 0; k < n; k++) {
+    const a0 = ((k + sh) / n) * Math.PI * 2, sg = Math.sin(a0), top = Math.cos(a0), l = L * (0.92 + ((k * 7) % 5) * 0.05), dr = 0.5 * sg, b = x0 > 0.9 ? 'head' : x0 > 0.7 ? 'neck' : 'chest';
+    const pt = (f: number, o: number): P => { const back = 0.86 - Math.max(0, -top) * 0.34, q = surf(x0 - l * f * back, a0 + dr * f, o); q[1] -= l * f * f * (0.1 + Math.max(0, -top) * 0.42 + Math.abs(sg) * 0.12); return q; };
+    const up: P = [0.001, Math.cos(a0 + dr * 0.5), Math.sin(a0 + dr * 0.5)];
+    r.loft([{ p: pt(0, -0.02), r: [0.03, w * 0.7], b, t: tA }, { p: pt(0.28, 0.012), r: [0.05, w], b, t: tA }, { p: pt(0.62, 0.03), r: [0.045, w * 0.8], b: [b, 'mane', 0.45], t: tB }, { p: pt(0.88, 0.045), r: [0.03, w * 0.45], b: 'mane', t: tC }, { p: pt(1.08, 0.035), r: [0.006, 0.012], b: 'mane', t: tC }], { n: 6, up });
+  }
+  for (let k = 0; k < 5; k++) { const q = (k - 2) * 0.062, h = 0.2 - Math.abs(k - 2) * 0.035; r.loft([{ p: [1.0, 1.44, q], r: [0.05, 0.05], b: 'head', t: 'mane0' }, { p: [0.95, 1.5 + h * 0.5, q * 1.3], r: [0.055, 0.055], b: 'head', t: 'mane1' }, { p: [0.78, 1.5 + h * 0.75, q * 1.7], r: [0.045, 0.05], b: 'head', t: 'accent' }, { p: [0.62, 1.46 + h * 0.3, q * 2], r: [0.01, 0.01], b: ['head', 'mane', 0.6], t: 'mane2' }], { n: 6, up: [1, 0, 0.01] }); } // kuokštas
+  // galva: platus ilgas snukis, trikampė nosis, didelės gintarinės akys su antakiais
+  r.loft([sec(0.82, 1.27, 0.18, 0.17, 'head'), sec(0.95, 1.3, 0.205, 0.205, 'head'), sec(1.06, 1.29, 0.19, 0.2, 'head'), sec(1.14, 1.245, 0.145, 0.17, 'head'), sec(1.23, 1.215, 0.105, 0.14, 'head', 'belly'), sec(1.33, 1.205, 0.095, 0.13, 'head', 'belly'), sec(1.39, 1.205, 0.05, 0.08, 'head', 'belly')], { n: 14 });
+  r.loft([{ p: [1.04, 1.44, 0], r: [0.035, 0.08], b: 'head' }, { p: [1.16, 1.365, 0], r: [0.04, 0.066], b: 'head' }, { p: [1.29, 1.305, 0], r: [0.035, 0.062], b: 'head' }, { p: [1.385, 1.285, 0], r: [0.02, 0.058], b: 'head' }], { n: 10 });
+  r.loft([{ p: [1.375, 1.315, 0], r: [0.022, 0.066], b: 'head', t: 'nose' }, { p: [1.395, 1.29, 0], r: [0.034, 0.06], b: 'head', t: 'nose' }, { p: [1.395, 1.25, 0], r: [0.026, 0.028], b: 'head', t: 'nose' }, { p: [1.39, 1.228, 0], r: [0.01, 0.008], b: 'head', t: 'dark' }], { n: 10, up: [1, 0, 0] });
+  r.ball([1.4, 1.2, 0], [0.012, 0.035, 0.007], 'head', 'pupil', 6);
+  r.loft([sec(1.02, 1.13, 0.06, 0.13, 'jaw', 'belly'), sec(1.16, 1.095, 0.05, 0.12, 'jaw', 'belly'), sec(1.29, 1.09, 0.042, 0.1, 'jaw', 'belly'), sec(1.35, 1.1, 0.025, 0.06, 'jaw', 'belly')], { n: 10 }); r.loft([sec(1.12, 1.135, 0.012, 0.1, 'jaw', 'dark'), sec(1.33, 1.128, 0.012, 0.08, 'jaw', 'dark')], { n: 8 });
+  r.loft([{ p: [1.25, 1.09, 0], r: [0.06, 0.055], b: 'jaw', t: 'mane0' }, { p: [1.23, 0.99, 0], r: [0.04, 0.045], b: 'jaw', t: 'mane1' }, { p: [1.16, 0.9, 0], r: [0.008, 0.008], b: 'jaw', t: 'accent' }], { n: 7, up: [1, 0, 0] });
+  both((q) => {
+    r.ball([1.325, 1.2, q * 0.07], [0.075, 0.062, 0.07], 'head', 'belly', 9); // ūsų pagalvėlės
+    r.ball([1.12, 1.355, q * 0.112], [0.056, 0.05, 0.052], 'head', 'dark', 9); r.ball([1.135, 1.355, q * 0.116], [0.052, 0.045, 0.048], 'head', 'eye', 10); r.ball([1.172, 1.355, q * 0.124], [0.02, 0.026, 0.023], 'head', 'pupil', 7); r.ball([1.186, 1.37, q * 0.118], [0.008, 0.009, 0.009], 'head', 'white', 5);
+    r.loft([{ p: [1.185, 1.385, q * 0.05], r: [0.02, 0.02], b: 'head', t: 'body' }, { p: [1.155, 1.415, q * 0.11], r: [0.026, 0.03], b: 'head', t: 'body' }, { p: [1.085, 1.405, q * 0.175], r: [0.012, 0.014], b: 'head', t: 'body' }], { n: 7 });
+    r.ball([0.97, 1.5, q * 0.2], [0.045, 0.09, 0.085], 'head', 'body', 9); r.ball([1.0, 1.5, q * 0.203], [0.026, 0.06, 0.055], 'head', 'dark', 7); r.cone([1.31, 1.15, q * 0.075], [1.305, 1.08, q * 0.076], 0.014, 'head', 'white', 5);
+  });
   r.loft([sec(-0.72, 0.98, 0.036, 0.036, 'tail0'), sec(-0.98, 0.86, 0.026, 0.026, 'tail1'), sec(-1.2, 0.66, 0.022, 0.022, 'tail2'), sec(-1.4, 0.62, 0.02, 0.02, 'tail3')], { n: 7 }); r.loft([sec(-1.36, 0.62, 0.03, 0.03, 'tail3', 'accent'), sec(-1.46, 0.63, 0.085, 0.08, 'tail3', 'accent'), sec(-1.62, 0.66, 0.01, 0.01, 'tail3', 'accent')], { n: 10, jag: 0.15 });
-  both((q) => { const n = q > 0 ? 'R' : 'L'; leg(r, 'F' + n, 'chest', { at: [0.4, 0.82, 0.17 * q], knee: [0.34, 0.48, 0.18 * q], ankle: [0.4, 0.14, 0.18 * q], foot: 0.2, r: [0.19, 0.125, 0.1], claws: 3 }); leg(r, 'B' + n, 'hips', { at: [-0.5, 0.82, 0.17 * q], knee: [-0.42, 0.5, 0.19 * q], ankle: [-0.6, 0.19, 0.18 * q], foot: 0.21, r: [0.235, 0.145, 0.095], claws: 3 }); });
-  accessory(r, s, { head: [0.9, 1.3, 0], hr: 0.2, neck: [0.62, 1.05, 0], nr: 0.36, back: [-0.02, 0.92, 0], br: 0.28 });
-  return { rig: r, kind: 'quad', legs: { len: 0.8 }, muzzle: [1.24, 1.15, 0], scale: 1.02, height: 1.6 };
+  both((q) => {
+    const n = q > 0 ? 'R' : 'L';
+    leg(r, 'F' + n, 'chest', { at: [0.4, 0.84, 0.18 * q], knee: [0.31, 0.47, 0.19 * q], ankle: [0.4, 0.13, 0.19 * q], foot: 0.23, r: [0.21, 0.105, 0.088], claws: 3, clawL: 0.04 }); r.ball([0.25, 0.56, 0.19 * q], [0.075, 0.1, 0.07], 'F' + n + 'u', 'body', 8); // alkūnė
+    leg(r, 'B' + n, 'hips', { at: [-0.5, 0.82, 0.17 * q], knee: [-0.42, 0.5, 0.19 * q], ankle: [-0.6, 0.19, 0.18 * q], foot: 0.23, r: [0.235, 0.145, 0.088], claws: 3, clawL: 0.04 });
+  });
+  accessory(r, s, { head: [0.92, 1.44, 0], hr: 0.22, neck: [0.62, 1.08, 0], nr: 0.4, back: [-0.12, 0.92, 0], br: 0.28 });
+  return { rig: r, kind: 'quad', legs: { len: 0.8 }, muzzle: [1.36, 1.15, 0], scale: 1.0, height: 1.65 };
 }
 function bear(s: Skin): Model {
   const r = new Rig();
   quadBones(r, { hips: [-0.65, 1.05, 0], chest: [0.4, 1.1, 0], neck: [0.75, 1.22, 0], head: [1.1, 1.36, 0], jaw: [1.25, 1.26, 0], tail: [[-1.05, 1.1, 0], [-1.15, 1.05, 0]] });
-  r.loft([sec(-1.1, 1.08, 0.12, 0.12, 'hips'), sec(-0.95, 1.06, 0.36, 0.33, 'hips'), sec(-0.6, 1.08, 0.48, 0.43, 'hips'), sec(-0.1, 1.04, 0.46, 0.42, ['hips', 'chest', 0.5]), sec(0.35, 1.1, 0.5, 0.42, 'chest'), sec(0.68, 1.2, 0.4, 0.33, 'chest'), sec(0.92, 1.3, 0.28, 0.24, 'neck'), sec(1.12, 1.36, 0.22, 0.2, 'neck')], { n: 16, belly: -0.6 });
+  r.loft([sec(-1.16, 1.02, 0.1, 0.11, 'hips'), sec(-1.02, 1.05, 0.33, 0.31, 'hips'), sec(-0.72, 1.08, 0.46, 0.43, 'hips'), sec(-0.35, 1.07, 0.47, 0.44, ['hips', 'chest', 0.3]), sec(0.05, 1.11, 0.48, 0.44, ['hips', 'chest', 0.75]), sec(0.38, 1.18, 0.5, 0.44, 'chest'), sec(0.66, 1.25, 0.41, 0.36, 'chest'), sec(0.9, 1.32, 0.31, 0.28, 'neck'), sec(1.12, 1.38, 0.24, 0.22, 'neck')], { n: 18, belly: -0.6, smooth: 3 });
   r.loft([sec(1.0, 1.38, 0.2, 0.2, 'head'), sec(1.16, 1.41, 0.225, 0.215, 'head'), sec(1.32, 1.37, 0.18, 0.165, 'head'), sec(1.44, 1.32, 0.115, 0.11, 'head'), sec(1.58, 1.3, 0.095, 0.09, 'head'), sec(1.65, 1.3, 0.05, 0.055, 'head')], { n: 13 });
   r.loft([sec(1.22, 1.23, 0.06, 0.11, 'jaw'), sec(1.42, 1.2, 0.055, 0.09, 'jaw'), sec(1.57, 1.215, 0.035, 0.05, 'jaw')], { n: 8 });
   r.ball([1.665, 1.34, 0], [0.045, 0.045, 0.06], 'head', 'pupil', 7); eyes(r, 1.385, 1.46, 0.1, 0.03);
-  both((q) => { r.ball([1.1, 1.6, q * 0.17], [0.05, 0.08, 0.075], 'head', 'body', 8); r.ball([1.13, 1.6, q * 0.17], [0.03, 0.05, 0.048], 'head', 'accent', 6); r.cone([1.55, 1.24, q * 0.05], [1.545, 1.15, q * 0.05], 0.018, 'head', 'white', 5); r.cone([1.53, 1.22, q * 0.045], [1.53, 1.3, q * 0.045], 0.014, 'jaw', 'white', 5); });
-  r.ball([-1.12, 1.12, 0], [0.13, 0.11, 0.1], 'tail0', 'body', 8);
-  both((q) => { const n = q > 0 ? 'R' : 'L'; leg(r, 'F' + n, 'chest', { at: [0.45, 0.95, 0.3 * q], knee: [0.42, 0.55, 0.31 * q], ankle: [0.44, 0.18, 0.3 * q], foot: 0.32, r: [0.28, 0.19, 0.155], claws: 4, clawL: 0.13 }); leg(r, 'B' + n, 'hips', { at: [-0.62, 0.92, 0.29 * q], knee: [-0.5, 0.52, 0.31 * q], ankle: [-0.62, 0.18, 0.3 * q], foot: 0.32, r: [0.32, 0.2, 0.15], claws: 4, clawL: 0.11 }); });
+  both((q) => { r.loft([{ p: [1.1, 1.5, q * 0.15], r: [0.075, 0.09], b: 'head' }, { p: [1.09, 1.59, q * 0.185], r: [0.05, 0.075], b: 'head' }, { p: [1.09, 1.645, q * 0.195], r: [0.015, 0.03], b: 'head' }], { n: 9, up: [1, 0, 0] }); r.ball([1.135, 1.58, q * 0.185], [0.02, 0.042, 0.042], 'head', 'accent', 6); r.cone([1.55, 1.24, q * 0.05], [1.545, 1.15, q * 0.05], 0.018, 'head', 'white', 5); r.cone([1.53, 1.22, q * 0.045], [1.53, 1.3, q * 0.045], 0.014, 'jaw', 'white', 5); });
+  r.loft([{ p: [-1.02, 1.24, 0], r: [0.1, 0.13], b: 'hips' }, { p: [-1.15, 1.14, 0], r: [0.07, 0.1], b: 'tail0' }, { p: [-1.21, 0.99, 0], r: [0.015, 0.03], b: 'tail0' }], { n: 9, up: [1, 0, 0] });
+  both((q) => { const n = q > 0 ? 'R' : 'L'; leg(r, 'F' + n, 'chest', { at: [0.45, 0.95, 0.3 * q], knee: [0.42, 0.55, 0.31 * q], ankle: [0.44, 0.18, 0.3 * q], foot: 0.32, r: [0.28, 0.19, 0.155], claws: 4, clawL: 0.075 }); leg(r, 'B' + n, 'hips', { at: [-0.66, 0.86, 0.27 * q], knee: [-0.52, 0.5, 0.3 * q], ankle: [-0.62, 0.18, 0.3 * q], foot: 0.32, r: [0.33, 0.21, 0.155], claws: 4, clawL: 0.065 }); });
+  both((q) => { const n = q > 0 ? 'R' : 'L'; // menčių ir šlaunų raumenys: apgaubia kojos viršų, kad kailis būtų vientisas
+    r.loft([{ p: [0.22, 1.5, 0.1 * q], r: [0.03, 0.05], b: 'chest' }, { p: [0.36, 1.38, 0.2 * q], r: [0.2, 0.19], b: 'chest' }, { p: [0.45, 1.12, 0.265 * q], r: [0.29, 0.21], b: 'chest' }, { p: [0.45, 0.88, 0.295 * q], r: [0.295, 0.22], b: ['chest', `F${n}u`, 0.5] }, { p: [0.435, 0.6, 0.305 * q], r: [0.13, 0.11], b: `F${n}u` }], { n: 14, up: [1, 0, 0], smooth: 3 });
+    r.loft([{ p: [-0.7, 1.42, 0.12 * q], r: [0.05, 0.08], b: 'hips' }, { p: [-0.7, 1.2, 0.22 * q], r: [0.27, 0.19], b: 'hips' }, { p: [-0.67, 0.93, 0.265 * q], r: [0.345, 0.225], b: ['hips', `B${n}u`, 0.5] }, { p: [-0.56, 0.6, 0.29 * q], r: [0.13, 0.11], b: `B${n}u` }], { n: 14, up: [1, 0, 0], smooth: 3 });
+  });
   accessory(r, s, { head: [1.14, 1.42, 0], hr: 0.24, neck: [0.86, 1.24, 0], nr: 0.34, back: [-0.05, 1.08, 0], br: 0.47 });
   return { rig: r, kind: 'quad', legs: { len: 0.92 }, muzzle: [1.65, 1.25, 0], scale: 1.05, height: 1.9 };
 }
@@ -150,9 +169,9 @@ function snake(s: Skin, cobra: boolean): Model {
   const r = new Rig(), N = cobra ? 14 : 18, len = cobra ? 2.9 : 4.6, seg = len / (N - 1), R = cobra ? 0.105 : 0.37, Y = cobra ? 0.12 : 0.36;
   for (let i = 0; i < N; i++) r.bone('s' + i, null, [-i * seg, Y, 0]);
   r.bone('jaw', 's0', [0.03, Y - R * 0.3, 0]);
-  const S: Sec[] = [];
-  for (let i = 0; i < N; i++) { const u = i / (N - 1); let w = R * (cobra ? 1 : 1) * Math.pow(Math.sin(Math.min(1, u * 0.86 + 0.2) * Math.PI), 0.62); if (i < 2) w = R * (cobra ? 0.75 : 0.7); if (i === N - 1) w = 0.012; S.push(sec(-i * seg, Y, w, w * (cobra && i > 0 && i < 4 ? 1.25 : 1), 's' + i)); }
-  r.loft(S, { n: 12, belly: -0.45, smooth: 3 });
+  if (!cobra) r.blotch = 0.42; const S: Sec[] = [];
+  for (let i = 0; i < N; i++) { const u = i / (N - 1); let w = R * (cobra ? 1 : 1) * Math.pow(Math.sin(Math.min(1, u * 0.86 + 0.2) * Math.PI), 0.62); if (i < 2) w = R * (cobra ? 0.75 : 0.72 + i * 0.08); if (i === N - 1) w = 0.012; S.push(sec(-i * seg, Y, w, w * (cobra && i > 0 && i < 4 ? 1.25 : 1), 's' + i)); }
+  r.loft(S, { n: cobra ? 12 : 20, belly: -0.45, smooth: cobra ? 3 : 6 });
   const H = cobra ? 1 : 2.35, y = Y + 0.015;
   r.loft([sec(-0.05 * H, y, 0.075 * H, 0.085 * H, 's0'), sec(0.05 * H, y + 0.012, 0.09 * H, 0.115 * H, 's0'), sec(0.17 * H, y, 0.07 * H, 0.09 * H, 's0'), sec(0.28 * H, y - 0.015, 0.042 * H, 0.06 * H, 's0'), sec(0.32 * H, y - 0.02, 0.02 * H, 0.035 * H, 's0')], { n: 12 });
   r.loft([sec(0.0, y - 0.055 * H, 0.03 * H, 0.085 * H, 'jaw', 'belly'), sec(0.15 * H, y - 0.06 * H, 0.026 * H, 0.07 * H, 'jaw', 'belly'), sec(0.29 * H, y - 0.045 * H, 0.012 * H, 0.03 * H, 'jaw', 'belly')], { n: 8 });
@@ -160,7 +179,7 @@ function snake(s: Skin, cobra: boolean): Model {
   if (cobra) { // gaubtas: plokščias skydas ant antro–ketvirto kaulo
     r.loft([sec(-0.02, Y, 0.05, 0.07, 's0'), sec(-seg * 0.6, Y - 0.02, 0.1, 0.21, ['s0', 's1', 0.7]), sec(-seg * 1.35, Y - 0.035, 0.15, 0.29, 's1'), sec(-seg * 2.2, Y - 0.02, 0.12, 0.23, 's2'), sec(-seg * 3.1, Y, 0.08, 0.11, 's3')], { n: 14, belly: -0.2, smooth: 3 });
     both((q) => { const g = new THREE.TorusGeometry(0.05, 0.014, 5, 12); g.rotateX(Math.PI / 2); g.translate(-seg * 1.35, Y + 0.115, q * 0.12); r.geo(g, 's1', 'accent'); r.ball([-seg * 1.35, Y + 0.112, q * 0.12], [0.022, 0.012, 0.022], 's1', 'dark', 6); });
-  } else for (let i = 1; i < N - 3; i++) both((q) => { const u = (i + 0.4) / (N - 1), w = R * Math.pow(Math.sin(Math.min(1, u * 0.86 + 0.2) * Math.PI), 0.62), k = w / R; r.ball([-i * seg - seg * 0.4, Y + w * 0.74, q * w * 0.5], [0.075 * k, 0.03 * k, 0.05 * k], 's' + i, i % 2 ? 'dark' : 'accent', 6); });
+  }
   accessory(r, s, { head: [0.05 * H, y + 0.02, 0], hr: 0.1 * H, neck: [-seg * (cobra ? 0.15 : 0.6), Y, 0], nr: cobra ? 0.1 : 0.33, back: [-seg * 3, Y, 0], br: R, hb: 's0', nb: cobra ? 's0' : 's1', bb: 's3' });
   return { rig: r, kind: 'snake', snake: { n: N, seg }, muzzle: [0.35, 0.3, 0], scale: cobra ? 1.25 : 1.1, height: 0.8 };
 }
@@ -169,7 +188,7 @@ function eagle(s: Skin): Model {
   const r = new Rig();
   r.bone('root', null, [0, 0, 0]).bone('body', 'root', [0, 0.55, 0]).bone('neck', 'body', [0.16, 0.74, 0]).bone('head', 'neck', [0.24, 0.9, 0]).bone('jaw', 'head', [0.32, 0.88, 0]).bone('tail0', 'body', [-0.3, 0.45, 0]);
   r.loft([sec(-0.38, 0.4, 0.05, 0.06, 'body'), sec(-0.24, 0.46, 0.15, 0.14, 'body'), sec(-0.05, 0.54, 0.21, 0.19, 'body'), sec(0.1, 0.65, 0.19, 0.17, 'body'), sec(0.18, 0.77, 0.13, 0.12, 'neck', 'accent'), sec(0.23, 0.88, 0.115, 0.11, 'neck', 'accent')], { n: 12 });
-  for (let k = 0; k < 14; k++) { const a = ((k % 7) / 6 - 0.5) * 2.2, y = 0.74 - Math.floor(k / 7) * 0.09; r.blade([0.18 + Math.cos(a) * 0.1, y, Math.sin(a) * 0.13], [0.16 + Math.cos(a) * 0.17, y - 0.17, Math.sin(a) * 0.2], 0.04, [-Math.sin(a), 0, Math.cos(a)], 'neck', 'accent', 0.01); }
+  for (let w = 4; w >= 0; w--) for (let k = 0; k < 9; k++) { const a = ((k + (w % 2) * 0.5) / 8.5 - 0.5) * 3, y = 0.8 - w * 0.075, R = [0.125, 0.165, 0.19, 0.2, 0.19][w], cx = [0.19, 0.14, 0.09, 0.03, -0.02][w]; r.blade([cx + Math.cos(a) * R * 0.94, y, Math.sin(a) * R * 0.94], [cx - 0.015 + Math.cos(a) * (R + 0.02), y - 0.15, Math.sin(a) * (R + 0.02)], 0.062, [-Math.sin(a), 0, Math.cos(a)], w < 2 ? 'neck' : 'body', w < 3 ? 'accent' : 'belly', 0.008); }
   r.loft([sec(0.16, 0.93, 0.09, 0.09, 'head', 'accent'), sec(0.27, 0.95, 0.115, 0.1, 'head', 'accent'), sec(0.37, 0.93, 0.07, 0.065, 'head', 'accent')], { n: 11 });
   r.loft([sec(0.36, 0.93, 0.055, 0.045, 'head', 'gem'), sec(0.45, 0.93, 0.05, 0.034, 'head', 'gem'), sec(0.52, 0.885, 0.035, 0.02, 'head', 'gem'), sec(0.53, 0.82, 0.006, 0.006, 'head', 'gem')], { n: 8 }); r.loft([sec(0.35, 0.885, 0.018, 0.035, 'jaw', 'gem'), sec(0.46, 0.875, 0.01, 0.02, 'jaw', 'gem')], { n: 6 });
   eyes(r, 0.335, 0.965, 0.068, 0.024); both((q) => r.blade([0.4, 0.995, q * 0.05], [0.26, 1.02, q * 0.095], 0.025, [0, 0.3, 1], 'head', 'dark', 0.008));
@@ -178,7 +197,7 @@ function eagle(s: Skin): Model {
     const n = q > 0 ? 'R' : 'L', z = 0.16 * q;
     r.bone('W' + n + '0', 'body', [0.08, 0.7, z]).bone('W' + n + '1', 'W' + n + '0', [0.12, 0.72, z + 0.42 * q]).bone('W' + n + '2', 'W' + n + '1', [0.04, 0.72, z + 0.82 * q]);
     r.loft([{ p: [0.06, 0.69, z * 0.7], r: [0.07, 0.09], b: `W${n}0` }, { p: [0.12, 0.72, z + 0.42 * q], r: [0.05, 0.065], b: [`W${n}0`, `W${n}1`, 0.5] }, { p: [0.05, 0.72, z + 0.82 * q], r: [0.035, 0.045], b: [`W${n}1`, `W${n}2`, 0.5] }, { p: [-0.08, 0.72, z + 1.1 * q], r: [0.01, 0.015], b: `W${n}2` }], { n: 8, up: [0, 1, 0] });
-    for (let k = 0; k < 17; k++) { const u = k / 16, w = z + u * 1.08 * q, b = u < 0.4 ? 0 : u < 0.76 ? 1 : 2, L = 0.36 + u * 0.18, fan = Math.max(0, u - 0.55) * 1.7; const a: P = [0.1 - Math.max(0, u - 0.4) * 0.22, 0.705, w]; r.blade(a, [a[0] - L * Math.cos(fan), 0.69, w + L * Math.sin(fan) * q * 1.35], 0.05, [0.2, 0, 1], `W${n}${b}`, u > 0.62 ? 'dark' : k % 2 ? 'body' : 'accent', 0.007); if (k % 2 === 0) r.blade([a[0] + 0.03, 0.735, w], [a[0] - L * 0.5, 0.735, w + 0.03 * q], 0.055, [0.2, 0, 1], `W${n}${b}`, 'body', 0.009); }
+    for (let k = 0; k < 17; k++) { const u = k / 16, w = z + u * 1.08 * q, b = u < 0.4 ? 0 : u < 0.76 ? 1 : 2, L = 0.36 + u * 0.18, fan = Math.max(0, u - 0.55) * 1.7; const a: P = [0.1 - Math.max(0, u - 0.4) * 0.22, 0.705, w]; r.blade(a, [a[0] - L * Math.cos(fan), 0.69, w + L * Math.sin(fan) * q * 1.35], 0.05 + fan * 0.03, [0.2 + fan * q, 0, 1], `W${n}${b}`, u > 0.62 ? 'dark' : k % 2 ? 'body' : 'accent', 0.007); if (k % 2 === 0) r.blade([a[0] + 0.03, 0.735, w], [a[0] - L * 0.62, 0.728, w + 0.03 * q], 0.085, [0.2, 0, 1], `W${n}${b}`, 'body', 0.009); }
     r.bone('T' + n + 'u', 'body', [0, 0.42, 0.09 * q]).bone('T' + n + 'l', 'T' + n + 'u', [0.03, 0.22, 0.1 * q]);
     r.loft([{ p: [-0.02, 0.48, 0.08 * q], r: [0.1, 0.08], b: `T${n}u`, t: 'accent' }, { p: [0.02, 0.32, 0.1 * q], r: [0.07, 0.06], b: `T${n}u`, t: 'accent' }, { p: [0.03, 0.2, 0.1 * q], r: [0.03, 0.03], b: `T${n}l`, t: 'gem' }, { p: [0.03, 0.05, 0.1 * q], r: [0.025, 0.025], b: `T${n}l`, t: 'gem' }], { n: 8, up: [1, 0, 0] });
     for (const [dx, dz] of [[0.13, 0], [0.11, 0.07], [0.11, -0.07], [-0.09, 0]]) { r.cone([0.03, 0.035, 0.1 * q], [0.03 + dx, 0.025, 0.1 * q + dz], 0.022, `T${n}l`, 'gem', 5, 0.012); r.cone([0.03 + dx, 0.03, 0.1 * q + dz], [0.03 + dx * 1.45, 0.0, 0.1 * q + dz * 1.4], 0.013, `T${n}l`, 'claw', 4); }

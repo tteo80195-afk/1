@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Skin } from '../../../shared/skins.ts';
 
-export type Tag = 'body' | 'belly' | 'accent' | 'dark' | 'claw' | 'eye' | 'white' | 'acc' | 'gum' | 'pupil' | 'gem';
+export type Tag = 'body' | 'belly' | 'accent' | 'dark' | 'claw' | 'eye' | 'white' | 'acc' | 'gum' | 'pupil' | 'gem' | 'mane0' | 'mane1' | 'mane2' | 'nose';
 type P = [number, number, number];
 export interface Sec { p: P; r: [number, number]; b: string | [string, string, number]; t?: Tag }
 
@@ -17,6 +17,7 @@ export class Rig {
   bones: { name: string; parent: string | null; at: P }[] = [];
   idx = new Map<string, number>();
   pos: number[] = []; nor: number[] = []; si: number[] = []; sw: number[] = []; ind: number[] = []; tag: Tag[] = []; loc: number[] = [];
+  blotch = 0; // dėmių žingsnis metrais (0 – be dėmių)
   bone(name: string, parent: string | null, at: P) { this.idx.set(name, this.bones.length); this.bones.push({ name, parent, at }); return this; }
   private emit(g: { p: number[]; i: number[] }, w: (k: number) => string | [string, string, number], t: (k: number) => Tag) {
     const base = this.pos.length / 3, geo = new THREE.BufferGeometry();
@@ -86,7 +87,8 @@ export class Rig {
     const n = this.pos.length / 3, col = new Float32Array(n * 3), glow = new Float32Array(n), c = new THREE.Color(), d = new THREE.Color();
     for (let i = 0; i < n; i++) {
       const x = this.pos[i * 3], y = this.pos[i * 3 + 1], z = this.pos[i * 3 + 2], t = this.tag[i]; let g = 0;
-      const base = { body: skin.body, belly: skin.belly, accent: skin.accent, dark: skin.dark, claw: skin.claw, eye: skin.eye, white: 0xf6f0e4, acc: skin.ac, gum: 0xb5525a, pupil: 0x0a0808, gem: 0xffa726 }[t];
+      const mane = t === 'mane0' ? c.setHex(skin.accent).lerp(d.setHex(skin.body), 0.62).getHex() : t === 'mane1' ? c.setHex(skin.accent).lerp(d.setHex(skin.body), 0.22).getHex() : t === 'mane2' ? c.setHex(skin.accent).lerp(d.setHex(skin.dark), 0.5).getHex() : 0; // karčiai: prie snukio šviesūs, gale tamsūs
+      const base = { mane0: mane, mane1: mane, mane2: mane, nose: 0xc46a62, body: skin.body, belly: skin.belly, accent: skin.accent, dark: skin.dark, claw: skin.claw, eye: skin.eye, white: 0xf6f0e4, acc: skin.ac, gum: 0xb5525a, pupil: 0x0a0808, gem: 0xffa726 }[t];
       c.setHex(base);
       if (t === 'body' || t === 'accent') {
         d.setHex(skin.pc); let m = 0; const w = t === 'accent' ? 0.35 : 1;
@@ -103,6 +105,7 @@ export class Rig {
         }
         c.lerp(d, m * w);
       }
+      if (this.blotch && t === 'body') { const L = this.blotch, o = z > 0 ? 0 : 0.5, h = Math.abs((((x / L) + o) % 1 + 1) % 1 - 0.5), v = (h / 0.3) ** 2 + ((Math.abs(z) - 0.17) / 0.12) ** 2; if (y > 0.36 && v < 1) c.setHex(v > 0.55 ? skin.accent : skin.dark); } // anakondos dėmės
       if (t === 'eye' && skin.glow) g = 0.8; if (t === 'gem') g = 0.5; if (t === 'accent' && skin.glow) g = 0.35;
       const v = 0.93 + hash(i, 1, 2) * 0.09; c.multiplyScalar(t === 'eye' || t === 'pupil' ? 1 : v);
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; glow[i] = g;
