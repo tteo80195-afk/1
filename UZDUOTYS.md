@@ -48,7 +48,7 @@ Be `?testas=1` šio objekto nebūna.
   - **liūtas:** greitas įsibėgėjimas, trumpas sprintas su ištverme, ilgas šuolis pirmyn, platus posūkis sprinte;
   - **kobra:** žema, šliaužia banguodama, telpa į plyšį, beveik nešoka, bet greitai kyla šiurkščiomis sienomis, akimirksniu apsisuka;
   - **poliarinė meška:** lėtai įsibėgėja, sunkiai sustoja (inercija), įsibėgėjusi pralaužia silpnas sienas, žingsniai purto kamerą šalia esantiems.
-  Kiekvienas turi savo kapsulės plotį ir aukštį, kameros aukštį, atstumą ir regos lauką. Tikslūs skaičiai: `DUOMENYS/gyvunai.json` (įkelsiu netrukus; iki tol imk protingus savo).
+  Kiekvienas turi savo kapsulės plotį ir aukštį, kameros aukštį, atstumą ir regos lauką. Tikslūs skaičiai: `DUOMENYS/gyvunai.json`, kortelės `DUOMENYS/gyvunai.md`.
 - **Kaip tikrinsiu:** per `ivestis()` matuoju 5 dydžius: laiką iki 90 % didžiausio greičio, didžiausią greitį, stabdymo kelią, posūkio spindulį bėgant, šuolio aukštį ir ilgį. Kiekvienai gyvūnų porai bent 3 iš 5 turi skirtis ≥ 25 %. Kobra pralenda pro 0,8 m plyšį, kiti du ne. Per 60 s atsitiktinės įvesties niekas neiškrenta už žemėlapio ir neįstringa sienoje.
 
 ## 003. Kova: pagrindinis smūgis, 3 gebėjimai, ypatingas, mirtis
@@ -60,20 +60,20 @@ Be `?testas=1` šio objekto nebūna.
 ## 004. Raundas 5 prieš 5 su botais, nuo pradžios iki pabaigos
 - **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 003
 - **Kodėl:** botai yra ir žaidimo turinys be interneto, ir balanso matuoklis.
-- **Ką padaryti:** raundo taisyklės iš `DUOMENYS/SPRENDIMAI.md` (Gintaro širdis). Fazės: pasirengimas 15 s, kova iki 100 s, pabaiga 5 s; rungtynės iki 7 laimėtų raundų. Botai: kelio paieška (navigacijos tinklas ar taškų grafas, atsižvelgiant į gyvūno plotį ir laipiojimą), taikinio pasirinkimas, gebėjimai pagal situaciją, atsitraukimas kai mažai gyvybių, Širdies nešimas ir gynimas. Trys lygiai: reakcija 450 / 300 / 200 ms ir taiklumo paklaida; botai nemato kiaurai sienų.
+- **Ką padaryti:** raundo taisyklės iš `DUOMENYS/SPRENDIMAI.md` (Gintaro širdis); priedai ir lašai iš `DUOMENYS/ekonomika.md`. Fazės: pasirengimas 15 s, kova iki 100 s, pabaiga 5 s; rungtynės iki 7 laimėtų raundų. Botai: kelio paieška (navigacijos tinklas ar taškų grafas, atsižvelgiant į gyvūno plotį ir laipiojimą), taikinio pasirinkimas, gebėjimai pagal situaciją, atsitraukimas kai mažai gyvybių, Širdies nešimas ir gynimas. Trys lygiai: reakcija 450 / 300 / 200 ms ir taiklumo paklaida; botai nemato kiaurai sienų.
 - **Kaip tikrinsiu:** `npm run sim -- --rungtynes 50` baigia visas rungtynes be klaidų ir be užstrigusių botų (nė vienas gyvas botas nestovi > 8 s be priežasties). Raundo mediana 35–75 s. Bent 25 % raundų baigiasi Širdimi, ne išnaikinimu. Naršyklėje pats sužaidžiu 3 raundus.
 
 ## 005. Smūgio pojūtis
 - **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 003
 - **Kodėl:** skirtumas tarp prototipo ir žaidimo, prie kurio grįžti, yra pirmos 100 ms po pataikymo.
-- **Ką padaryti:** pagal `DUOMENYS/smugio-pojutis.md` (įkelsiu netrukus). Bent: smūgio sustabdymas (hitstop) tik vaizde, ne simuliacijoje; kameros smūgis pagal kryptį; taikinio blyksnis ir atšokimo poza; dalelės kontakto taške; žalos skaičius; pataikymo ženklas; atskiras garsas pataikymui, kritiniam, nukovimui (WebAudio, kuriama kodu); krypties ženklas, iš kur gavai. Nustatymuose galima mažinti kameros purtymą ir blyksnius.
+- **Ką padaryti:** pagal `DUOMENYS/smugio-pojutis.md`. Bent: smūgio sustabdymas (hitstop) tik vaizde, ne simuliacijoje; kameros smūgis pagal kryptį; taikinio blyksnis ir atšokimo poza; dalelės kontakto taške; žalos skaičius; pataikymo ženklas; atskiras garsas pataikymui, kritiniam, nukovimui (WebAudio, kuriama kodu); krypties ženklas, iš kur gavai. Nustatymuose galima mažinti kameros purtymą ir blyksnius.
 - **Kaip tikrinsiu:** nuotraukų seka kas 16 ms aplink pataikymą: blyksnis ir pataikymo ženklas per ≤ 2 kadrus nuo įvykio. Garsas paleidžiamas tame pačiame kadre (tikrinu `ivykiai` ir WebAudio laiką). Pataikymo ir nukovimo ženklai skiriasi iš pirmo žvilgsnio.
 
 ## 006. Pirmas žemėlapis: siauri, vertikalūs, laužomi keliai
 - **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 002
 - **Kodėl:** gyvūnų skirtumai įgauna prasmę tik tada, kai skirtingi gyvūnai eina skirtingais keliais.
-- **Ką padaryti:** žemėlapis Nr. 1 iš `DUOMENYS/zemelapiai.md` (įkelsiu netrukus). Žemėlapis aprašytas duomenimis, ne kodu. Kelių žymos: `siauras` (plotis < 1 m), `vertikalus` (laipiojama siena), `lauzomas` (siena su gyvybėmis, lūžta sunkiam gyvūnui ar nuo žalos), `vanduo`.
-- **Kaip tikrinsiu:** automatinis pasiekiamumo testas: iš kiekvienos bazės pasiekiami abu Lizdai visiems gyvūnams; bent 3 atskiri keliai į kiekvieną; bent po vieną kelią, kuriuo gali tik maži, tik laipiojantys ir tik laužantys. Laikas iki centro abiem komandoms skiriasi < 3 %. Nuotrauka iš viršaus ir iš žaidėjo akių 6 taškuose.
+- **Ką padaryti:** žemėlapis Nr. 1 iš `DUOMENYS/zemelapiai.json` (paaiškinimai `zemelapiai.md`, vaizdas `zemelapiai.png`). 2 ir 3 kol kas juodraščiai, jų nedaryk. Žemėlapis aprašytas duomenimis, ne kodu. Kelių žymos: `siauras` (plotis < 1 m), `vertikalus` (laipiojama siena), `lauzomas` (siena su gyvybėmis, lūžta sunkiam gyvūnui ar nuo žalos), `vanduo`.
+- **Kaip tikrinsiu:** automatinis pasiekiamumo testas: ilgiai sutampa su lentele `zemelapiai.md` (± 5 %); iš kiekvienos bazės pasiekiami abu Lizdai visiems gyvūnams; bent 3 atskiri keliai į kiekvieną; bent po vieną kelią, kuriuo gali tik maži, tik laipiojantys ir tik laužantys. Laikas iki centro abiem komandoms skiriasi < 3 %. Nuotrauka iš viršaus ir iš žaidėjo akių 6 taškuose.
 
 ## 007. Visi 10 gyvūnų
 - **Būsena:** NEPRADĖTA. **Svarba:** B. **Po:** 003 ir `DUOMENYS/gyvunai.json`
@@ -90,11 +90,11 @@ Be `?testas=1` šio objekto nebūna.
 ## 009. Pradžiamokslis per 90 sekundžių
 - **Būsena:** NEPRADĖTA. **Svarba:** B. **Po:** 004, 005
 - **Kodėl:** naujokas nusprendžia per pirmą minutę.
-- **Ką padaryti:** pagal `DUOMENYS/pradziamokslis.md` (įkelsiu). Mokoma veiksmu, ne tekstu; galima praleisti.
+- **Ką padaryti:** pagal `DUOMENYS/pradziamokslis.md`. Mokoma veiksmu, ne tekstu; galima praleisti.
 - **Kaip tikrinsiu:** pereinu su Playwright imituodamas žaidėją, kuris skaito ir spaudžia tik tai, kas parašyta: ≤ 90 s ir nė vieno ekrano, kuriame neaišku, ką daryti.
 
 ## 010. Tinklas: serveris sprendžia, žaidėjas delsos nejaučia
 - **Būsena:** NEPRADĖTA. **Svarba:** B. **Po:** 004
 - **Kodėl:** PvP be tinklo nėra PvP.
-- **Ką padaryti:** pagal `DUOMENYS/tinklas.md` (įkelsiu). Node + `ws`, ta pati `src/sim`. Kliento spėjimas ir suderinimas, kitų žaidėjų interpoliacija, serverio atsukimas atgal pataikymams, kambarys pagal kodą, tuščias vietas užpildo botai. Dirbtinės delsos nustatymas bandymams: `?delsa=100&trukdziai=20&nuostoliai=2`.
+- **Ką padaryti:** pagal `DUOMENYS/tinklas.md`. Node + `ws`, ta pati `src/sim`. Kliento spėjimas ir suderinimas, kitų žaidėjų interpoliacija, serverio atsukimas atgal pataikymams, kambarys pagal kodą, tuščias vietas užpildo botai. Dirbtinės delsos nustatymas bandymams: `?delsa=100&trukdziai=20&nuostoliai=2`.
 - **Kaip tikrinsiu:** du Playwright langai viename kambaryje su 100 ms delsa: savas judėjimas atsiliepia ≤ 1 kadru, abu langai mato tą pačią baigtį, suderinimo šuolis < 0,3 m (p95). Klientas, siunčiantis netikrą greitį ar žalą, nieko nelaimi.
