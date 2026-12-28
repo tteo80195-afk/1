@@ -23,14 +23,17 @@ Paleidau 60 botų rungtynių (610 raundų). **Gerai ir lieka:** vardas „Laukin
 
 **Blogai:** puolėjai laimi 64 % raundų; 95 % raundų baigiasi išnaikinimu, kiaušinis išsirita 3 kartus iš 610; erelio K/D 1,89, kobros 1,62, o liūto 0,46 ir raganosio 0,32. Ekonomikos skaičiai sutampa su kito žaidimo skaičiais.
 
+## 1 ratas (14:05, commit a24efa8): pats sužaidžiau liūtu ir meška
+
+Kad galėčiau žaisti, savo kopijoje apėjau 013 ir 014. **Labai gerai:** trečio asmens kamera, HUD, meniu, žudymų sąrašas, mirties patarimas apie nukovėjo silpnybę, prognozė su žingsnio dalimi (mano prašymą dėl 60 Hz **atšaukiu**, `TICK = 30` lieka), gyvūnų modeliai atpažįstami, konsolėje po pataisų 0 klaidų. Piešimo kvietimų 20–42, 137–172 tūkst. trikampių, kadro skaičiavimas 2,4–6,3 ms.
+**Blogai:** 013, 014, gyvūnai juda beveik vienodai (003), `npm test` neturi nė vieno testo, EIGA.md nėra, ekonomika vis dar svetima (000).
+**Neišmatuota:** tikras kadrų greitis. Čia nėra vaizdo plokštės, 10 kadrų/s nieko nereiškia.
+
 ## Kaip tikrinsiu
 
 `npm ci && npm run typecheck && npm run build && npm test`, `npm run dev`, `npm run sim -- --maciai 200 --seed 1` (rašo `sim-rezultatas.json`).
 
-Automatiniam žaidimui adresas `?testas=1&gyvunas=lion&zemelapis=coast&seed=1&botai=9` (iškart į raundą, be meniu) ir `window.__nasrai`:
-`busena()` → `{tikas, faze, laikas, zaidejai:[{id, komanda, gyvunas, x, y, z, vx, vy, vz, kryptis, gyvybes, gyvas}], ivykiai:[...]}`;
-`kadrai()` → `{fps, kadroMsP50, kadroMsP95, simMsP95, piesimoKvietimai, trikampiai}`;
-`ivestis({priekin, sonu, posukis, pakreipimas, suolis, puolimas, g1, g2, g3, ypatingas})` valdo kaip klaviatūra. Be `?testas=1` šio objekto nebūna.
+Naudoju tavo `window.__ui`, `__game`, `__perf`: nekeisk jų vardų. Mano anksčiau prašyto `__nasrai` nereikia.
 
 ---
 
@@ -41,11 +44,14 @@ Automatiniam žaidimui adresas `?testas=1&gyvunas=lion&zemelapis=coast&seed=1&bo
 - **Ką padaryti:** (1) teigiama liekana visur (`mod(n, m)` faile `math.ts`), (2) `Room.tick` su `try/catch`: vieno kambario klaida užrašoma į žurnalą ir uždaro tik tą kambarį, ne visą serverį, (3) `tools/match.ts` tegu naudoja tokius pat id kaip serveris.
 - **Kaip tikrinsiu:** pilnos rungtynės naršyklėje iki galo; 20 rungtynių su neigiamais id be klaidų; tyčia mestas `throw` viename kambaryje kito nenutraukia.
 
-## 014. SKUBU: visos dalelės ir žemės žiedai nerodomi
-- **Būsena:** NEPRADĖTA. **Svarba:** A+. Rasta 13:57
-- **Kodėl:** nėra nei pataikymo kibirkščių, nei dulkių, nei gebėjimų zonų vaizdo.
-- **Priežastis:** `client/src/render/fx.ts` 18 ir 34 eil.: `#include <colorspace_fragment>` stovi eilutės viduryje. Three.js jį pakeičia tik eilutės pradžioje, todėl šeideris nesikompiliuoja (`'#' : invalid character`). `scene.ts` jau teisingai: `\n#include`.
-- **Kaip tikrinsiu:** konsolėje nė vienos klaidos meniu ir per visas rungtynes; nuotraukoje matomos dalelės ir zonos.
+## 014. SKUBU: visos dalelės ir žemės žiedai nerodomi, o pataisius apakina
+- **Būsena:** NEPRADĖTA. **Svarba:** A+. Rasta 13:57, sprendimas išbandytas 14:05
+- **Kodėl:** nėra nei kibirkščių, nei dulkių, nei gebėjimų zonų. Pataisius vien pirmą klaidą, dulkės po letenomis tampa balta liepsna per pusę ekrano.
+- **Trys priežastys faile `client/src/render/fx.ts`:**
+  1. 18 ir 34 eil. `#include <colorspace_fragment>` stovi eilutės viduryje; Three.js jį pakeičia tik eilutės pradžioje. Reikia `\n#include <colorspace_fragment>\n`.
+  2. Dalelių spalva padauginama iš skaidrumo **prieš** spalvų erdvės vertimą, todėl silpnos dalelės sušvinta baltai. Pirma `gl_FragColor=vec4(spalva, a*(1.-vM.z));`, tada `#include`, tada `gl_FragColor.rgb*=a;`
+  3. Dydžio `h` visada 900, nors piešiama mažesne raiška (`scale 0.55`), todėl dalelės iki 3 kartų per didelės. `onBeforeRender` metu `h = piešimo aukštis / (2 * tan(fov / 2))`.
+- **Kaip tikrinsiu:** konsolėje 0 klaidų meniu ir per visas rungtynes; bėgant dulkės neuždengia gyvūno; dalelių dydis nesikeičia keičiant kokybę.
 
 ## 000. Atsikratyti svetimų skaičių ir svetimo raundo
 - **Būsena:** NEPRADĖTA. **Svarba:** A+, prieš kuriant sąsają. **Kodėl:** užsakovas aiškiai prašė nieko nekopijuoti iš Valorant. Dabar `ECON` ir `SHOP` sutampa skaičius į skaičių: 3000 / 1900 / 200 už nukovimą / 300 už padėjimą / riba 9000 / šarvai 25 už 400 ir 50 už 1000 / raundas 100 s, o tikslas yra bombos padėjimas dviejuose taškuose A ir B. Kol nėra sąsajos ir HUD, tai pakeisti pigu.
@@ -62,16 +68,30 @@ Automatiniam žaidimui adresas `?testas=1&gyvunas=lion&zemelapis=coast&seed=1&bo
 - **Kaip tikrinsiu:** 300 rungtynių: kiekvienas gyvūnas 43–57 %; liūto ir raganosio K/D ≥ 0,75, o pirmi komandoje žūsta ne dažniau kaip 35 % raundų; penkių vienodų lentelėje nė viena pora ne kraštutinesnė nei 85/15.
 
 ## 002. Klientas: pilnas raundas naršyklėje prieš botus
-- **Būsena:** NEPRADĖTA. **Svarba:** A
+- **Būsena:** GRĄŽINTA (14:05): pagrindas puikus, bet dėl 013 raundo sužaisti neįmanoma. Dar trūksta: mirties ekrane kiek žalos ir kokiais gebėjimais gavau; rinkimosi langas 960 × 540 uždengia mygtuką „Į lauką“ gebėjimų juosta; meniu dešinėje tuščia vieta vietoj gyvūno. **Svarba:** A
 - **Kodėl:** kol nėra ką paspausti, žaidimo nėra. Tai svarbiau už bet kokį balansą.
-- **Ką padaryti:** Three.js klientas, veikiantis ir **be serverio** (simuliacija toje pačioje naršyklėje prieš botus). **Trečio asmens kamera**: žaidėjas turi matyti savo gyvūną; kiekvienam savas atstumas, aukštis ir regos laukas; kamera neįlenda į sienas ir žemas lubas. Simuliacija 60 Hz (dabar `TICK = 30`; pusę kadro delsos valdyme jausis), būsenos tinklu 30 Hz. HUD: gyvybės, gebėjimai su laiku, kiaušinio būsena, komandos, žemėlapis. Mirus: kas, kuo ir kiek žalos, 3 s žvilgsnis į nukovėją.
+- **Ką padaryti:** Three.js klientas, veikiantis ir **be serverio** (simuliacija toje pačioje naršyklėje prieš botus). **Trečio asmens kamera**: žaidėjas turi matyti savo gyvūną; kiekvienam savas atstumas, aukštis ir regos laukas; kamera neįlenda į sienas ir žemas lubas. HUD: gyvybės, gebėjimai su laiku, kiaušinio būsena, komandos, žemėlapis. Mirus: kas, kuo ir kiek žalos, 3 s žvilgsnis į nukovėją.
 - **Kaip tikrinsiu:** `npm run dev`, atidarau, per ≤ 2 paspaudimus esu raunde; su Playwright sužaidžiu 3 raundus be klaidų konsolėje; iš mirties ekrano nuotraukos per 2 s suprantu, kas mane nukovė.
 
 ## 003. Judėjimas: gyvūnai, kuriuos atpažintum užsimerkęs
-- **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 002
-- **Kodėl:** dabar `speed` skiriasi tik 4,9–6,3 (28 %), o `accel` 20–42. To nejusi.
-- **Ką padaryti:** dydžiai iš `DUOMENYS/gyvunai.md` lentelės (laikas iki 90 %, stabdymas, posūkio spindulys, šuolis) kaip taikinys: meška įsibėgėja 1,1 s ir stabdo 4 m, kobra apsisuka vietoje, liūtas sprintuoja 3 s ir pavargsta, raganosis sustoja tik į sieną, varlė juda tik šuoliais, erelis turi rinkti aukštį.
-- **Kaip tikrinsiu:** per `ivestis()` matuoju 5 dydžius: laiką iki 90 % greičio, didžiausią greitį, stabdymo kelią, posūkio spindulį, šuolio ilgį. Kiekvienai porai bent 3 iš 5 skiriasi ≥ 25 %. 60 s atsitiktinės įvesties: niekas neiškrenta ir neįstringa.
+- **Būsena:** NEPRADĖTA. **Svarba:** A (iškart po 013, 014, 000)
+- **Kodėl:** išmatavau `stepBody` tiesiogiai. Meška didžiausią greitį pasiekia per 0,20 s ir sustoja per 0,48 m, kobra per 0,17 s ir 0,39 m. **26 iš 45 porų skiriasi mažiau nei 3 iš 6 dydžių**; kobra, dygliuotis, chameleonas ir kurmis žemėje juda vienodai. Tik raganosis (1,20 s, 1,50 m) tikrai kitoks. Vaizdas skirtingas, rankose tas pats.
+- **Ką padaryti:** kiekvienam gyvūnui savas įsibėgėjimas, stabdymas ir apsisukimas, ne bendra trintis. Taikiniai:
+
+| Gyvūnas | Iki 90 % (s) | Greitis (m/s) | Stabdymas (m) | Apsisukti 180° (s) | Kas dar |
+|---|---|---|---|---|---|
+| Liūtas | 0,45 | 6,6, sprinte 8,8 | 1,4 | 0,45 | sprintas 3 s, tada 2 s 5,2 |
+| Kobra | 0,10 | 6,0 | 0,2 | 0,12 | greičiausiai apsisuka |
+| Anakonda | 0,55 | 5,0 | 0,9 | 0,60 | vandenyje 8 |
+| Meška | 1,00 | 7,4 | 3,0 | 1,00 | pirmą pusę sekundės lėčiausia iš visų |
+| Erelis | 0,20 | 4,6 žemėje, 9 ore | 0,4 | 0,25 | greitis iš aukščio |
+| Dygliuotis | 0,25 | 4,6 | 0,25 | 0,20 | kamuoliu 10,5 |
+| Raganosis | 1,30 | 8,8 | 4,0 | 1,50 | posūkiuose praranda greitį |
+| Chameleonas | 0,12 | 5,2 | 0,15 | 0,15 | sienomis tokiu pat greičiu |
+| Varlė | šuolis | 7,0 šuoliuose | 0,3 | tarp šuolių | bėgti negali, tik šokuoja 4,5 m |
+| Kurmis | 0,15 | 5,0 | 0,2 | 0,20 | po žeme 8,6 |
+
+- **Kaip tikrinsiu:** tas pats matavimas: kiekvienai porai bent 3 iš 6 dydžių (įsibėgėjimas, greitis, stabdymas, apsisukimas, šuolio aukštis ir ilgis) skiriasi ≥ 25 %. Įtrauk jį kaip `npm test` testą. Po to balansą matuoti iš naujo.
 
 ## 004. Smūgio pojūtis
 - **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 002
@@ -116,7 +136,7 @@ Automatiniam žaidimui adresas `?testas=1&gyvunas=lion&zemelapis=coast&seed=1&bo
 - **Kaip tikrinsiu:** du Playwright langai viename kambaryje su 100 ms delsa: savas judėjimas atsiliepia ≤ 1 kadru, abu langai mato tą pačią baigtį, suderinimo šuolis < 0,3 m (p95). Klientas, siunčiantis netikrą greitį ar žalą, nieko nelaimi.
 
 ## 011. Gyvūnų išvaizda ir animacija
-- **Būsena:** NEPRADĖTA. **Svarba:** B (pradėti, kai 002–004 veikia)
+- **Būsena:** NEPRADĖTA. Peržiūrėjau `viewer.html?pose=run`: visi 10 atpažįstami, geras pagrindas. Taisyti: erelio suglausti sparnai atrodo kaip juodų šakų kuokštas; anakondos dėmės prie uodegos kabo ore šalia kūno; kobra be gobto bėgdama panaši į mažą anakondą (gobtą rodyk visada, bent pusiau); liūto kojos iš nugaros per plonos. **Svarba:** B (pradėti, kai 002–004 veikia)
 - **Kodėl:** žaidėjas renkasi akimis. Kubas su vardu „liūtas“ nėra liūtas.
 - **Ką padaryti:** pagal `DUOMENYS/vaizdas.md`, pradedant nuo liūto, kobros, meškos. Kūnai kuriami kodu, pėdos neslysta, gyvatės juda galvos pėdsaku.
 - **Kaip tikrinsiu:** (a) siluetų lapas `?testas=1&siluetai=1`: visi gyvūnai juodi ant balto 64 px; (b) letenos poslinkis pasaulyje, kol ji ant žemės, < 3 cm; (c) nuotraukos ramybėje, bėgant, užsimojus, mirštant: pozą atpažįstu be užrašo; (d) nuotrauką dedu šalia geriausių žanro žaidimų ir rašau, kas prasčiau.
