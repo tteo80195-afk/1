@@ -17,18 +17,17 @@ git show origin/uzduotys:DUOMENYS/<failas>
 6. Repozicija vieša: jokių raktų ir asmens duomenų. Niekur neskelbk, paskyrų nekurk, mokamų dalykų nenaudok.
 7. Nieko nekopijuok iš kitų žaidimų, **ir skaičių**: nei kainų, nei veikėjų, nei žemėlapių, nei garsų, nei sąsajos. Išorinis turtas tik CC0 ar OFL, surašytas `LICENCIJOS.md`.
 
-## 5 ratas, 17:03, commit a3d78fd
+## 6 ratas, 17:29, commit ca072f2
 
-Paleidau pats: švari kopija vien pagal README, 85 testai, 300 rungtynių (sėkla 170000), atšokio matavimas visoms poroms, pamoka be `Shift`, 9 nuotraukos iš grumtynių centre.
-**Priimta iš viso:** 000–020, 022, 024, 025, 026.
-- **022 puiku:** reaguojant per 0,25 s iš 2,7 m meškos ir raganosio smūgio išvengia 7 iš 8 lengvųjų. Neišvengia tik anakonda: ilgas kūnas lieka zonoje. Galima palikti kaip jos silpnybę, tada parašyk kortelėje.
-- **024:** be atšokio pamoka baigta per 61 s. **026:** `npm ci`, `npm start` ir žaidžiu.
-- **Balansas:** 43,8–56,1 %, kiaušiniu 33,9 %, mediana 38 s.
+Paleidau pats: build, 87 testai, `e2e/garsai.mjs` (75 garsai, blogų 0), telefonas (iPhone 13 dydis), 8 rungtynės iš eilės, `e2e/pilnos.mjs`.
+**Priimta iš viso:** 000–022, 024–031.
+- **021:** po 8 rungtynių atmintis 24,0 → 26,5 MB, geometrijų 56–58, 0 klaidų. Nuotėkio nėra.
+- **Balansas prieš paskutinį derinimą** (2d694ca, 300 rungtynių, sėkla 171500): visi 47,3–52,6 %, kiaušiniu 37 %, mediana 38,8 s. Tai geriausia būsena iki šiol: **daugiau balanso šiandien nekeisk.** ca072f2 dar pamatuosiu.
+- **031, 030, 027:** puiku.
 
-**Papildymas, commit 2d694ca:** **027 PRIIMTA, liūtas puikus** (veidas, karčiai, žvilgsnis). **028 PRIIMTA**, EIGA.md užpildyta sąžiningai. 86 testai žali. Greitas mūšis, poligonas ir anglų kalba veikia, 0 klaidų.
-
-### Tvarka iki pabaigos (17:50)
-1. Iki **17:30** nauji darbai pagal eilę žemiau. 2. Nuo 17:30 **tik klaidų taisymas**, jokių naujų funkcijų. 3. **17:40** paskutinis įkėlimas: `npm ci && npm run typecheck && npm test && npm run build` žali iš švarios kopijos, EIGA.md be neužpildytų vietų. Tą versiją pristatysiu užsakovui.
+### Pristatymas
+- **Nuo dabar iki 17:40 tik klaidos.** 17:40 versija turi būti žalia iš švarios kopijos; jos commit įrašyk EIGA.md viršuje eilute „Pristatoma versija: …“.
+- **Po 17:40** dirbk toliau pagal „Kitas etapas“ žemiau. Kiekvienas įkėlimas ir toliau turi būti žalias.
 
 ## Kaip tikrinsiu
 
@@ -38,10 +37,29 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 
 ---
 
-## 021. Ilgas bandymas
-- **Būsena:** pusiau: vienas pilnas mačas be klaidų (žr. viršuje). **Svarba:** B
-- **Ką padaryti:** `e2e/pilnos.mjs`: dvi rungtynės iš eilės per „Dar kartą“, kiekvieno raundo pradžioje geometrijų, tekstūrų ir DOM skaičius (`renderer.info.memory`).
-- **Kaip tikrinsiu:** geometrijų skaičius 7 raunde = 2 raundo ± 5 %, antrose rungtynėse atmintis neauga > 10 %.
+# Kitas etapas
+
+## 032. Našumo matuoklis tikram kompiuteriui
+- **Būsena:** NEPRADĖTA. **Svarba:** A
+- **Kodėl:** svarbiausias dalykas, kurio nė vienas iš mūsų negali patikrinti: ar tikrame kompiuteryje yra 60 kadrų. Užsakovas gali, jei jam užteks vieno paspaudimo.
+- **Ką padaryti:** nustatymuose mygtukas „Išmatuoti kompiuterį (30 s)“: ta pati scena, 10 gyvūnų grumtynės visuose trijuose kokybės lygiuose po 10 s. Rezultatas lentelėje: vidutiniai ir blogiausi 1 % kadrų, vaizdo plokštės vardas, siūloma kokybė, mygtukas „Kopijuoti“. Niekur nesiunčiama.
+- **Kaip tikrinsiu:** pas mane parodo ~10 kadrų ir siūlo žemą; „Kopijuoti“ duoda tekstą be asmens duomenų.
+
+## 033. Bandymas su draugu: ko trūksta pirmam kartui
+- **Būsena:** NEPRADĖTA. **Svarba:** A
+- **Ką padaryti:** kambaryje mygtukas „Kopijuoti nuorodą“ (`?room=KODAS`), atidaręs ją draugas iškart mato gyvūnų rinkimąsi; jei kambario nebėra, aiškus sakinys ir „Sukurti naują“; ryšio kokybė ir delsa matoma prie vardo.
+- **Kaip tikrinsiu:** du langai: nuo nuorodos iki kovos ≤ 3 paspaudimai antram žaidėjui.
+
+## 034. Penkių vienodų kraštutinės poros
+- **Būsena:** NEPRADĖTA. **Svarba:** B
+- **Kodėl:** 9d8d1af: liūtas prieš varlę 96 %, anakonda prieš chameleoną 92 %, erelis prieš kobrą 86 %. Po to keitei atšokį ir atsparumus; reikia matuoti iš naujo.
+- **Ką padaryti:** `npm run sim -- --dvikovos` su ≥ 40 raundų porai; taisyk tik tas, kurios > 85 %, elgesiu ar gebėjimu, ne gyvybėmis.
+- **Kaip tikrinsiu:** ta pati lentelė mano sėklomis; mišrios rungtynės lieka 45–55 %.
+
+## 035. Sunkūs botai turi galvoti, ne tik taikytis
+- **Būsena:** NEPRADĖTA. **Svarba:** B
+- **Ką padaryti:** sunkus lygis naudoja savo gyvūno kelius (kobra siauras angas, meška laužo sieną į Lizdą, erelis stebi iš aukščio), puola dviese tą patį taikinį, atsitraukia prie varlės pasigydyti, taupo ypatingą Lizdui.
+- **Kaip tikrinsiu:** sunkūs prieš vidutinius 100 rungtynių: 70–85 % laimėjimų; reakcijos laikas ir taiklumas tokie patys abiem, kad skirtumas būtų iš sprendimų.
 
 ## 023. Smulkmenos, kurias pajusi per pirmą valandą
 - **Būsena:** NEPRADĖTA. **Svarba:** B
@@ -52,21 +70,3 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 - **Būsena:** beveik PRIIMTA: išmatavau 118–179 tūkst. trikampių ir 38–67 kvietimus sumažinta kokybe; kokybė pati sumažėja ir pasako. **Svarba:** B
 - **Liko:** 10 min. atmintis (su 021). Silpnam kompiuteriui: jei pirmas 5 s kadras > 20 ms, kokybė sumažinama pati ir apie tai pasakoma viena eilute.
 - **Kaip tikrinsiu:** `renderer.info`, dirbtinai sulėtintas procesorius (CDP 4×): kokybė nukrenta pati.
-
-## 029. Paskutinis balanso žingsnis
-- **Būsena:** NEPRADĖTA. **Svarba:** B
-- **Kodėl:** trys mano sėklos (60601, 161700, 170000; po 300 rungtynių) sudėjus: raganosis 45,5 / 47,4 / 43,8 %, vidutiniškai 45,6 %, taigi nuosekliai silpniausias, K/D 0,62–0,65. Kiti svyruoja apie 50 %. Penkių vienodų kovose per kraštutinės: liūtas prieš varlę 96 %, anakonda prieš chameleoną 92 %.
-- **Ką padaryti:** raganosiui +5 % žalos taranuojant arba `charge` atsinaujina 2 s greičiau, ne daugiau. Varlei prieš nagus 1,15 → 1,08. Vienas pakeitimas vienu metu.
-- **Kaip tikrinsiu:** 300 rungtynių: raganosis 47–53 %, kiti lieka 45–55 % (± paklaida 5,7 %).
-
-## 030. Garsai: patikra be ausų
-- **Būsena:** NEPRADĖTA. **Svarba:** B
-- **Kodėl:** nė vienas iš mūsų garsų negirdėjo. Galima bent išmatuoti.
-- **Ką padaryti:** `e2e/garsai.mjs`: kiekvieną garsą sugeneruok per `OfflineAudioContext`, išmatuok piką, garsumą (RMS) ir pagrindinį dažnį. Taisyklės: pikas ≤ −1 dB, joks garsas ne garsesnis už nukovimo ženklą, 10 gyvūnų puolimai tarpusavyje skiriasi dažniu arba trukme ≥ 25 %, 10 garsų vienu metu neperkrauna (kompresorius).
-- **Kaip tikrinsiu:** lentelė EIGA.md ir bandymas be klaidų.
-
-## 031. Telefonas: sąžininga žinutė
-- **Būsena:** NEPRADĖTA. **Svarba:** B, 10 minučių
-- **Kodėl:** 390 × 844 meniu atsidaro smulkus, gyvūno nesimato, o pradėjus žaisti nėra kuo valdyti. Žmogus pamanys, kad sugedo.
-- **Ką padaryti:** jei yra tik lietimas ir nėra pelės (`matchMedia('(pointer: coarse)')` ir `!matchMedia('(any-pointer: fine)').matches`) bei neprijungtas pultelis, vietoj „Žaisti“ rodyk: „Žaidimui reikia kompiuterio su pele arba pultelio“. Gyvūnų galerija telefone tegu veikia, tekstas ≥ 16 px.
-- **Kaip tikrinsiu:** 390 × 844 su lietimu: žinutė aiški, galerija skaitoma.
