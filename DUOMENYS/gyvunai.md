@@ -1,19 +1,19 @@
 # 10 gyvūnų kortelės
 
-Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit 5919267), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
+Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit 1361d49), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
 
 | Gyvūnas | Vaidmuo | Gyvybės | Dydis (plotis × aukštis) | Greitis | Iki 90 % | Stabdymas | Posūkis | Ypatinga |
 |---|---|---|---|---|---|---|---|---|
 | **Rūstas**, liūtas | Puolėjas | 188 | 1,2 × 1,35 | 6,6 | 0,45 s | 1,4 m | 3,2 m | sprintas × 1,33 |
 | **Šnypštė**, kobra | Medžiotoja | 122 | 0,72 × 0,6 | 6 | 0,1 s | 0,2 m | 0,25 m | laipioja 3,6 m/s, vandenyje × 1,1 |
-| **Vingė**, anakonda | Gaudytoja | 213 | 0,84 × 0,7 | 5 | 0,55 s | 0,9 m | 1,8 m | laipioja 3 m/s, vandenyje × 1,6 |
+| **Vingė**, anakonda | Gaudytoja | 224 | 0,84 × 0,7 | 5 | 0,55 s | 0,9 m | 1,8 m | laipioja 3 m/s, vandenyje × 1,6 |
 | **Ledonė**, poliarinė meška | Sargybinė | 265 | 1,7 × 1,7 | 7,4 | 1 s | 3 m | 4,5 m | laužo sienas, vandenyje × 1,15 |
 | **Skliautas**, erelis | Žvalgas | 136 | 0,9 × 1,1 | 4,6 (ore 9) | 0,2 s | 0,4 m | 0,9 m | skraido |
 | **Adatis**, dygliuotis | Tvirtovė | 175 | 1,1 × 1 | 4,6 | 0,25 s | 0,25 m | 0,6 m | – |
 | **Dundis**, raganosis | Taranas | 252 | 1,7 × 1,6 | 8,8 | 1,4 s | 4,2 m | 8 m | laužo sienas |
 | **Mirga**, chameleonas | Apgavikas | 132 | 0,9 × 0,95 | 5,2 | 0,12 s | 0,15 m | 0,4 m | laipioja 4,2 m/s |
 | **Kūdra**, varlė | Gydytoja | 130 | 0,9 × 0,8 | 7 | 0,05 s | 0,3 m | 0,2 m | tik šuoliais, vandenyje × 1,2 |
-| **Rausis**, kurmis | Kasėjas | 196 | 0,9 × 0,75 | 5 | 0,15 s | 0,21 m | 0,8 m | – |
+| **Rausis**, kurmis | Kasėjas | 198 | 0,9 × 0,75 | 5 | 0,15 s | 0,21 m | 0,8 m | – |
 
 ## Rūstas · Liūtas · Puolėjas
 
@@ -42,13 +42,13 @@ Pirmas įšoka, pirmas kanda. Šuoliu prarija atstumą ir baudžia pasimetusius.
 
 **Judėjimas:** Šliaužia tyliai, lipa sienomis, telpa į žemas angas. Puldama pakyla ir tampa aukštesnė.
 
-**Pagrindinis puolimas:** Nuodų spjūvis, 10,42 žalos kas 0,42 s, iki 18 m (nuodai), iki 25 žalos/s
+**Pagrindinis puolimas:** Nuodų spjūvis, 10,32 žalos kas 0,42 s, iki 18 m (nuodai), iki 25 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
 | Nuodų bala | 15 s | Išspjauna balą, kuri 6 s nuodija ir lėtina priešus. | greitis 17, spindulys 3, trunka 6, žala/s 14, lėtina 0,2 |
 | Dūris | 9 s | Staigus dūris pirmyn: įkanda ir stipriai apnuodija. | greitis 18, laikas 0,28, aukštyn 0,6, žala 30, nuodai 20 |
-| Gaubto žybsnis | 16 s | Išskleistas gaubtas apakina į kobrą žiūrinčius priešus. | nuotolis 17, trunka 1,7 |
+| Gaubto žybsnis | 16 s | Išskleistas gaubtas apakina į kobrą žiūrinčius priešus. | nuotolis 17, trunka 1,2 |
 | **Nuodų lietus** (ypatingas) | iš energijos | Nurodytoje vietoje 5 s lyja nuodais. | nuotolis 34, spindulys 6, trunka 5, žala/s 34, lėtina 0,25 |
 
 **Silpnybė:** Mažai gyvybių. Šaltis ją žaloja 30 % labiau. Žalos daugikliai: šaltis +30 %, nuodai −50 %.
@@ -61,7 +61,7 @@ Pagauna vieną priešą ir jo nebepaleidžia.
 
 **Judėjimas:** Šliaužia lėtai, bet lipa ir įsiropščia į siauras angas. Vandenyje greita.
 
-**Pagrindinis puolimas:** Kandis, 28,15 žalos kas 0,55 s, iki 2,9 m (nagai), iki 51 žalos/s
+**Pagrindinis puolimas:** Kandis, 30,15 žalos kas 0,55 s, iki 2,9 m (nagai), iki 55 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -137,7 +137,7 @@ Kuo ilgiau bėga, tuo sunkiau sustabdyti.
 
 **Judėjimas:** Įsibėgėja tiesiai, posūkiuose praranda greitį.
 
-**Pagrindinis puolimas:** Rago dūris, 36,9 žalos kas 0,75 s, iki 2,9 m (bukas smūgis), iki 49 žalos/s
+**Pagrindinis puolimas:** Rago dūris, 36,16 žalos kas 0,75 s, iki 2,9 m (bukas smūgis), iki 48 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -160,7 +160,7 @@ Stovi vietoje – jo nėra. Paskui liežuvis.
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
-| Spalvų sprogimas | 15 s | Mesta dažų pūslė sprogsta ir apakina. | greitis 20, spindulys 6, trunka 1,6 |
+| Spalvų sprogimas | 15 s | Mesta dažų pūslė sprogsta ir apakina. | greitis 20, spindulys 6, trunka 1,2 |
 | Liežuvio kablys | 12 s | Pagauna priešą iki 16 m ir pritraukia. | nuotolis 16, žala 18, traukia 15 |
 | Nematomumas | 18 s | 4 s nematomas net judėdamas. Ataka nutraukia. | trunka 4, greitina 0,15 |
 | **Vaivorykštė** (ypatingas) | iš energijos | Visa komanda 5 s nematoma, o priešai 1 s apakę. | trunka 5, spindulys 25, apakina 1 |
@@ -194,7 +194,7 @@ Ateina iš ten, kur sienos nesaugo.
 
 **Judėjimas:** Paviršiuje lėtas, bet išsirausia po sienomis. Telpa į žemas angas.
 
-**Pagrindinis puolimas:** Kastuvai, 26,3 žalos kas 0,34 s, iki 2,5 m (nagai), iki 77 žalos/s
+**Pagrindinis puolimas:** Kastuvai, 26,83 žalos kas 0,34 s, iki 2,5 m (nagai), iki 79 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
