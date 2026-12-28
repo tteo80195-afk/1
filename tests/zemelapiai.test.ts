@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { ANIMAL_IDS } from '../shared/animals.ts';
+import { navFor } from '../shared/nav.ts';
 import { Bots, SKILLS } from '../shared/bots.ts';
 import { World } from '../shared/world.ts';
 import { Space } from '../shared/collision.ts';
@@ -32,3 +34,8 @@ describe('botų taškai nešališki', () => {
     }
   }, 30000);
 });
+
+it('niekas nestrigdo stambių gyvūnų: kelias iki centro ne ilgesnis nei 1,15 trumpiausio', () => {
+  for (const id of MAP_IDS) { const m = MAPS[id](), sp = new Space(m.solids, m.sx, m.sz, m.pits), bi = new Map<number, number>(); m.solids.filter((s) => s.kind === 'break').forEach((s, i) => bi.set(s.id, i));
+    for (const S of m.spawns) { const L = ANIMAL_IDS.map((a) => { const n = navFor(m, sp, a, bi); return n.field(n.node(m.centre.x, 0, m.centre.z), 0)[n.node((S.x0 + S.x1) / 2, 0, (S.z0 + S.z1) / 2)]; }), k = Math.min(...L); L.forEach((d, i) => expect(d / k, `${id} ${ANIMAL_IDS[i]} ${d.toFixed(0)} m, trumpiausias ${k.toFixed(0)} m`).toBeLessThanOrEqual(1.15)); } }
+}, 20000);

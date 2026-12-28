@@ -326,12 +326,12 @@ export class Bots {
         if (can(2) && hp < 0.6) return use(2); if (can(0) && D < 3.6 && p.coilTo === -1) return use(0); break;
       case 'bear':
         if (can(3) && (near >= 2 || D < 6)) return use(3); if (can(2) && D < 7.5 && off < 0.4) return use(2); if (can(1) && D > 2.8 && D < 6.6 && al && level) return use(1, 0);
-        if (can(0) && D > 13 && hp < 0.6 && al) return use(0); break;
+        if (can(0) && D > 7 && hp < 0.75 && al && (ANIMALS[q.animal].atk.kind !== 'melee' || hp < 0.35)) return use(0); break;
       case 'eagle':
         if (can(3) && D < 24) return use(3); if (can(0) && D < 6 && off < 0.6) return use(0); if (can(1) && D > 3 && D < 8.5 && al && (q.hp < 55 || hp > 0.7)) return use(1, clamp(Math.atan2(dy + 0.2 - a.h * 0.5, D), -1, 0.5));
         if (can(2) && this.rnd() < 0.2) return use(2); break;
       case 'porcupine':
-        if (can(3) && D < 6) return use(3); if (can(2) && D > 9 && al) return use(2); if (can(1) && ((D > 6 && D < 13 && level) || (hp < 0.35 && D < 5))) return use(1); if (can(0) && D < 6) return use(0); break;
+        if (can(3) && D < 6) return use(3); if (can(2) && D > 9 && al) return use(2); if (can(1) && ((D > 3.5 && D < 9 && level && off < 0.2) || (hp < 0.35 && D < 5))) return use(1); if (can(0) && D < 6) return use(0); break;
       case 'rhino':
         if (can(3) && D > 4 && D < 22 && al && level) return use(3); if (can(2) && hp < 0.95) return use(2); if (can(0) && D < 4.6) return use(0); if (can(1) && D > 3.5 && D < 11 && off < 0.15 && level && w.space.ray(w.centre(p), dirOf(b.yaw, 0), D) >= D - 0.6) return use(1, 0); break;
       case 'chameleon':

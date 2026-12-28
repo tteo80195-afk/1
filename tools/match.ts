@@ -19,7 +19,8 @@ export function playMatch(seed: number, pool: AnimalId[] = ANIMAL_IDS, map = 'co
     for (const e of w.ev) { if (e.k === 'egg' && e.s === 'placed') plants++; if (e.k === 'live') { liveAt = w.tick; firstDone = [false, false]; }
       if (e.k === 'cast') { const x = X.get(e.id as number)!; (x.ab[e.ab as string] ??= [0, 0])[0]++; x.last = e.ab as string; x.lastT = w.tick; }
       // pataikė – jei gebėjimas per 3 s ką nors sužeidė, sulėtino ar pagydė (skaičiuojama kartą)
-      if (e.k === 'dmg' || e.k === 'heal') { const x = X.get(e.by as number); if (x && x.lastT >= 0 && w.tick - x.lastT < TICK * 3 && (e.k === 'heal' || e.how !== 'atk')) { x.ab[x.last][1]++; x.lastT = -1; } }
+      if (e.k === 'dmg' || e.k === 'heal') { const x = X.get(e.by as number); if (x && x.lastT >= 0 && w.tick - x.lastT < TICK * 3 && (e.k === 'heal' || e.how !== 'atk') && e.how !== 'mound' && e.how !== 'trap') { x.ab[x.last][1]++; x.lastT = -1; } }
+      if (e.k === 'dmg' && (e.how === 'mound' || e.how === 'trap') && !e.dot) { const g = X.get(e.by as number)?.ab[e.how as string]; if (g && g[1] < g[0]) g[1]++; } // spąstai gali suveikti ir po minutės
       if (e.k === 'blind') { const x = X.get(e.by as number); if (x && x.lastT >= 0 && w.tick - x.lastT < TICK * 3) { x.ab[x.last][1]++; x.lastT = -1; } }
       if (e.k === 'kill') { const q = w.get(e.id as number)!, x = X.get(q.id)!; x.life += (w.tick - liveAt) / TICK; if (!firstDone[q.team]) { firstDone[q.team] = true; x.first++; } }
       if (e.k === 'roundEnd') rounds.push({ win: e.w as number, why: e.why as string, t: (w.tick - liveAt) / TICK, warm: [...w.egg.warm] }), w.players.forEach((p) => { if (p.alive) X.get(p.id)!.life += (w.tick - liveAt) / TICK; }); }
