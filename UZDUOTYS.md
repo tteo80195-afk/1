@@ -21,7 +21,7 @@ git show origin/uzduotys:DUOMENYS/<failas>
 
 Paleidau 60 botų rungtynių (610 raundų). **Gerai ir lieka:** vardas „Laukinis lizdas“, Saulės kiaušinis, atskira `shared/` simuliacija be Three.js, 10 gyvūnų rinkinys, kurmio rausimasis, 0,09 ms žingsniui, serveris sprendžia viską. Mano ankstesnis `gyvunai.json` buvo rašytas nematant tavo kodo: **tiesa yra `shared/animals.ts`**, mano failas tik idėjų nuoroda.
 
-**Blogai:** puolėjai laimi 64 % raundų; 95 % raundų baigiasi išnaikinimu, kiaušinis išsirita 3 kartus iš 610; erelio K/D 1,89, kobros 1,62, o liūto 0,46 ir raganosio 0,32: tai šaudyklė su gyvūnų kaukėmis. Ekonomikos skaičiai sutampa su kito žaidimo skaičiais.
+**Blogai:** puolėjai laimi 64 % raundų; 95 % raundų baigiasi išnaikinimu, kiaušinis išsirita 3 kartus iš 610; erelio K/D 1,89, kobros 1,62, o liūto 0,46 ir raganosio 0,32. Ekonomikos skaičiai sutampa su kito žaidimo skaičiais.
 
 ## Kaip tikrinsiu
 
@@ -42,11 +42,11 @@ Automatiniam žaidimui adresas `?testas=1&gyvunas=lion&zemelapis=coast&seed=1&bo
   3. Lizdai turi vardus, ne raides A ir B (pvz. „Kopų lizdas“, „Molo lizdas“).
 - **Kaip tikrinsiu:** `grep -nE "3000|1900|9000|attacker|defus" shared/` nieko neranda; 200 botų rungtynių: vakarų ir rytų komandų skirtumas < 3 %, bent 25 % raundų baigiasi kiaušiniu.
 
-## 001. Artima kova turi būti žaidimo širdis
+## 001. Artimi gyvūnai neturi mirti pirmi
 - **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 000
-- **Kodėl:** gyvūnai pažadėti dėl judėjimo, o dabar laimi tas, kas šaudo iš 45 m (erelis, kobra, varlė), ir liūtas miršta nepriėjęs.
-- **Ką padaryti:** pagrindinių tolimų puolimų nuotolis ≤ 20 m (dabar 45), pilna žala tik iki 8–10 m, prie ribos ≤ 40 %; jokių galvos šūvių daugiklių, vietoj jų 1,25 iš nugaros visiems; `snipe` 70 m → 26 m su 600 ms matomu užmoju. Artimi gyvūnai gauna priėjimo įrankį, ne vien gyvybių. Tikslius skaičius, kuriuos išmėginau tavo variklyje, rasi `DUOMENYS/balansas.md` (įkelsiu iki 14:00).
-- **Kaip tikrinsiu:** 300 rungtynių: artimų ir tolimų grupių laimėjimų vidurkis skiriasi < 4 %; kiekvienas gyvūnas 43–57 % (vėliau 45–55 %); nukovimų nuotolio mediana ≤ 8 m; raundo mediana 35–65 s.
+- **Kodėl:** 80 rungtynių: liūtas laimi 40 %, K/D 0,46, raganosis 0,32, o erelis 61 % ir 1,87. *(Pataisymas: anksčiau rašiau, kad žudoma iš 45 m. Išmatavau: nukovimo nuotolio mediana 3,6 m. Artimi pralaimi, nes įlekia pirmi ir vieni.)*
+- **Ką padaryti:** perkelk skaičius iš `DUOMENYS/balansas.json` (laukai tokie patys kaip `animals.ts`; tavo variklyje davė visiems 45–55 %). Papildomai: judėjimo gebėjimų metu (šuolis, taranas, kandis) gaunama žala −40 %; raganosiui 450 ms užmojis ir 1,2 s apsvaigimas trenkus į sieną; varlės `venom` 0,85; vietoj galvos daugiklio 1,25 iš nugaros visiems. Kodėl: `DUOMENYS/balansas.md` ir `kas-ka-iveikia.md`.
+- **Kaip tikrinsiu:** 300 rungtynių: kiekvienas gyvūnas 43–57 %; liūto ir raganosio K/D ≥ 0,75; penkių vienodų lentelėje nė viena pora ne kraštutinesnė nei 85/15.
 
 ## 002. Klientas: pilnas raundas naršyklėje prieš botus
 - **Būsena:** NEPRADĖTA. **Svarba:** A

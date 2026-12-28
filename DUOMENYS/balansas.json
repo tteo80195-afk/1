@@ -1,0 +1,102 @@
+{
+ "cobra": {
+  "hp": 125,
+  "atk": {
+   "range": 18,
+   "speed": 28,
+   "head": 1,
+   "dmg": 19.1
+  },
+  "ai": {
+   "near": 6,
+   "far": 14
+  }
+ },
+ "eagle": {
+  "hp": 140,
+  "atk": {
+   "range": 18,
+   "falloff": 8,
+   "head": 1,
+   "dmg": 13.4
+  },
+  "ai": {
+   "near": 6,
+   "far": 13
+  }
+ },
+ "porcupine": {
+  "atk": {
+   "range": 12,
+   "falloff": 6,
+   "head": 1,
+   "dmg": 7.7
+  },
+  "ab": {
+   "snipe": {
+    "range": 26,
+    "dmg": 45
+   }
+  },
+  "ai": {
+   "near": 2,
+   "far": 7
+  },
+  "hp": 175
+ },
+ "frog": {
+  "atk": {
+   "range": 17,
+   "speed": 24,
+   "head": 1,
+   "dmg": 19.2
+  },
+  "ai": {
+   "near": 6,
+   "far": 12
+  },
+  "hp": 135
+ },
+ "chameleon": {
+  "atk": {
+   "range": 9,
+   "head": 1,
+   "dmg": 24.4
+  },
+  "hp": 120
+ },
+ "lion": {
+  "hp": 180,
+  "atk": {
+   "dmg": 38.5
+  },
+  "speed": 6.9
+ },
+ "anaconda": {
+  "hp": 190,
+  "atk": {
+   "dmg": 27.7
+  }
+ },
+ "bear": {
+  "hp": 260,
+  "atk": {
+   "dmg": 46.0
+  },
+  "speed": 5.5
+ },
+ "rhino": {
+  "hp": 240,
+  "atk": {
+   "dmg": 42.9
+  },
+  "speed": 5.4
+ },
+ "mole": {
+  "hp": 180,
+  "atk": {
+   "dmg": 23.7
+  },
+  "speed": 5.9
+ }
+}
