@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
+import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Hub } from '../shared/hub.ts';
@@ -40,4 +41,9 @@ wss.on('connection', (ws, q) => {
   });
   ws.on('close', () => { clearInterval(rl); clearInterval(hb); clearTimeout(hi); const n = (ips.get(ip) ?? 1) - 1; if (n > 0) ips.set(ip, n); else ips.delete(ip); if (c) hub.close(c, conn); });
 });
-http.listen(PORT, () => console.log(`Laukinis lizdas: http://localhost:${PORT}`));
+http.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Prievadas ${PORT} užimtas. Paleiskite kitu: PORT=8090 npm start` : e); process.exit(1); });
+wss.on('error', () => {}); // ta pati klaida ateina ir čia
+http.listen(PORT, () => {
+  const lan = Object.values(networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => `http://${a!.address}:${PORT}`);
+  console.log(`Laukinis lizdas: http://localhost:${PORT}`); if (lan.length) console.log(`Draugui tame pačiame tinkle: ${lan.join('  arba  ')}`);
+});

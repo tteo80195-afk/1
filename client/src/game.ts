@@ -125,7 +125,7 @@ export class Game {
   }
   muzzle(e: Ent) { const m = e.am.model.muzzle, s = e.am.model.scale, p = e.pose, up = e.f & F.rear && e.info.animal === 'cobra' ? 1 : 0; return new THREE.Vector3(p.x + Math.cos(p.yaw) * m[0] * s, p.y + m[1] * s + up, p.z + Math.sin(p.yaw) * m[0] * s); }
   /** Užmojis: poza ir garsas tame pačiame kadre kaip paspaudimas. */
-  private heave(e: Ent) { const id = e.info.animal; e.atkT = -ANIMALS[id].atk.wind!; this.audio.play('heave:' + id, this.muzzle(e), e.info.id === this.me ? 0.6 : 1.2); if (ANIMALS[id].atk.wind! >= 0.2) this.fx.dust(e.pose.x, e.pose.y, e.pose.z, 4); }
+  private heave(e: Ent) { const id = e.info.animal; e.atkT = -ANIMALS[id].atk.wind!; this.audio.play('heave:' + id, this.muzzle(e), e.info.id === this.me ? 0.6 : 1.2); if (ANIMALS[id].atk.wind! >= 0.2) { this.fx.dust(e.pose.x, e.pose.y, e.pose.z, 4); if (e.info.team !== this.team) this.fx.ring(e.pose.x, e.pose.y, e.pose.z, ANIMALS[id].atk.range, 0xff3a1c, ANIMALS[id].atk.wind!); } }
   private attackFx(e: Ent, ends?: number[]) {
     const id = e.info.animal, a = ANIMALS[id].atk, p = e.pose, M = this.muzzle(e); this.audio.play('atk:' + id, M, e.info.id === this.me ? 0.75 : 1.1);
     if (a.kind === 'melee') this.fx.slash(p.x + Math.cos(p.yaw) * 0.9, p.y + ANIMALS[id].h * 0.75 + p.pitch * 0.6, p.z + Math.sin(p.yaw) * 0.9, p.yaw, e.anim.swing, { lion: 0xffd27a, bear: 0xdff2ff, mole: 0xf2d0b0, anaconda: 0xd8f08a, rhino: 0xffe2b0 }[id as string] ?? 0xffffff, a.range / 2.6, id === 'anaconda' || id === 'rhino' ? 1 : 3);
@@ -175,7 +175,8 @@ export class Game {
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw); p.fwd = vx * c + vz * s; p.side = -vx * s + vz * c;
     const m = e.am.mat; let al = 1; const inv = !!(e.f & (F.invis | F.camo)); if (inv) al = self ? 0.4 : e.info.team === this.team ? 0.4 : 0.09; e.alpha = lerp(e.alpha, al, 1 - Math.exp(-dt * 8)); let A = e.alpha; if (self && alive) { const d = this.cam.position.distanceTo(this.pubPos); A *= clamp((d - 1.15) / 0.9, 0.06, 1); }
     const tr = A < 0.97; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = A; m.depthWrite = A > 0.5; e.am.mesh.castShadow = A > 0.35;
-    m.u.flash.value = !settings.flash ? 0 : e.flash > 0.5 ? 0.95 : e.flash * 0.9; const cold = e.f & F.slow, poi = e.f & F.poison, gu = e.f & F.guard; m.u.tintA.value = lerp(m.u.tintA.value, gu ? 0.3 : poi ? 0.35 : cold ? 0.25 : 0, 0.15); if (gu || poi || cold) m.u.tint.value.setHex(gu ? 0xffc04a : poi ? 0x8ed13a : 0x8fd8ff);
+    let hotA = 0; if (!self && e.info.team !== this.team) { const w = a.atk.wind ?? 0, hot = w >= 0.2 && e.atkT < 0; m.u.rim.value.set(hot ? '#ffd84a' : settings.enemy); m.u.rimP.value = hot ? 5 : 1.25; hotA = hot ? 0.45 + 0.35 * clamp(1 + e.atkT / w, 0, 1) : 0; } // sunkaus priešo užmojis – ryškiausias dalykas ekrane
+    m.u.flash.value = !settings.flash ? 0 : e.flash > 0.5 ? 0.95 : e.flash * 0.9; const cold = e.f & F.slow, poi = e.f & F.poison, gu = e.f & F.guard; m.u.tintA.value = lerp(m.u.tintA.value, gu ? 0.3 : poi ? 0.35 : cold ? 0.25 : 0, 0.15); if (gu || poi || cold) m.u.tint.value.setHex(gu ? 0xffc04a : poi ? 0x8ed13a : 0x8fd8ff); if (hotA) { m.u.tint.value.setHex(0xff5a12); m.u.tintA.value = hotA; }
     const vis = e.seen || (e.deadT >= 0 && e.deadT < 1); if (vis) e.anim.update(p, adt); if (e.tellT > 0) { e.tellT -= dt; const u = Math.min(1, (1.1 - e.tellT) * 2.2); e.am.root.rotateZ(u * 0.62); e.am.root.position.y += u * 0.55; } e.am.root.visible = vis && e.am.root.visible; if (vis && !(p.dead > 0.9)) e.am.root.visible = true;
     if (!vis || p.dead >= 0) return;
     // žingsniai, dulkės ir pėdsakai

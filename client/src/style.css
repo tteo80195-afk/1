@@ -111,3 +111,4 @@ kbd{font:700 .78em/1 var(--body);display:inline-block;min-width:1.9em;padding:.4
 .padhint{margin:10px 0 0;font-size:14px;line-height:1.45;opacity:.8}
 .skinwrap{width:min-content}.trims{flex-wrap:wrap}.trims>span,.trim{white-space:nowrap}.trims .xp{flex:1 1 6rem}.trims .trim{font-size:.82rem;padding:.3rem .55rem}.trims>span{flex:none}
 .qui{display:none;place-items:center;width:30px;height:30px;border-radius:50%;font-size:1.1rem;color:var(--ink);background:var(--us)}.qui.on{display:inline-grid}
+.banner.brief{top:96px}.banner.brief strong{font-size:1.5rem;line-height:1;padding:.28em .7em .2em;border-radius:6px;background:rgba(20,32,28,.78);display:inline-block}.banner.brief span{display:none}
