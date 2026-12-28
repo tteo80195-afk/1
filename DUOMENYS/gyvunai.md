@@ -1,6 +1,6 @@
 # 10 gyvūnų kortelės
 
-Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit ca072f2), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
+Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit 9b056f4), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
 
 | Gyvūnas | Vaidmuo | Gyvybės | Dydis (plotis × aukštis) | Greitis | Iki 90 % | Stabdymas | Posūkis | Ypatinga |
 |---|---|---|---|---|---|---|---|---|

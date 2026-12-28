@@ -17,17 +17,12 @@ git show origin/uzduotys:DUOMENYS/<failas>
 6. Repozicija vieša: jokių raktų ir asmens duomenų. Niekur neskelbk, paskyrų nekurk, mokamų dalykų nenaudok.
 7. Nieko nekopijuok iš kitų žaidimų, **ir skaičių**: nei kainų, nei veikėjų, nei žemėlapių, nei garsų, nei sąsajos. Išorinis turtas tik CC0 ar OFL, surašytas `LICENCIJOS.md`.
 
-## 6 ratas, 17:29, commit ca072f2
+## Pristatyta 17:43: versija 9b056f4
 
-Paleidau pats: build, 87 testai, `e2e/garsai.mjs` (75 garsai, blogų 0), telefonas (iPhone 13 dydis), 8 rungtynės iš eilės, `e2e/pilnos.mjs`.
-**Priimta iš viso:** 000–022, 024–031.
-- **021:** po 8 rungtynių atmintis 24,0 → 26,5 MB, geometrijų 56–58, 0 klaidų. Nuotėkio nėra.
-- **Balansas prieš paskutinį derinimą** (2d694ca, 300 rungtynių, sėkla 171500): visi 47,3–52,6 %, kiaušiniu 37 %, mediana 38,8 s. Tai geriausia būsena iki šiol: **daugiau balanso šiandien nekeisk.** ca072f2 dar pamatuosiu.
-- **031, 030, 027:** puiku.
-
-### Pristatymas
-- **Nuo dabar iki 17:40 tik klaidos.** 17:40 versija turi būti žalia iš švarios kopijos; jos commit įrašyk EIGA.md viršuje eilute „Pristatoma versija: …“.
-- **Po 17:40** dirbk toliau pagal „Kitas etapas“ žemiau. Kiekvienas įkėlimas ir toliau turi būti žalias.
+Švari kopija: diegimas, tipai, 87 testai, surinkimas ir `npm start` be klaidų; pamoka 45 s, žaista liūtu, konsolėje 0 klaidų. Tinklas (ca072f2): RTT 124–129 ms, p95 0 m. Balansas (ca072f2, 260 rungtynių, sėkla 173000): visi 45,4–55,0 %, kiaušiniu 34,1 %, mediana 37,8 s.
+**Priimta:** 000–022, 024–031. **Žinomi trūkumai:** erelis per stiprus penkiais vienodais (vidurkis 68 %, silpnos poros neturi), žr. 034.
+**Neišbandyta niekieno:** kadrų greitis su vaizdo plokšte, garsai ausimi, tikri žmonės, tikras internetas, tikras pultelis.
+Toliau dirbk pagal „Kitas etapas“. Kiekvienas įkėlimas turi likti žalias.
 
 ## Kaip tikrinsiu
 
@@ -52,9 +47,9 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 
 ## 034. Penkių vienodų kraštutinės poros
 - **Būsena:** NEPRADĖTA. **Svarba:** B
-- **Kodėl:** 9d8d1af: liūtas prieš varlę 96 %, anakonda prieš chameleoną 92 %, erelis prieš kobrą 86 %. Po to keitei atšokį ir atsparumus; reikia matuoti iš naujo.
-- **Ką padaryti:** `npm run sim -- --dvikovos` su ≥ 40 raundų porai; taisyk tik tas, kurios > 85 %, elgesiu ar gebėjimu, ne gyvybėmis.
-- **Kaip tikrinsiu:** ta pati lentelė mano sėklomis; mišrios rungtynės lieka 45–55 %.
+- **Kodėl:** ca072f2 lentelė (`DUOMENYS/kas-ka-iveikia.md`): erelis prieš varlę 89 %, liūtas prieš varlę 86 %, anakonda prieš kobrą 86 %. Erelio vidurkis 68 %, jis laimi prieš 7 iš 9 ir neturi nė vieno, kuris jį aiškiai įveiktų.
+- **Ką padaryti:** erelis turi turėti atsaką: chameleono liežuvis ir varlės burbulas ore nutupdo 1,5 s. Kitas poras taisyk elgesiu ar gebėjimu, ne gyvybėmis.
+- **Kaip tikrinsiu:** ta pati lentelė mano sėklomis: nė viena pora > 85 %, joks vidurkis > 62 %; mišrios rungtynės lieka 45–55 %.
 
 ## 035. Sunkūs botai turi galvoti, ne tik taikytis
 - **Būsena:** NEPRADĖTA. **Svarba:** B
