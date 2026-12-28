@@ -19,8 +19,8 @@ Mašinai: `balansas.json` (tie patys laukai kaip `shared/animals.ts`).
 
 ## Ką tai parodė
 
-1. **Mano pirmas spėjimas buvo klaidingas.** Maniau, kad žudoma iš toli. Išmatuota nukovimo nuotolio mediana tik 3,6 m (90 % iki 11,6 m), po pakeitimo 2,4 m. Liūtas ir raganosis pralaimi ne todėl, kad neprieina, o todėl, kad **prieina pirmi ir vieni**.
-2. Balansas suderinamas iki 45–55 %, tad gyvūnų rinkinys sveikas. Bet liūto (0,61) ir raganosio (0,45) K/D lieka žemas: žmogui tai bus „mirštu pirmas“. Vaistas ne gyvybės, o priėjimas: trumpas atsparumas šuolio ar taranavimo metu (−40 % žalos, kol juda) ir botų palyda.
+1. **Mano pirmas spėjimas buvo klaidingas.** Maniau, kad žudoma iš toli. Išmatuota nukovimo nuotolio mediana tik 3,6 m (90 % iki 11,6 m), po pakeitimo 2,4 m. Liūtas ir raganosis **žūsta pirmi**: 55 % ir 61 % raundų jie pirma savo komandos auka (lygiai būtų 20 %; kobra 4 %, varlė 3 %; 60 rungtynių). Jie ne vieni: mirties metu draugų 8 m spinduliu turi daugiausia iš visų (0,87 ir 0,72). Vadinasi, į juos susitelkia visa priešo ugnis.
+2. Balansas suderinamas iki 45–55 %, tad gyvūnų rinkinys sveikas. Bet liūto (0,61) ir raganosio (0,45) K/D lieka žemas: žmogui tai bus „mirštu pirmas“. Siūlomas vaistas (dar neišmėgintas): trumpas atsparumas šuolio ar taranavimo metu (−40 % žalos, kol juda) ir galimybė pasitraukti po puolimo.
 3. Gyvybių +25 % raundo **nepailgino** (mediana 25 → 24 s). Raundas trumpas, nes visi susitinka vidury ir išsimuša; tai botų ir tikslo, ne žalos bėda (užduotys 000 ir 005).
 4. Puolančioji pusė laimi 63–67 % su bet kokiais skaičiais: žemėlapio ir taisyklių bėda. Simetriškas tikslas ją panaikina.
 

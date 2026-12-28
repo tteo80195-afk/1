@@ -44,9 +44,9 @@ Automatiniam žaidimui adresas `?testas=1&gyvunas=lion&zemelapis=coast&seed=1&bo
 
 ## 001. Artimi gyvūnai neturi mirti pirmi
 - **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 000
-- **Kodėl:** 80 rungtynių: liūtas laimi 40 %, K/D 0,46, raganosis 0,32, o erelis 61 % ir 1,87. *(Pataisymas: anksčiau rašiau, kad žudoma iš 45 m. Išmatavau: nukovimo nuotolio mediana 3,6 m. Artimi pralaimi, nes įlekia pirmi ir vieni.)*
+- **Kodėl:** 80 rungtynių: liūtas laimi 40 %, K/D 0,46, raganosis 0,32, o erelis 61 % ir 1,87. *(Pataisymas: anksčiau rašiau, kad žudoma iš 45 m. Išmatavau: nukovimo nuotolio mediana 3,6 m. Liūtas ir raganosis 55–61 % raundų žūsta pirmi savo komandoje, nes į įlekiantį susitelkia visa ugnis.)*
 - **Ką padaryti:** perkelk skaičius iš `DUOMENYS/balansas.json` (laukai tokie patys kaip `animals.ts`; tavo variklyje davė visiems 45–55 %). Papildomai: judėjimo gebėjimų metu (šuolis, taranas, kandis) gaunama žala −40 %; raganosiui 450 ms užmojis ir 1,2 s apsvaigimas trenkus į sieną; varlės `venom` 0,85; vietoj galvos daugiklio 1,25 iš nugaros visiems. Kodėl: `DUOMENYS/balansas.md` ir `kas-ka-iveikia.md`.
-- **Kaip tikrinsiu:** 300 rungtynių: kiekvienas gyvūnas 43–57 %; liūto ir raganosio K/D ≥ 0,75; penkių vienodų lentelėje nė viena pora ne kraštutinesnė nei 85/15.
+- **Kaip tikrinsiu:** 300 rungtynių: kiekvienas gyvūnas 43–57 %; liūto ir raganosio K/D ≥ 0,75, o pirmi komandoje žūsta ne dažniau kaip 35 % raundų; penkių vienodų lentelėje nė viena pora ne kraštutinesnė nei 85/15.
 
 ## 002. Klientas: pilnas raundas naršyklėje prieš botus
 - **Būsena:** NEPRADĖTA. **Svarba:** A
