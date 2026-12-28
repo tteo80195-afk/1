@@ -1,0 +1,17 @@
+// Pamoka nuo pradžios iki galo: žaidėjas skaito ekraną ir spaudžia tik parašytus klavišus. node e2e/pamoka.mjs [aplankas]
+import { launch, page } from './lib.mjs';
+const [dir = ''] = process.argv.slice(2), URL0 = process.env.URL0 ?? 'http://localhost:5173/', b = await launch(), p = await page(b, URL0); const S = (n) => dir && p.screenshot({ path: `${dir}/pamoka-${n}.png` });
+await p.waitForSelector('[data-go=lesson]'); await p.waitForTimeout(700); await S('meniu'); await p.click('[data-go=lesson]'); await p.waitForFunction(() => __ui.game?.my && __ui.game.lesson); await p.evaluate(() => { __ui.ctl.enabled = true; });
+const CODE = { TARPAS: 'Space', 'SPACE': 'Space' }, held = new Set(), key = async (k, on) => { const c = CODE[k.toUpperCase()] ?? 'Key' + k.toUpperCase(); if (on === held.has(c)) return; on ? held.add(c) : held.delete(c); await p.evaluate(([c, on]) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })), [c, on]); };
+const t0 = Date.now(); let step = -1, at = t0; const times = [], seen = new Set(), need = [];
+while (Date.now() - t0 < 95000) {
+  const s = await p.evaluate(() => { const g = __ui.game, L = g?.lesson; if (!L) return null; const aim = L[0] === 7 && [...g.ents.values()].filter((e) => e.info.team !== g.team && e.f & 1).map((e) => [e.pose.x, e.pose.z])[0] || [L[2], L[3]]; __ui.ctl.yaw = Math.atan2(aim[1] - g.pred.z, aim[0] - g.pred.x); __ui.ctl.pitch = -0.06; return { step: L[0], now: L[4], t: document.querySelector('.lesson b')?.textContent, k: [...document.querySelectorAll('.lesson kbd')].map((q) => q.textContent), mouse: !!document.querySelector('.lesson .mouse'), x: g.pred.x, foe: Math.hypot(aim[0] - g.pred.x, aim[1] - g.pred.z) }; }); if (!s) break;
+  if (s.step !== step) { if (step >= 0) times.push(+((Date.now() - at) / 1000).toFixed(1)); at = Date.now(); step = s.step; for (const c of [...held]) await key(c.replace('Key', '').replace('Space', 'TARPAS'), false); }
+  if (!seen.has(s.t)) { seen.add(s.t); need.push(s.t); await p.waitForTimeout(150); await S(`${s.step}-${s.now}`); } if (s.step >= 8) break;
+  // vykdo tai, kas parašyta
+  const w = s.k; if (s.step === 0) { await key(w[0], true); await key(w[3], false); } else if (s.step === 1) { await key('W', true); await key('TARPAS', !!s.now && s.x > 20.6); } else if (s.step === 3) { await key('S', !!s.now); await key('W', !s.now && s.foe > 3.4); } else { for (const c of ['W', 'E', 'F', 'S', 'TARPAS']) if (!w.includes(c)) await key(c, false); for (const c of w) { if (c === 'E') { await key('E', false); await p.waitForTimeout(40); } await key(c, true); } if (s.mouse) await key('W', s.foe > 2.4); }
+  await p.evaluate((d) => { __ui.ctl.locked = true; dispatchEvent(new MouseEvent(d ? 'mousedown' : 'mouseup', { button: 0 })); }, s.mouse); await p.waitForTimeout(45);
+}
+console.log('žingsniai (s)', times.join(' '), '| iš viso', ((Date.now() - t0) / 1000).toFixed(0), 's | tekstai:', need.join(' / ')); const ok = step === 8;
+if (ok) { await p.waitForSelector('[data-lesson=cobra]'); await p.waitForTimeout(400); await S('8-0'); for (const c of [...held]) await key(c.replace('Key', '').replace('Space', 'TARPAS'), false); await p.click('[data-lesson=cobra]'); await p.waitForFunction(() => __ui.game?.my && !__ui.game.lesson, null, { timeout: 20000 }); await p.waitForTimeout(1200); await S('macas'); }
+console.log('baigta', ok, 'klaidos', p.errors.length, p.errors[0] ?? ''); await b.close(); if (!ok || p.errors.length) process.exit(1);

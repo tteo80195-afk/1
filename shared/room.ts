@@ -5,6 +5,7 @@ import { MAPS } from './maps/index.ts';
 import { dirOf, dist2, DT, NET, rng, TICK, ticks, type Rng } from './math.ts';
 import { noInput, type Input } from './movement.ts';
 import { packPlayer, packSelf } from './protocol.ts';
+import { Lesson } from './pamoka.ts';
 import { World, type Mode, type Player } from './world.ts';
 
 /** Ryšys su žaidėju: tikras WebSocket serveryje arba tiesioginis kvietimas naršyklėje. */
@@ -65,7 +66,7 @@ export class Room {
   }
   setTeam(c: Client, t: 0 | 1) { if (this.state !== 'lobby' || this.clients.filter((q) => q.team === t && q !== c).length >= 5) return; c.team = t; if (c.animal && this.taken(c, c.animal)) c.animal = null; c.ready = false; this.lobby(); }
   setReady(c: Client, v: boolean) { c.ready = v && !!c.animal; this.lobby(); if (this.clients.every((q) => q.ready)) this.startIn = Math.min(this.startIn < 0 ? 99 : this.startIn, 3); else if (!this.open) this.startIn = -1; }
-  config(c: Client, m: { map?: string; diff?: number; mode?: Mode }) { if (c.id !== this.host || this.state !== 'lobby') return; if (m.map && MAPS[m.map] && m.map !== 'range') this.map = m.map; if (m.diff !== undefined && SKILLS[m.diff]) this.diff = m.diff; if (m.mode === 'classic' || m.mode === 'quick') this.mode = m.mode; this.lobby(); }
+  config(c: Client, m: { map?: string; diff?: number; mode?: Mode }) { if (c.id !== this.host || this.state !== 'lobby') return; if (m.map && MAPS[m.map] && m.map !== 'range' && m.map !== 'pamoka') this.map = m.map; if (m.diff !== undefined && SKILLS[m.diff]) this.diff = m.diff; if (m.mode === 'classic' || m.mode === 'quick') this.mode = m.mode; this.lobby(); }
   private countdown() {
     if (this.state !== 'lobby') return;
     if (this.startIn > 0) { this.startIn--; this.lobby(); if (this.startIn === 0) this.start(); }
@@ -85,6 +86,7 @@ export class Room {
       const mine = this.clients.filter((c) => c.team === t), used = new Set(mine.map((c) => c.animal).filter(Boolean));
       const free = mix(ANIMAL_IDS.filter((a) => !used.has(a))), size = t === (this.clients[0]?.team ?? 0) ? Math.floor(total / 2) : Math.ceil(total / 2);
       for (const c of mine) { c.animal ??= free.pop()!; w.add(c.id, c.name, t, c.animal, c.skin); }
+      if (this.map === 'pamoka') continue;
       if (this.mode === 'range') { if (t === 1) this.dummies(w, b); continue; }
       for (let i = mine.length; i < size; i++) { const a = free.pop()!; b.addBot(w.add(bid--, names.pop()!, t, a, Math.floor(R() * 4), true), SKILLS[this.diff]); }
     }
@@ -93,7 +95,8 @@ export class Room {
     for (const c of this.clients) { c.queue = []; c.credit = 0; c.ack = 0; this.sendStart(c); }
     this.loop();
   }
-  private setup() { if (this.mode === 'range') for (const c of this.clients) { const p = this.w!.get(c.id)!; p.ult = p.ultMax; } }
+  lesson: Lesson | null = null;
+  private setup() { if (this.map === 'pamoka') { const c = this.clients[0]; if (c) this.lesson = new Lesson(this.w!, this.bots!, c.id); } if (this.mode === 'range') for (const c of this.clients) { const p = this.w!.get(c.id)!; p.ult = p.ultMax; } }
   private dummies(w: World, _b: Bots) { let id = -100; for (const a of ['lion', 'bear', 'cobra', 'porcupine', 'eagle'] as AnimalId[]) { const p = w.add(id--, ANIMALS[a].name, 1, a, 0, true); p.on = true; } }
   private midJoin(c: Client) { // užima boto vietą
     const w = this.w!; const bot = w.players.find((p) => p.bot && p.team === c.team) ?? w.players.find((p) => p.bot);
@@ -141,7 +144,7 @@ export class Room {
     }
     this.bots!.update();
     if (this.mode === 'range') this.range(w);
-    w.step();
+    w.step(); if (this.lesson) { this.lesson.update(); if (this.lesson.dirty) { this.lesson.dirty = false; this.roster(); } }
     if (w.tick % ticks(0.1) === 0) this.visCache.clear();
     if (w.ev.length) { for (const e of w.ev) { this.evq.push(e); if (e.k === 'kill' && (e.by as number) !== e.id) this.slain.set(e.id as number, { by: e.by as number, t: w.tick }); if (this.opts.local) { this.log.push({ tikas: w.tick, ...e }); if (this.log.length > 400) this.log.shift(); } } w.ev = []; }
     if (w.tick % NET === 0) { const ev = this.evq; this.evq = []; const base = this.shared(w); for (const c of this.clients) if (c.ws) this.snap(c, w, ev, base); }
@@ -209,6 +212,7 @@ export class Room {
     const m: Record<string, unknown> = { t: 's', k: w.tick, a: c.ack, p: ps, j: w.proj.map((q) => [q.id, q.kind, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2), +q.vx.toFixed(1), +q.vy.toFixed(1), +q.vz.toFixed(1), q.by]), z: zs, g: base.g };
     if (p) { m.me = packSelf(p); m.x = [+p.blindT.toFixed(2), p.drops, ...p.it, ...p.prev, +p.respawn.toFixed(1), +p.poisonT.toFixed(1)]; if (p.it[2] === 2 && p.alive && w.tick % ticks(0.5) < NET) m.sc = w.scent.filter((s) => s.team !== p.team && dist2(s.x, s.z, x, z) < 30).map((s) => [+s.x.toFixed(1), +s.z.toFixed(1), +((w.tick - s.t) / TICK).toFixed(1)]); }
     if (w.tick % ticks(0.5) < NET) m.st = w.players.map((q) => [q.id, q.k, q.d, q.a, q.team === team || w.phase === 'end' ? q.drops : -1, Math.round(q.dmgDone), ...(q.team === team ? q.it : [0, 0, 0])]);
+    if (this.lesson) m.ls = this.lesson.pack();
     if (e.length) m.e = e;
     send(c, m);
   }

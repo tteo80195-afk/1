@@ -81,6 +81,8 @@ export class World {
   get(id: number) { return this.byId.get(id); }
   enemies(t: number) { return this.players.filter((p) => p.alive && p.team !== t); }
 
+  /** Pamoka: raundų taisyklės išjungtos, viską veda scenarijus. */
+  script = false;
   start() {
     if (this.mode === 'classic') this.newRound(true);
     else {
@@ -723,6 +725,7 @@ export class World {
     if (this.phase === 'end') return;
     this.timer -= DT;
     if (this.mode === 'range') return;
+    if (this.script && this.phase === 'live') { const e = this.egg; this.timer = RULES.live; if (e.st === 'carried') { const c = this.get(e.by); if (c) { e.x = c.x; e.y = c.y; e.z = c.z; } } if (e.st === 'placed') { e.warm[e.team] += DT; if (e.warm[e.team] >= RULES.warm) { e.st = 'done'; this.ev.push({ k: 'egg', s: 'hatched', x: e.x, y: e.y, z: e.z }); } } return; }
     if (this.mode === 'quick') {
       const c = this.map.centre; const n = [0, 0];
       for (const p of this.players) if (p.alive && dist2(p.x, p.z, c.x, c.z) < 6 && Math.abs(p.y - c.y) < 4) n[p.team]++;

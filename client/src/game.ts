@@ -18,7 +18,7 @@ import { Fx, K } from './render/fx.ts';
 import { MapView } from './render/scene.ts';
 
 export interface Info { id: number; name: string; team: 0 | 1; animal: AnimalId; skin: number; bot: number }
-export interface Ent { info: Info; am: AnimalMesh; anim: Animator; pose: Pose; buf: { k: number; a: number[] }[]; cur: number[]; f: number; seen: boolean; atkT: number; castT: number; deadT: number; flash: number; stepD: number; hurtT: number; k: number; d: number; as: number; drops: number; it: number[]; dmg: number; alpha: number; hold: number; lag: number }
+export interface Ent { info: Info; am: AnimalMesh; anim: Animator; pose: Pose; buf: { k: number; a: number[] }[]; cur: number[]; f: number; seen: boolean; atkT: number; castT: number; deadT: number; flash: number; stepD: number; hurtT: number; k: number; d: number; as: number; drops: number; it: number[]; dmg: number; alpha: number; hold: number; lag: number; tellT: number }
 export interface Hud { phase: Phase; timer: number; score: [number, number]; over: boolean; round: number; egg: { st: string; by: number; team: number; warm: [number, number]; x: number; y: number; z: number; t: number; site: string }; cap: { own: number; prog: number }; blind: number; drops: number; it: number[]; prev: number[]; respawn: number; poison: number }
 export type GameEvent = { k: string; [x: string]: unknown };
 /** Paskutinis mirties aprašas: kas, kuo ir kiek. */
@@ -44,7 +44,8 @@ export class Game {
   get my() { return this.ents.get(this.me); }
   roster(L: Info[]) {
     const ids = new Set(L.map((p) => p.id)); for (const [id, e] of this.ents) if (!ids.has(id)) { this.scene.remove(e.am.root); this.ents.delete(id); }
-    for (const p of L) { let e = this.ents.get(p.id); if (e && (e.info.animal !== p.animal || e.info.skin !== p.skin)) { this.scene.remove(e.am.root); this.ents.delete(p.id); e = undefined; } if (e) { e.info = p; continue; } const am = makeAnimal(p.animal, p.skin); this.scene.add(am.root); this.ents.set(p.id, { info: p, am, anim: new Animator(am), pose: restPose(), buf: [], cur: [], f: 0, seen: false, atkT: 9, castT: 9, deadT: -1, flash: 0, stepD: 0, hurtT: 9, k: 0, d: 0, as: 0, drops: 0, it: [0, 0, 0], dmg: 0, alpha: 1, hold: 0, lag: 0 }); }
+    for (const [id, e] of this.ents) if (!L.some((p) => p.id === id)) { this.scene.remove(e.am.root); this.ents.delete(id); } // pasitraukę iš žaidimo
+    for (const p of L) { let e = this.ents.get(p.id); if (e && (e.info.animal !== p.animal || e.info.skin !== p.skin)) { this.scene.remove(e.am.root); this.ents.delete(p.id); e = undefined; } if (e) { e.info = p; continue; } const am = makeAnimal(p.animal, p.skin); this.scene.add(am.root); this.ents.set(p.id, { info: p, am, anim: new Animator(am), pose: restPose(), buf: [], cur: [], f: 0, seen: false, atkT: 9, castT: 9, deadT: -1, flash: 0, stepD: 0, hurtT: 9, k: 0, d: 0, as: 0, drops: 0, it: [0, 0, 0], dmg: 0, alpha: 1, hold: 0, lag: 0, tellT: 0 }); }
     const me = L.find((p) => p.id === this.me); if (me) { this.team = me.team; if (this.pred.animal !== me.animal) { const o = this.pred; this.pred = newBody(me.animal); Object.assign(this.pred, { x: o.x, y: o.y, z: o.z, yaw: o.yaw }); } }
     for (const e of this.ents.values()) { const u = e.am.mat.u; if (e.info.id === this.me) { u.rim.value.setHex(0xfff2d8); u.rimP.value = 0.22; } else if (e.info.team === this.team) { u.rim.value.set(settings.ally); u.rimP.value = 0.55; } else { u.rim.value.set(settings.enemy); u.rimP.value = 1.25; } }
   }
@@ -58,6 +59,7 @@ export class Game {
     if (ph !== 'buy' && h.phase === 'buy') this.resetWalls();
     if (s.x) { const x = s.x; h.blind = x[0]; h.drops = x[1]; h.it = x.slice(2, 5); h.prev = x.slice(5, 8); h.respawn = x[8]; h.poison = x[9]; }
     const sc = (s as unknown as { sc?: number[][] }).sc; if (sc) for (const q of sc) if (Math.random() < 0.85) this.fx.p.add({ x: q[0], y: 0.12, z: q[1], vy: 0.25, size: 0.34, grow: 0.3, color: 0xc77dff, a: 0.85 * (1 - q[2] / 6.5), kind: K.dot, add: 0.6, life: 0.6 });
+    { const ls = (s as unknown as { ls?: number[] }).ls; if (ls) this.lesson = ls; }
     if (s.me) this.reconcile(s.me, s.a);
     this.fx.syncZones(s.z, this.team, (id) => { const e = this.ents.get(id); return e ? { animal: e.info.animal, skin: e.info.skin } : null; }); this.fx.syncProj(s.j);
     const st = (s as unknown as { st?: number[][] }).st; if (st) for (const [id, k, d, a, mo, dm, i0, i1, i2] of st) { const e = this.ents.get(id); if (e) { e.k = k; e.d = d; e.as = a; e.drops = mo; e.dmg = dm; e.it = [i0, i1, i2]; } }
@@ -92,6 +94,9 @@ export class Game {
         break;
       }
       case 'kill': { const q = this.ents.get(n('id')); if (!q) break; q.deadT = 0; q.cur[2] = at.x; q.cur[3] = at.y; q.cur[4] = at.z; const kind = q.info.animal === 'eagle' ? K.feather : ['frog', 'cobra', 'anaconda', 'chameleon'].includes(q.info.animal) ? K.leaf : K.dot; setTimeout(() => this.fx.puff(at.x, at.y, at.z, this.colors(q), kind), 420); A.play('death', at); if (n('by') === this.me && n('id') !== this.me) { A.play('kill', null); this.hitT = 0; this.hitKill = true; this.jolt(1.8, 0.3, 1); this.stop(this.my, 0.13); } if (n('id') === this.me) { this.spect = -1; this.camYaw = this.ctl.yaw; this.fall = { by: n('by'), how: e.how as string, back: !!e.head, n: n('n'), tot: n('tot'), left: n('left'), t: 0 }; } break; }
+      case 'tell': { const q = this.ents.get(n('id')); if (q) q.tellT = n('t'); this.fx.ring(n('x'), 0.05, n('z'), n('r'), 0xff5a2a, n('t')); this.fx.ring(n('x'), 0.05, n('z'), n('r') * 0.6, 0xffb02a, n('t')); A.play('roar', { x: n('x'), y: 1, z: n('z') }, 0.5); break; }
+      case 'slam': { const q = this.ents.get(n('id')); if (q) { q.atkT = 0; q.tellT = 0; } this.fx.dust(n('x'), 0, n('z'), 26, 0xe2cfa2, 6); this.fx.ring(n('x'), 0.1, n('z'), n('r'), 0xfff0c0, 0.35); A.play('stepBig', { x: n('x'), y: 0, z: n('z') }, 1.4); break; }
+      case 'lessonBack': this.err.set(0, 0, 0); this.pending = []; this.ctl.yaw = 0; break;
       case 'spawn': { const q = this.ents.get(n('id')); if (q) { q.deadT = -1; q.anim.pts = []; } if (n('id') === this.me) { this.err.set(0, 0, 0); this.camY = NaN; this.pending = []; this.spect = -1; this.fall = null; this.took.clear(); } break; }
       case 'break': this.breakWall(n('id')); break;
       case 'crack': { const s = this.map.solids.find((q) => q.id === n('id')) ?? this.space.dyn.find((q) => q.id === n('id')); if (s) { const p = { x: (s.x0 + s.x1) / 2, y: 1.4, z: (s.z0 + s.z1) / 2 }; A.play(s.kind === 'ice' ? 'ice' : 'crack', p); this.fx.burst(p.x, p.y, p.z, 9, { colors: s.kind === 'ice' ? [0xdff6ff, 0x9fdcff] : [0x8a5a30, 0xb8834e], kind: K.feather, size: 0.2, grav: 9, sp: 4, spread: 0.9, life: 0.7 }); } break; }
@@ -126,7 +131,7 @@ export class Game {
   };
   // ------------------------------------------------------------ kadras
   /** Suderinimo su serveriu paklaidos (m) – bandymams. */
-  fixes: number[] = []; freeCam: number[] | null = null; took = new Map<string, { by: number; how: string; n: number; c: number }>(); private last3: number[][] = []; joltDeg = 0;
+  fixes: number[] = []; lesson: number[] | null = null; freeCam: number[] | null = null; took = new Map<string, { by: number; how: string; n: number; c: number }>(); private last3: number[][] = []; joltDeg = 0;
   frame(dt: number) {
     if (this.fall) this.fall.t += dt;
     this.time += dt; this.acc = Math.min(this.acc + dt, 0.25); const me = this.my, alive = !!me && !!(me.f & F.alive); this.renderTick = performance.now() / 1000 * TICK + this.off - this.interp;
@@ -159,7 +164,7 @@ export class Game {
     const m = e.am.mat; let al = 1; const inv = !!(e.f & (F.invis | F.camo)); if (inv) al = self ? 0.4 : e.info.team === this.team ? 0.4 : 0.09; e.alpha = lerp(e.alpha, al, 1 - Math.exp(-dt * 8)); let A = e.alpha; if (self && alive) { const d = this.cam.position.distanceTo(this.pubPos); A *= clamp((d - 0.7) / 1.1, 0.08, 1); }
     const tr = A < 0.97; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = A; m.depthWrite = A > 0.5; e.am.mesh.castShadow = A > 0.35;
     m.u.flash.value = !settings.flash ? 0 : e.flash > 0.5 ? 0.95 : e.flash * 0.9; const cold = e.f & F.slow, poi = e.f & F.poison, gu = e.f & F.guard; m.u.tintA.value = lerp(m.u.tintA.value, gu ? 0.3 : poi ? 0.35 : cold ? 0.25 : 0, 0.15); if (gu || poi || cold) m.u.tint.value.setHex(gu ? 0xffc04a : poi ? 0x8ed13a : 0x8fd8ff);
-    const vis = e.seen || (e.deadT >= 0 && e.deadT < 1); if (vis) e.anim.update(p, adt); e.am.root.visible = vis && e.am.root.visible; if (vis && !(p.dead > 0.9)) e.am.root.visible = true;
+    const vis = e.seen || (e.deadT >= 0 && e.deadT < 1); if (vis) e.anim.update(p, adt); if (e.tellT > 0) { e.tellT -= dt; const u = Math.min(1, (1.1 - e.tellT) * 2.2); e.am.root.rotateZ(u * 0.62); e.am.root.position.y += u * 0.55; } e.am.root.visible = vis && e.am.root.visible; if (vis && !(p.dead > 0.9)) e.am.root.visible = true;
     if (!vis || p.dead >= 0) return;
     // žingsniai, dulkės ir pėdsakai
     const sp = Math.hypot(vx, vz); if (p.ground && !p.burrow) { e.stepD += sp * dt; const L = a.snake ? 2.2 : a.r > 0.7 ? 1.7 : 1.25; if (e.stepD > L) { e.stepD = 0; const w = this.map.water.some((q) => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1); if (sp > a.speed * 0.55) { this.audio.play(w ? 'splash' : a.snake ? 'slither' : a.r > 0.7 ? 'stepBig' : 'step', self ? null : p, self ? 0.32 : 1); if (w) this.fx.burst(p.x, 0.2, p.z, 8, { color: 0xdff6f6, sp: 2.5, up: 2.5, grav: 9, size: 0.14, life: 0.5 }); else this.fx.dust(p.x - c * a.r, p.y, p.z - s * a.r, sp > 7 ? 4 : 2, this.map.theme === 'ice' ? 0xffffff : this.map.theme === 'jungle' ? 0xb0a070 : 0xe2cfa2, 0.8); } } }

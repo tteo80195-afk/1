@@ -74,7 +74,7 @@ export function fromGrid(o: Opt): MapDef {
   // --- bazės ir jų užtvaros
   const base = (ch: string): Rect => { const L = cells(ch); const xs = L.map((c) => c[0]), zs = L.map((c) => c[1]); return { x0: Math.min(...xs) * C, z0: Math.min(...zs) * C, x1: (Math.max(...xs) + 1) * C, z1: (Math.max(...zs) + 1) * C }; };
   const A = base('A'), B = cells('B').length ? base('B') : A, spawns: [Rect, Rect] = [A, B], T = 0.35;
-  if (sites.length) {
+  if (sites.length === 2) {
     const X = 8 * C; // užtvaros linija už bazės
     const bar = (r: Rect) => add(r, 0, H, 'barrier', { barrier: 1 });
     bar({ x0: X - T, x1: X, z0: A.z0, z1: A.z1 }); bar({ x0: C, x1: X, z0: A.z0 - T, z1: A.z0 }); bar({ x0: C, x1: X, z0: A.z1, z1: A.z1 + T });
@@ -83,7 +83,7 @@ export function fromGrid(o: Opt): MapDef {
   const rot = (p: V3): V3 => ({ x: sx - p.x, y: p.y, z: sz - p.z }), p3 = (x: number, z: number): V3 => ({ x, y: 0, z });
   const S = cells('S'), centre = S.length ? p3(sx / 2, sz / 2) : p3(sx * 0.62, sz / 2);
   // --- žolė kampuose (simetriškai)
-  const grass = rects('g'); if (sites.length) {
+  const grass = rects('g'); if (sites.length === 2) {
     const L: Rect[] = []; for (let z = 1; z < D / 2; z++) for (let x = 1; x < W - 1; x++) { if (at(x, z) !== '.') continue; const w = '#'.includes(at(x - 1, z)) || '#'.includes(at(x + 1, z)), h = '#'.includes(at(x, z - 1)) || '#'.includes(at(x, z + 1)); if (w && h && !L.some((r) => Math.hypot(r.x0 - x * C, r.z0 - z * C) < 9)) L.push({ x0: x * C, z0: z * C, x1: (x + 1) * C, z1: (z + 1) * C }); }
     for (const r of L) grass.push(r, { x0: sx - r.x1, x1: sx - r.x0, z0: sz - r.z1, z1: sz - r.z0 });
   }
