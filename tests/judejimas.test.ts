@@ -35,3 +35,9 @@ it('60 s atsitiktinės įvesties: niekas neiškrenta ir neįstringa', () => {
     expect(worst / TICK, `${m} ${a} įstrigo`).toBeLessThan(6);
   }
 });
+
+it('įkritęs į bedugnę taranuotojas pro šlaitą neišlenda', () => {
+  const w = new World({ map: 'ice', seed: 2, buyTime: 0, history: false }), p = w.add(1, 'A', 0, 'rhino'); w.add(2, 'B', 1, 'frog'); w.start(); w.step(); const k = w.map.pits[0]; put(p, (k.x0 + k.x1) / 2, (k.z0 + k.z1) / 2); p.y = -1; p.dash = 3; p.dvx = 14; p.dvz = 0; let min = 0;
+  for (let t = 0; t < 180 && p.alive; t++) { w.input(p, noInput()); w.step(); if (p.alive) { min = Math.min(min, p.y); expect(p.x > k.x0 && p.x < k.x1, `x ${p.x}`).toBe(true); } }
+  expect(p.alive).toBe(false); expect(min).toBeLessThan(-7);
+});

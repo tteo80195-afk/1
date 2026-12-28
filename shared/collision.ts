@@ -53,6 +53,12 @@ export class Space {
     this.mark = new Int32Array(maxId + 1);
   }
   /** Ar taškas virš bedugnės. */
+  /** Bedugnės šlaitai: kas jau žemiau krašto, lieka artimiausioje duobėje. */
+  pitWalls(p: { x: number; z: number }) {
+    let bx = p.x, bz = p.z, bd = 1e9;
+    for (const q of this.pits) { const x = Math.max(q.x0 + 0.05, Math.min(q.x1 - 0.05, p.x)), z = Math.max(q.z0 + 0.05, Math.min(q.z1 - 0.05, p.z)), d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d < bd) { bd = d; bx = x; bz = z; } }
+    p.x = bx; p.z = bz;
+  }
   pit(x: number, z: number) { for (const p of this.pits) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return true; return false; }
   active(s: Solid) { return !s.dead && !(this.soft && s.kind === 'break') && (s.barrier === undefined || this.barriers); }
 

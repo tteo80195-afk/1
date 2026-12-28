@@ -1,7 +1,7 @@
 // Visų ekranų nuotraukos: node e2e/ekranai.mjs <aplankas> [plotis] [aukštis] [lt|en]
 import { launch, page } from './lib.mjs';
 const [dir, W = '1440', H = '900', lang = 'lt'] = process.argv.slice(2), URL0 = process.env.URL0 ?? 'http://localhost:5173/', k = `${W}${lang === 'en' ? 'en' : ''}`;
-const b = await launch(), p = await page(b, 'about:blank', { w: +W, h: +H }); await p.goto(URL0); if (lang === 'en') { await p.waitForSelector('[data-go=play]'); await p.evaluate(() => { __ui.settings.lang = 'en'; const s = JSON.stringify(__ui.settings); for (const q in localStorage) if (localStorage[q]?.includes?.('"binds"')) localStorage.setItem(q, s); }); await p.reload(); }
+const b = await launch(), p = await page(b, 'about:blank', { w: +W, h: +H }); await p.goto(URL0); if (lang === 'en') { await p.waitForSelector('[data-go=play]'); await p.click('.lang button:nth-child(2)'); await p.reload(); await p.waitForSelector('[data-go=play]'); if (!(await p.textContent('[data-go=play]')).includes('Play')) throw new Error('kalba nepersijungė'); }
 const S = (n) => p.screenshot({ path: `${dir}/${k}-${n}.png` });
 await p.waitForSelector('[data-go=play]'); await p.waitForTimeout(1500); await S('namai');
 for (const n of ['play', 'animals', 'help', 'settings']) { await p.click(`[data-go=${n}]`); await p.waitForTimeout(700); await S(n); await p.click('.head .icon'); await p.waitForSelector('[data-go=play]'); }

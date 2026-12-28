@@ -11,7 +11,7 @@ Priešai gali išplėšti. TypeScript, Three.js, Node + WebSocket, serveris spre
 
 ## 2. Šeši gyvūnai ir balansas
 - [x] Anakonda, poliarinė meška, erelis, dygliuotis; 3 gebėjimai + ypatingas
-- [ ] ≥500 botų mačų simuliacija, kiekvieno laimėjimai 45–55 %
+- [x] ≥500 botų mačų simuliacija, kiekvieno laimėjimai 45–55 %
 
 ## 3. Tinklas
 - [x] Kliento prognozė, derinimas su serveriu, interpoliacija, delsos kompensacija
@@ -23,16 +23,16 @@ Priešai gali išplėšti. TypeScript, Three.js, Node + WebSocket, serveris spre
 - [x] Po 4 išvaizdas, poligonas, garsai, meniu, nustatymai, greitas režimas
 
 ## 5. Grafika ir pojūtis
-- [ ] Šešėliai, aplinkos užtemimas, dalelės, smūgio pojūtis, kameros drebėjimas
-- [ ] 60 kadrų/s: kokybės lygiai, piešimo kvietimų biudžetas
-- [ ] Anglų kalba
+- [x] Šešėliai, aplinkos užtemimas, dalelės, smūgio pojūtis, kameros drebėjimas
+- [ ] 60 kadrų/s: kokybės lygiai ir biudžetas padaryti, tikra vaizdo plokštė neišbandyta
+- [x] Anglų kalba
 
 ## 6. Užsakovo eilė (po patikros 14:40)
-- [ ] Balansas: kiekvienas gyvūnas 46–54 % per 400 mačų, kiekviena žemėlapio pusė 47–53 %
+- [x] Balansas: kiekvienas gyvūnas 46–54 % per 400 mačų, kiekviena žemėlapio pusė 47–53 %
 - [x] Kamera ankštumoje pakyla; tikslo žymeklis su atstumu ir takeliu pirmus 2 raundus
 - [x] Bendražygių vardai nesilieja, mažėja pagal atstumą
-- [ ] Smūgio pojūtis: 10 kadrų prieš ir po
+- [x] Smūgio pojūtis: 10 kadrų prieš ir po
 - [x] Pradžiamokslis per 90 s su tikrais veiksmais
 - [x] Poligonas: gebėjimai be laukimo, žalos skaitiklis
 - [x] Kambarių apsauga: vardų filtras, žinučių dažnis, per didelės žinutės
-- [ ] Priėmimas: bandytojas, kuris tik seka žymeklį, per 3 raundus bent kartą nuneša kiaušinį
+- [x] Priėmimas: bandytojas, kuris tik seka žymeklį, per 3 raundus bent kartą nuneša kiaušinį

@@ -7,7 +7,7 @@ import { F } from '../../../shared/protocol.ts';
 import { RULES } from '../../../shared/world.ts';
 import type { Ent, Game, GameEvent } from '../game.ts';
 import { getLang, t, tl } from '../i18n.ts';
-import { TRUMPAI } from './trumpai.ts';
+import { trumpai } from './trumpai.ts';
 import { keyName, save, settings } from '../settings.ts';
 import { cls, h, set } from './dom.ts';
 import { icon } from './icons.ts';
@@ -131,7 +131,7 @@ export class HudView {
     this.worldMarks(w, hh); this.nameplates(w, hh);
     // darbas prie kiaušinio
     const u = me && alive ? me.cur[12] ?? 0 : 0, eg = H.egg, mine = eg.by === g.me && eg.st === 'carried', job = mine ? RULES.place : eg.st === 'ground' ? RULES.pick : RULES.loot; const busy = g.mode === 'classic' && u > 0.03 && H.phase === 'live'; cls(E.use, 'on', busy); if (busy) { E.useB.style.width = `${Math.min(100, (u / job) * 100)}%`; set(E.useT, mine ? t('Dedi kiaušinį', 'Placing the egg') : eg.st === 'ground' ? t('Imi kiaušinį', 'Picking up the egg') : t('Plėši kiaušinį', 'Looting the egg')); }
-    { const on = H.phase === 'buy' && g.mode === 'classic' && !g.lesson && settings.matches < 3 && alive, key = on ? me!.info.animal + getLang() + settings.binds.q + settings.binds.e + settings.binds.c : ''; if (key !== this.introKey) { this.introKey = key; cls(E.intro, 'on', on); if (on) E.intro.innerHTML = TRUMPAI[me!.info.animal].replace(/\{(\d)\}/g, (_, i) => `<kbd>${keyName(settings.binds[(['q', 'e', 'c'] as const)[+i]])}</kbd>`); } }
+    { const on = H.phase === 'buy' && g.mode === 'classic' && !g.lesson && settings.matches < 3 && alive, key = on ? me!.info.animal + getLang() + settings.binds.q + settings.binds.e + settings.binds.c : ''; if (key !== this.introKey) { this.introKey = key; cls(E.intro, 'on', on); if (on) E.intro.innerHTML = trumpai(me!.info.animal).replace(/\{(\d)\}/g, (_, i) => `<kbd>${keyName(settings.binds[(['q', 'e', 'c'] as const)[+i]])}</kbd>`); } }
     let pr = ''; if (alive && g.mode === 'classic' && H.phase === 'live' && !busy && !H.over) { const s = g.map.sites.find((q) => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1), k = keyName(settings.binds.use), de = Math.hypot(p.x - eg.x, p.z - eg.z); if (mine && s) pr = t(`Stovėk ir laikyk ${k}: padėti kiaušinį`, `Stand and hold ${k}: place the egg`); else if (mine) pr = t('Neši kiaušinį – eik į bet kurį Lizdą', 'You carry the egg – go to either Nest'); else if (eg.st === 'ground' && de < 1.9) pr = t(`Laikyk ${k}: paimti kiaušinį`, `Hold ${k}: take the egg`); else if (eg.st === 'placed' && eg.team !== g.team && de < 2.3) pr = t(`Laikyk ${k}: išplėšti kiaušinį`, `Hold ${k}: loot the egg`); } if (g.lesson) pr = ''; else if (H.phase === 'buy' && g.mode === 'classic' && !this.shopOpen) pr = `${keyName(settings.binds.shop)} – ${t('priedai už lašus', 'items for drops')}`; if (g.mode === 'range') pr = t('M – keisti gyvūną · Esc – meniu', 'M – change animal · Esc – menu'); set(E.prompt, pr);
     cls(E.fall, 'on', !alive && !!g.fall && g.fall.t < 6 && H.phase !== 'end');
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) cls(E.banner, 'on', false); }

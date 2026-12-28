@@ -273,6 +273,7 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   // taranas, atsitrenkęs į mūrą, pats apsvaigsta
   if (crash && p.dash > 0 && a.ab[1].v.wall) { p.dash = 0; p.stunT = a.ab[1].v.wall; p.vx = p.vz = 0; h?.crash?.(); }
   p.x = clamp(p.x, 1, env.map.sx - 1); p.z = clamp(p.z, 1, env.map.sz - 1);
+  if (p.y < -0.6 && sp.pits.length) sp.pitWalls(p); // įkritęs iš bedugnės šonu nebeišlenda
 
   // --- lipimas
   if (a.climb && p.dash <= 0 && p.rootT <= 0 && p.burrow <= 0) {

@@ -135,7 +135,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Silpnas toli. Šaltis žaloja 25 % labiau.', 'Weak at range. Takes 25% more cold damage.'),
     hp: 201, speed: 4.6, mv: { t90: 0.25, brake: 0.25, turn: 0.6 }, r: 0.55, h: 1, eye: 1.3, jump: 4.1, reflect: 6,
     resist: { blunt: 0.88, venom: 0.85, cold: 1.25 },
-    atk: { kind: 'ray', dmg: 5.80, rate: 0.75, range: 12, pellets: 7, spread: 0.055, falloff: 6, type: 'quill', name: t('Dyglių pliūpsnis', 'Quill burst') },
+    atk: { kind: 'ray', dmg: 5.71, rate: 0.75, range: 12, pellets: 7, spread: 0.055, falloff: 6, type: 'quill', name: t('Dyglių pliūpsnis', 'Quill burst') },
     ab: [
       { id: 'trap', name: t('Dyglių spąstai', 'Quill trap'), desc: t('Paslepia spąstus: užlipęs priešas sužalotas, sulėtintas ir matomas.', 'Hides a trap: whoever steps on it is hurt, slowed and revealed.'), cd: 14, cast: 0.25, v: { r: 1.6, dmg: 38, slow: 0.45, dur: 2.5, life: 90 } },
       { id: 'roll', name: t('Kamuolys', 'Roll'), desc: t('1,6 s rieda greitai, gauna perpus mažiau žalos ir bado paliestus.', 'Roll fast for 1.6 s, take half damage and prick anyone touched.'), cd: 11, v: { speed: 10.5, time: 1.6, red: 0.5, dmg: 24 } },
@@ -203,7 +203,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Prastai mato. Garsas žaloja 25 % labiau.', 'Poor sight. Takes 25% more sonic damage.'),
     hp: 231, speed: 5, mv: { t90: 0.15, brake: 0.21, turn: 0.8 }, r: 0.45, h: 0.75, eye: 1.2, jump: 2.6,
     resist: { sonic: 1.25, blunt: 0.9 },
-    atk: { kind: 'melee', dmg: 26.63, push: 1, rate: 0.34, range: 2.5, arc: 0.65, type: 'claw', name: t('Kastuvai', 'Digging claws') },
+    atk: { kind: 'melee', dmg: 26.90, push: 1, rate: 0.34, range: 2.5, arc: 0.65, type: 'claw', name: t('Kastuvai', 'Digging claws') },
     ab: [
       { id: 'mound', name: t('Kurmiarausis', 'Molehill'), desc: t('Paslėptas kauburys išsprogsta po priešu ir išmeta jį aukštyn.', 'A hidden mound erupts under an enemy and throws them up.'), cd: 14, cast: 0.25, v: { r: 1.8, dmg: 34, up: 8, life: 90 } },
       { id: 'burrow', name: t('Rausimasis', 'Burrow'), desc: t('2,2 s neria po žeme: nepažeidžiamas, pralenda po sienomis. Išnirdamas trenkia.', 'Dive underground for 2.2 s: untouchable, passes under walls, hits on emerging.'), cd: 13, v: { speed: 8.6, time: 2.2, r: 2.6, dmg: 28 } },

@@ -119,3 +119,4 @@ kbd{font:700 .78em/1 var(--body);display:inline-block;min-width:1.9em;padding:.4
 .phone .help .steps,.phone .help{font-size:16px}
 .phone .gallery .roster{grid-template-rows:none;grid-auto-rows:66px;height:auto}.phone .gallery .roster button{height:66px;width:auto;aspect-ratio:auto;overflow:hidden}.phone .gallery .roster img{width:100%;height:100%;object-fit:contain;position:static}.phone .gallery .info{margin-top:42vh}.phone .gallery .skinbar{margin-top:0;order:4;display:block}
 .phone .gallery .skins{display:grid;grid-template-columns:1fr 1fr}.phone .gallery .skin{width:auto;font-size:16px}.phone .gallery .trims,.phone .gallery .trims *{font-size:16px}.phone .gallery .trims .xp{flex:1 1 100%}
+.phone .gallery .skinwrap{width:auto}
