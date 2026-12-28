@@ -1,6 +1,6 @@
 # Eiga
 
-**Pristatoma versija: 9b056f4** (17:32). Iš švarios kopijos `npm ci`, `npm run typecheck`, `npm test` (87 testai) ir `npm run build` žali.
+**Pristatoma versija: 9b056f4** (17:32). Iš švarios kopijos `npm ci`, `npm run typecheck`, `npm test` (87 testai) ir `npm run build` žali. Naršyklės bandymai (`npm run e2e`) su ja praėjo visi, išskyrus `pilnos` (atmintis +13 % vietoj 10 %, žr. 021). Vėlesni įkėlimai – kitas etapas (032–034).
 
 Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta“.
 
@@ -43,6 +43,8 @@ Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta�
 | 031 | įgyvendinta | `node e2e/telefonas.mjs`: 390 × 844 su lietimu, žinutė aiški, galerija telpa, tekstas ≥ 16 px | tikras telefonas **neišbandytas** |
 | 032 | įgyvendinta po pristatymo | `node e2e/matuoklis.mjs`: trys kokybės po 10 s, lentelė, „Kopijuoti“, siūloma kokybė; čia (be vaizdo plokštės, kompiuteris užimtas) 3–4 kadrai/s, siūlo žemą | tikroje vaizdo plokštėje **neišbandyta** – tam ir skirta |
 | 033 | įgyvendinta po pristatymo | `node e2e/nuoroda.mjs`: „Kopijuoti nuorodą“, draugas iškart renkasi gyvūną ir kovoja po 2 paspaudimų; delsa prie vardo laukiamajame ir lentelėje; dingęs kambarys paaiškinamas ir siūloma sukurti naują | nuoroda su „localhost“ draugui neveiks, žaidimas apie tai įspėja |
+| 034 | iš dalies, po pristatymo | varlės burbulas ir chameleono liežuvis ore nutupdo erelį 1,5 s, ereliui nuimtas atsparumas bukam smūgiui. Erelis prieš varlę 86 → 56 %, vidurkis prieš devynis 66 → 62 % (po 8 rungtynes porai, tai apytiksliai). Mišriose rungtynėse (260, sėklos 1801–1802) visi 44,3–52,6 % (±3,1), erelis 50,6 %, silpniausias raganosis 44,3 % | liūtas prieš varlę vis dar 89 %, anakonda prieš kobrą 82 %; visų 45 porų lentelė su šiais skaičiais **neišmatuota** |
+| 035 | nepradėta | | sunkūs botai dar nenaudoja savo gyvūno kelių |
 | 005 | įgyvendinta | išbandžiau po vieną: šilimas 25→20 s, gydymas Lizde (3 ir 4 per s), 17–18 s šilimas, +8 ir +15 % gyvybių. Liko: 20 s, 4 gyvybės per s Lizde, +15 % gyvybių. Kiaušiniu 36,3 %, mediana 37,7–39,5 s (390 mačų) | |
 | 001 | įgyvendinta | 520 mačų (sėklos 1701–1704, 5610 raundų) su galutiniais skaičiais: liūtas 47,1, kobra 53,6, anakonda 47,6, meška 48,2, erelis 49,8, dygliuotis 49,3, raganosis 51,0, chameleonas 52,3, varlė 47,4, kurmis 53,7 % (paklaida ±2,2); kiaušiniu 34,3 %, mediana 38 s. Žemėlapių pusės matuotos prieš naują atšokį (vienodos sudėtys, po 120 mačų): vakarai 51,4 / 51,7 / 50,1 % raundų; po jo **nematuotos iš naujo** | |
 | 010 | ištaisyta | `node e2e/tinklas.mjs`: piešimas išjungtas, kad matuotume tinklą. RTT 123 ms (prašyta 100 ± 20), pataisų p95 0,00 m, didžiausia 0,79 m (pastūmimas). Atgimimas nebelaikomas paklaida | tikras internetas **neišbandyta** |

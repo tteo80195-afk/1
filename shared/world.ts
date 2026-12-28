@@ -317,6 +317,8 @@ export class World {
     p.useT = 0; p.carry = false;
     this.ev.push({ k: 'egg', s: 'drop', x, y, z });
   }
+  /** Nutupdo sklendantį: sulėtintas sparnais nebemojuoja, todėl krinta ir 1,5 s lieka ant žemės. */
+  down(q: Player) { if (!ANIMALS[q.animal].glide || q.ground || q.ultT > 0) return; this.slow(q, 0.2, 1.5); q.dash = 0; q.glide = false; q.vy = Math.min(q.vy, -6); }
   slow(q: Player, amt: number, dur: number) { if (q.slowT <= 0 || amt >= q.slowA) { q.slowA = amt; q.slowT = Math.max(dur, 0); } }
   stun(q: Player, dur: number) { q.stunT = Math.max(q.stunT, dur); if (q.dash > 0) q.dash = 0; q.useT = 0; }
   knock(q: Player, dx: number, dz: number, f: number, up = 3) {
@@ -499,7 +501,7 @@ export class World {
       case 'burst': this.shoot(p, 'burst', v.speed, 14, 0.22, 0, 1.1, 0.1); break;
       case 'hook': {
         const o = aimOrigin(p, this.space), d = dirOf(p.yaw, p.pitch), L = this.space.ray(o, d, v.range), h = this.rayHitPlayers(p, o, d, L, 0.25), t = h ? h.t : L;
-        if (h) { this.damage(h.p, v.dmg, 'blunt', p, { how: 'hook' }); const q = h.p, D = Math.max(1, dist2(p.x, p.z, q.x, q.z)); if (q.alive) { this.knock(q, p.x - q.x, p.z - q.z, Math.min(v.pull, D * 1.9), 4); this.stun(q, 0.35); } }
+        if (h) { this.damage(h.p, v.dmg, 'blunt', p, { how: 'hook' }); const q = h.p, D = Math.max(1, dist2(p.x, p.z, q.x, q.z)); if (q.alive) { this.down(q); this.knock(q, p.x - q.x, p.z - q.z, Math.min(v.pull, D * 1.9), 4); this.stun(q, 0.35); } }
         this.ev.push({ k: 'ray', s: 'hook', id: p.id, e: [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t] }); break;
       }
       case 'veil': p.invisT = v.dur; p.hasteT = v.dur; p.hasteA = v.haste; p.shotT = 0; break;
@@ -637,7 +639,7 @@ export class World {
         const a = ANIMALS[by.animal].atk, far = falloff(a, a.range - left * a.speed!);
         if (hitP) {
           this.damage(hitP, b.dmg * far, a.type, by, { atk: true });
-          if (hitP.alive) { if (a.poison) this.poison(hitP, a.poison, by); if (a.slow) this.slow(hitP, a.slow, 1); }
+          if (hitP.alive) { if (a.poison) this.poison(hitP, a.poison, by); if (a.slow) this.slow(hitP, a.slow, 1); if (a.down) this.down(hitP); }
         } else { this.hitSolid(by, s, b.dmg * 0.7); this.hitDecoys(by, o, d, end + 0.1, b.dmg, 0.1); }
         this.ev.push({ k: 'pop', s: by.animal, x: b.x, y: b.y, z: b.z });
       } else this.burst(b, by);

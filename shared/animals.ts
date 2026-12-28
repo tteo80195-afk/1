@@ -14,7 +14,7 @@ export interface Attack {
   speed?: number; grav?: number; radius?: number;      // proj
   push?: number;           // lengvas pastūmimas (m/s) pataikius
   wind?: number;           // užmojis: tiek sekundžių priešas turi pasitraukti
-  poison?: number; slow?: number;
+  poison?: number; slow?: number; /** nutupdo sklendantį */ down?: boolean;
   name: L;
 }
 export interface Ability {
@@ -115,9 +115,9 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     id: 'eagle', name: 'Skliautas', kind: t('Erelis', 'Eagle'), role: t('Žvalgas', 'Scout'),
     desc: t('Mato visą lauką ir smogia iš viršaus.', 'Sees the whole field and strikes from above.'),
     move: t('Laikyk šuolį: plasnoja aukštyn, paskui sklando. Ore greitesnis.', 'Hold jump: flaps up, then glides. Faster in the air.'),
-    weak: t('Ore gauna 20 % daugiau žalos, o šaltis sparnus kausto.', 'Takes 20% more damage while airborne; cold bites his wings.'),
+    weak: t('Ore gauna 20 % daugiau žalos. Varlės burbulas ir chameleono liežuvis nutupdo 1,5 s, šaltis sparnus kausto.', 'Takes 20% more damage while airborne. The frog’s bubble and the chameleon’s tongue ground him for 1.5 s; cold bites his wings.'),
     hp: 156, speed: 4.6, fly: 9, mv: { t90: 0.2, brake: 0.4, turn: 0.9 }, r: 0.45, h: 1.1, eye: 1.4, jump: 6.4, glide: true, air: 1.2,
-    resist: { cold: 1.2, blunt: 0.88 },
+    resist: { cold: 1.2 },
     atk: { kind: 'ray', dmg: 8.38, rate: 0.23, range: 18, pellets: 1, spread: 0.018, falloff: 8, type: 'quill', name: t('Plunksnų ašmenys', 'Feather blades') },
     ab: [
       { id: 'gust', name: t('Vėjo gūsis', 'Gust'), desc: t('Sparnų mostas nubloškia priešus ir nupučia sviedinius.', 'A wingbeat throws enemies back and blows away projectiles.'), cd: 12, cast: 0.25, v: { range: 10, arc: 0.75, push: 11, dmg: 12 } },
@@ -186,7 +186,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Viena silpna. Nuodai žaloja 20 %, o nagai ir kandžiai 8 % labiau.', 'Weak alone. Takes 20% more venom and 8% more claw damage.'),
     hp: 154, speed: 7, mv: { t90: 0.05, brake: 0.3, turn: 0.2 }, r: 0.45, h: 0.8, eye: 1.25, jump: 8.4, hop: true, swim: 1.2,
     resist: { claw: 1.08, venom: 1.2, quill: 0.88 },
-    atk: { kind: 'proj', dmg: 13.14, rate: 0.38, range: 17, speed: 24, falloff: 8, grav: 7, radius: 0.24, slow: 0.12, type: 'blunt', name: t('Lipnus burbulas', 'Sticky bubble') },
+    atk: { kind: 'proj', dmg: 13.14, rate: 0.38, range: 17, speed: 24, falloff: 8, grav: 7, radius: 0.24, slow: 0.12, down: true, type: 'blunt', name: t('Lipnus burbulas', 'Sticky bubble') },
     ab: [
       { id: 'fog', name: t('Pelkės rūkas', 'Marsh fog'), desc: t('Mestas rūko kamuolys 9 s užstoja vaizdą.', 'A thrown ball of fog blocks vision for 9 s.'), cd: 16, cast: 0.25, v: { speed: 19, r: 3.6, dur: 9 } },
       { id: 'pond', name: t('Gydanti kūdra', 'Healing pond'), desc: t('Aplink ją 4 s atsiranda kūdra, gydanti draugus.', 'A pond around her heals allies for 4 s.'), cd: 16, v: { r: 4.5, dur: 4, hps: 12 } },
