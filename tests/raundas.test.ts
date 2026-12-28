@@ -12,7 +12,7 @@ const mk = (n = 2) => { const w = new World({ map: 'coast', seed: 3, buyTime: 0,
 const run = (w: World, sec: number, f?: (t: number) => void) => { const all: Record<string, unknown>[] = []; for (let t = 0; t < sec * TICK; t++) { f?.(t); w.step(); all.push(...w.ev); w.ev = []; } return all; };
 const hold = (w: World, id: number, b = B.use) => { const p = w.get(id)!; w.input(p, { ...noInput(p.yaw, 0), b }); };
 
-it('kiaušinis atsiranda po 10 s centre, paimamas per 1 s, dedamas per 2 s ir išsirita per 25 s', () => {
+it('kiaušinis atsiranda po 10 s centre, paimamas per 1 s, dedamas per 2 s ir išsirita per 20 s', () => {
   const w = mk(), p = w.get(1)!, c = w.map.centre; run(w, 9.8); expect(w.egg.st).toBe('none'); run(w, 0.4); expect(w.egg.st).toBe('ground'); expect([w.egg.x, w.egg.z]).toEqual([c.x, c.z]);
   put(p, c.x, c.z); run(w, 0.9, () => hold(w, 1)); expect(w.egg.st).toBe('ground'); run(w, 0.2, () => hold(w, 1)); expect(w.egg.st).toBe('carried'); expect(w.egg.by).toBe(1);
   const s = w.map.sites[1]; put(p, s.x, s.z); run(w, 1.9, () => hold(w, 1)); expect(w.egg.st).toBe('carried'); run(w, 0.3, () => hold(w, 1)); expect(w.egg.st).toBe('placed');

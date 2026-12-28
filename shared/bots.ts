@@ -16,7 +16,7 @@ interface Mem { x: number; y: number; z: number; t: number; vx: number; vz: numb
 class Squad {
   mem = new Map<number, Mem>();
   /** Kuriuo keliu kas eina (0 šiaurė, 1 vidurys, 2 pietūs) ir į kurį Lizdą nešame. */
-  lane = new Map<number, number>(); nest = ''; nestAt = 0; go = 0; cede = false; back = false; brave = false; save = false; slot = new Map<number, number>();
+  lane = new Map<number, number>(); nest = ''; nestAt = 0; go = 0; cede = false; back = false; brave = false; save = false; lead = false; slot = new Map<number, number>();
 }
 
 class Bot {
@@ -57,7 +57,7 @@ export class Bots {
       if (w.mode === 'classic') {
         // du–trys per vidurį, likę apeina šonais; lėčiausi eina tiesiausiai
         const order = [...mates].sort((a, b) => ANIMALS[a.animal].speed - ANIMALS[b.animal].speed), form = [[1, 1, 1, 0, 2], [1, 1, 0, 0, 2], [1, 1, 2, 2, 0], [1, 1, 1, 1, 0], [1, 1, 1, 1, 2]][Math.floor(this.rnd() * 5)];
-        s.cede = this.rnd() < 0.35; s.brave = this.rnd() < 0.45;
+        s.cede = this.rnd() < 0.35; s.brave = this.rnd() < 0.3;
         order.forEach((p, i) => { s.lane.set(p.id, form[i % 5]); s.slot.set(p.id, i); });
       }
       for (const p of mates) { const b = this.bots.get(p.id); if (b) { this.buy(p); b.wp = 0; b.wpDone = false; b.fleeT = b.fleeCd = 0; b.dest = null; b.goal = -1; b.F = null; b.tgt = -1; b.yaw = p.yaw; b.px = p.x; b.pz = p.z; b.hold = false; } }
@@ -92,9 +92,9 @@ export class Bots {
     const theirs = e.st === 'placed' && e.team !== t ? RULES.warm - e.warm[e.team] : 99, behind = e.warm[t] <= e.warm[1 - t];
     if (s.cede && (e.st === 'placed' || (e.st === 'ground' && w.timer < RULES.live - RULES.eggAt - 9) || (e.st === 'carried' && e.team === t))) s.cede = false;
     // beviltiška: išsaugo save ir priedus kitam raundui
-    const save = A <= F - (s.brave ? 4 : 2) && w.score[1 - t] < w.win - 1;
-    s.back = !w.over && (save || ((A <= F - 2 || (A < F && A <= 2)) && theirs > 9 && !(behind && w.timer < 20)));
-    s.save = save;
+    const save = A <= F - (s.brave ? 3 : 2) && w.score[1 - t] < w.win - 1;
+    s.back = !w.over && (save || ((A <= F - 2 || (A < F && A <= 3)) && theirs > 9 && !(behind && w.timer < 20)));
+    s.save = save; s.lead = A > F; // turėdami persvarą neša kiaušinį, o ne vaikosi
   }
   private threat(t: 0 | 1, at: V3, r: number) { let n = 0; for (const m of this.squads[t].mem.values()) if (this.w.tick - m.t < 5 * TICK && dist2(m.x, m.z, at.x, at.z) < r) n++; return n; }
   private objective(p: Player, b: Bot): { at: V3; r: number; use?: boolean } {
@@ -211,7 +211,7 @@ export class Bots {
     }
     const flee = t < b.fleeT && !!q && D < 17;
     // pavadėlis: nesivaikome toli nuo tikslo
-    const leash = !q || D < 5 || w.mode !== 'classic' || w.over || dist2(q.x, q.z, obj.at.x, obj.at.z) < (w.egg.st === 'none' || s.back || s.cede ? 7 : w.egg.st === 'placed' && w.egg.team === p.team ? 10 : 13);
+    const leash = !q || D < 5 || w.mode !== 'classic' || w.over || dist2(q.x, q.z, obj.at.x, obj.at.z) < (w.egg.st === 'none' || s.back || s.cede || (s.lead && w.egg.st !== 'placed') ? 7 : w.egg.st === 'placed' && w.egg.team === p.team ? 8 : 13);
     // liūtas ir raganosis ne pirmi lenda į ugnį: laukia, kol kovą pradės kas nors kitas, ir smogia iš šono
     const late = (a.id === 'lion' || a.id === 'rhino') && !last && !w.over && !p.carry && !!q && D > 5.5;
     if (late && t - b.lateT > ticks(9)) b.lateT = t;
@@ -309,7 +309,7 @@ export class Bots {
   private steer(p: Player, b: Bot, at: V3, stop: number): { x: number; y: number; z: number; brk: boolean; up: boolean } | null {
     const w = this.w; if (dist2(p.x, p.z, at.x, at.z) < stop && Math.abs(p.y - at.y) < 1.5) return null;
     if (!b.dest || dist2(b.dest.x, b.dest.z, at.x, at.z) > 1.5 || b.mask !== w.broken || !b.F) {
-      b.goal = b.nav.node(at.x, at.y, at.z); b.dest = { x: at.x, y: at.y, z: at.z }; b.mask = w.broken; b.F = b.goal >= 0 ? b.nav.field(b.goal, w.broken) : null;
+      b.goal = b.nav.node(at.x + (p.team ? 1e-3 : -1e-3), at.y, at.z); b.dest = { x: at.x, y: at.y, z: at.z }; b.mask = w.broken; b.F = b.goal >= 0 ? b.nav.field(b.goal, w.broken) : null;
     }
     if (!b.F) return null;
     const n = b.nav.node(p.x, p.y, p.z); if (n < 0) return null;

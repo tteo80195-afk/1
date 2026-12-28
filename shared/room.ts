@@ -1,3 +1,4 @@
+import type { Limit } from './filtras.ts';
 import { ANIMAL_IDS, ANIMALS, ENERGY, type AnimalId } from './animals.ts';
 import { Bots, SKILLS } from './bots.ts';
 import { CAM } from './camera.ts';
@@ -15,7 +16,7 @@ type Timer = ReturnType<typeof setTimeout>;
 export interface RoomOpts { seed?: number; bots?: number; buyTime?: number; local?: boolean }
 
 export interface Client {
-  ws: Conn | null; id: number; token: string; name: string; room: Room | null; team: 0 | 1; animal: AnimalId | null; skin: number; ready: boolean;
+  ws: Conn | null; id: number; token: string; name: string; room: Room | null; team: 0 | 1; animal: AnimalId | null; skin: number; ready: boolean; again?: boolean; limit?: Limit;
   queue: Input[]; ack: number; credit: number; lost: number; rate: number; alive: boolean; empty: number; spect: number;
 }
 export const send = (c: Client, m: unknown) => { if (c.ws?.up()) c.ws.send(m); };
@@ -148,7 +149,7 @@ export class Room {
     if (w.tick % ticks(0.1) === 0) this.visCache.clear();
     if (w.ev.length) { for (const e of w.ev) { this.evq.push(e); if (e.k === 'kill' && (e.by as number) !== e.id) this.slain.set(e.id as number, { by: e.by as number, t: w.tick }); if (this.opts.local) { this.log.push({ tikas: w.tick, ...e }); if (this.log.length > 400) this.log.shift(); } } w.ev = []; }
     if (w.tick % NET === 0) { const ev = this.evq; this.evq = []; const base = this.shared(w); for (const c of this.clients) if (c.ws) this.snap(c, w, ev, base); }
-    if (w.phase === 'end') { this.overAt += DT; if (this.overAt > 14) this.finish(); }
+    if (w.phase === 'end') { this.overAt += DT; if (this.overAt > 14 && !this.opts.local) this.finish(); }
     const ms = performance.now() - t0; this.stepMs = this.stepMs * 0.95 + ms * 0.05; if (this.opts.local) { this.stepLog.push(ms); if (this.stepLog.length > 600) this.stepLog.shift(); }
   }
   private range(w: World) {
@@ -161,9 +162,11 @@ export class Room {
       const inp = noInput(Math.PI); if (move) { const dz = s.z + k - p.z; inp.mz = Math.max(-0.6, Math.min(0.6, -dz)); }
       w.input(p, inp);
     }
-    for (const c of this.clients) { const p = w.get(c.id); if (p) { p.ult = p.ultMax; if (w.tick % TICK === 0 && p.alive) p.hp = Math.min(p.maxHp, p.hp + 10); } }
+    for (const c of this.clients) { const p = w.get(c.id); if (p) { p.ult = p.ultMax; p.cdm = 0; p.cd = [0, 0, 0]; if (w.tick % TICK === 0 && p.alive) p.hp = Math.min(p.maxHp, p.hp + 10); } }
   }
-  private finish() { this.state = 'lobby'; this.w = null; this.bots = null; for (const c of this.clients) { c.ready = false; c.queue = []; } for (const c of [...this.clients]) if (c.lost) this.leave(c); if (!this.closed) this.lobby(); }
+  /** „Dar kartą“: kai to nori visi kambario žmonės, kitos rungtynės prasideda tuoj pat. */
+  again(c: Client) { if (this.w?.phase !== 'end') return; c.again = true; if (this.clients.every((q) => q.again || q.lost)) this.finish(); }
+  private finish() { this.state = 'lobby'; this.w = null; this.bots = null; for (const c of this.clients) { c.ready = !!c.again && !!c.animal; c.again = false; c.queue = []; } for (const c of [...this.clients]) if (c.lost) this.leave(c); if (!this.closed) { if (this.clients.length && this.clients.every((q) => q.ready)) this.start(); else this.lobby(); } }
   close() { this.closed = true; clearInterval(this.cd); if (this.timer) clearTimeout(this.timer); this.onEmpty(this); }
 
   // ------------------------------------------------------------ momentinė kopija klientui

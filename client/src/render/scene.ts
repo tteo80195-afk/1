@@ -62,7 +62,7 @@ export class MapView {
     if (m.water.length) { // visas vanduo – vienas paviršius; krantai minkštėja pagal išlietą kaukę
       const q = 4, W = Math.ceil(m.sx * q), H = Math.ceil(m.sz * q); let a = new Float32Array(W * H); for (const w of m.water) for (let z = Math.round(w.z0 * q); z < w.z1 * q; z++) for (let x = Math.round(w.x0 * q); x < w.x1 * q; x++) a[z * W + x] = 1;
       for (const st of [1, W, 1, W]) { const b = new Float32Array(W * H); for (let k = st * 3; k < a.length - st * 3; k++) { let v = 0; for (let e = -3; e <= 3; e++) v += a[k + e * st]; b[k] = v / 7; } a = b; }
-      const mk = new THREE.DataTexture(new Uint8Array(a.map((v) => v * 255)), W, H, THREE.RedFormat); mk.magFilter = mk.minFilter = THREE.LinearFilter; mk.needsUpdate = true; const th = this.theme, geo = new THREE.PlaneGeometry(m.sx, m.sz); geo.rotateX(-Math.PI / 2);
+      const mk = new THREE.DataTexture(new Uint8Array(a.map((v) => v * 255)), W, H, THREE.RedFormat); mk.magFilter = mk.minFilter = THREE.LinearFilter; mk.needsUpdate = true; this.own.push(mk); const th = this.theme, geo = new THREE.PlaneGeometry(m.sx, m.sz); geo.rotateX(-Math.PI / 2);
       const wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: this.time, c: { value: C(th.water) }, s: { value: new THREE.Vector2(m.sx, m.sz) }, mk: { value: mk }, sk: { value: C(th.sky[1]) } }, vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){vU=uv; vec4 q=modelMatrix*vec4(position,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: `uniform float t; uniform vec3 c, sk; uniform vec2 s; uniform sampler2D mk; varying vec2 vU; varying vec3 vW; float w(vec2 p){return sin(p.x*1.7+t*1.1+sin(p.y*1.3+t*.7)*1.4)*.5+sin(p.y*2.3-t*.9+sin(p.x*1.1)*1.7)*.5;} void main(){ vec2 p=vW.xz; float a=w(p),b=w(p*1.9+3.); float n=sin(p.x*2.1+sin(p.y*1.7)*1.3)*.5+sin(p.y*2.9+sin(p.x*2.3))*.5; float d=(texture2D(mk,p/s).r-.5)*2.2-.1-n*.12; if(d<0.)discard; float wv=.1+.07*sin(t*1.4+n*3.)+a*.05; float foam=smoothstep(wv+.12,wv*.4,d)*.9+smoothstep(.05,.0,abs(d-.5-.12*sin(t*.8+n*2.)-a*.08))*.28+smoothstep(.93,.99,a*.5+b*.5)*.4; vec3 v=normalize(cameraPosition-vW); float f=pow(1.-max(v.y,0.),3.); vec3 q=mix(c,sk,f*.75+.08*b); q=mix(q,vec3(1.),clamp(foam,0.,1.)*.75); gl_FragColor=vec4(q, mix(.72,.95,clamp(foam+f,0.,1.)));\n#include <colorspace_fragment>\n\n }` });
       const me = new THREE.Mesh(geo, wm); me.position.set(m.sx / 2, 0.1, m.sz / 2); this.group.add(me); this.water.push(me);
     }
@@ -149,7 +149,7 @@ export class MapView {
     if (sea) { const w = new THREE.Mesh(new THREE.PlaneGeometry(m.sx + R * 2, R), new THREE.MeshStandardMaterial({ color: this.theme.water, roughness: 0.25, metalness: 0.1 })); w.rotation.x = -Math.PI / 2; w.position.set(m.sx / 2, Y - 0.25, m.sz + 5 + R / 2); this.group.add(w); }
     this.group.add(landmarks(m, this.spins)); m.sites.forEach((s, i) => this.group.add(beam(s.x, s.z, i ? 0xa45cff : 0xffb21e, this.time)));
   }
-  private vanes: number[][] = [];
+  private vanes: number[][] = []; private own: THREE.Texture[] = [];
   /** Langai su langinėmis ir kampų lentos – tik ten, kur siena matoma. */
   private facade(s: Solid, g: Geo, open: (x: number, z: number) => boolean) {
     const W = C(0xf3ecdc), glass = C(0x2a3b46), warm = C(0xe0a552), sh = C([0x2f5a72, 0x7d2f24, 0x3e6b4f, 0xe5dcc6][s.id % 4]);
@@ -173,7 +173,7 @@ export class MapView {
     const x = new THREE.Mesh(g, m); x.position.set((s.x0 + s.x1) / 2, s.y1 / 2, (s.z0 + s.z1) / 2); this.barriers.add(x);
   }
   addIce(s: Solid) { const g = new THREE.BoxGeometry(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0, 6, 4, 1), p = g.getAttribute('position'), r = rng(s.id); for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.9) p.setY(i, p.getY(i) + (r() - 0.3) * 0.5); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xbfeaff, roughness: 0.12, transparent: true, opacity: 0.86, map: tex.ice(), emissive: 0x2a6f92, emissiveIntensity: 0.35, flatShading: true })); m.position.set((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2); m.castShadow = true; this.group.add(m); this.ice.set(s.id, m); }
-  removeIce(id: number) { const m = this.ice.get(id); if (m) { this.group.remove(m); this.ice.delete(id); } }
+  removeIce(id: number) { const m = this.ice.get(id); if (m) { this.group.remove(m); m.geometry.dispose(); this.ice.delete(id); } }
 
   // -------------------------------------------------------------- puošmenos
   private inst(g: THREE.BufferGeometry, m: THREE.Material, L: [number, number, number, number, number, THREE.Color?][], shadow = true) {
@@ -235,7 +235,7 @@ export class MapView {
     for (let i = 0; i < 170; i++) { const a = r() * 6.283, d = 1.5 + r() * 0.5, y = 0.05 + r() * 0.24 * (2 - Math.abs(d - 1.75) * 3); o.position.set(Math.cos(a) * d, y, Math.sin(a) * d); o.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.4, 0, a + (r() - 0.5) * 0.8, 'YXZ'); o.rotation.set(0, 0, 0); o.rotateY(-a + (r() - 0.5) * 0.7); o.rotateX(Math.PI / 2 + (r() - 0.5) * 0.35); o.scale.setScalar(0.7 + r() * 0.5); o.updateMatrix(); sticks.setMatrixAt(i, o.matrix); sticks.setColorAt(i, c.setHex([0x7a5a3a, 0x9a764c, 0x5f452e, 0xb08f5f][Math.floor(r() * 4)])); } sticks.castShadow = sticks.receiveShadow = true; g.add(sticks); g.position.set(s.x, 0, s.z); this.group.add(g); this.sites.set(s.id, g);
     // zonos riba ir raidė ant žemės
     const cv = document.createElement('canvas'), W = s.x1 - s.x0, H = s.z1 - s.z0, S = 48; cv.width = W * S; cv.height = H * S; const x = cv.getContext('2d')!; x.strokeStyle = 'rgba(255,190,80,.95)'; x.lineWidth = 9; x.setLineDash([42, 26]); x.strokeRect(12, 12, cv.width - 24, cv.height - 24); x.setLineDash([]); x.font = `900 ${S * 2.6}px "Big Shoulders Variable", sans-serif`; x.fillStyle = 'rgba(255,190,80,.9)'; x.textAlign = 'center'; for (const [px, py] of [[1.3, 2.3], [W - 1.3, H - 0.5]]) x.fillText(s.id, px * S, py * S);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const d = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); d.rotation.x = -Math.PI / 2; d.position.set((s.x0 + s.x1) / 2, 0.025, (s.z0 + s.z1) / 2); this.group.add(d);
+    const t = new THREE.CanvasTexture(cv); this.own.push(t); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const d = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); d.rotation.x = -Math.PI / 2; d.position.set((s.x0 + s.x1) / 2, 0.025, (s.z0 + s.z1) / 2); this.group.add(d);
   }
   private lights() {
     const th = this.theme; this.group.add(new THREE.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2])); const s = this.sun = new THREE.DirectionalLight(th.sun, th.sunI); this.group.add(s, s.target, this.barriers);
@@ -247,7 +247,7 @@ export class MapView {
   update(t: number, focus: THREE.Vector3) {
     this.time.value = t; for (const s of this.spins) s.o.rotation[s.ax] = t * s.v; const d = this.theme.sunDir, l = Math.hypot(...d), sn = (v: number) => Math.round(v * 2) / 2; this.sun.target.position.set(sn(focus.x), 0, sn(focus.z)); this.sun.position.set(this.sun.target.position.x + (d[0] / l) * 55, (d[1] / l) * 55, this.sun.target.position.z + (d[2] / l) * 55); this.sun.target.updateMatrixWorld();
   }
-  dispose() { this.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); const q = m.material as THREE.Material | undefined; if (q && !Array.isArray(q)) q.dispose(); }); this.sun.shadow.map?.dispose(); }
+  dispose() { this.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); const q = m.material as THREE.Material | undefined; if (q && !Array.isArray(q)) q.dispose(); }); this.sun.shadow.map?.dispose(); for (const t of this.own) t.dispose(); }
 }
 export function merge(L: THREE.BufferGeometry[]) {
   const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { let n = 0; for (const g of L) { if (!g.getAttribute(k) && k === 'normal') g.computeVertexNormals(); n += g.getAttribute(k).array.length; } const a = new Float32Array(n); let o = 0; for (const g of L) { a.set(g.getAttribute(k).array as Float32Array, o); o += g.getAttribute(k).array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, 3)); } return out;

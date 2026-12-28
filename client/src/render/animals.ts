@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { AnimalId } from '../../../shared/animals.ts';
-import { SKINS, type Skin } from '../../../shared/skins.ts';
+import { skinOf, type Skin } from '../../../shared/skins.ts';
 import { animalMaterial, Rig, type AnimalMat, type Sec, type Tag } from './rig.ts';
 
 type P = [number, number, number];
@@ -209,10 +209,12 @@ function frog(s: Skin): Model {
 
 const MAKE: Record<AnimalId, (s: Skin) => Model> = { lion, cobra: (s) => snake(s, true), anaconda: (s) => snake(s, false), bear, eagle, porcupine, rhino, chameleon, frog, mole };
 const cache = new Map<string, { m: Model; g: THREE.BufferGeometry }>();
+/** Po rungtynių sukurti kūnai pamirštami, kad atmintis neaugtų su kiekviena nauja išvaizda. */
+export const clearAnimals = () => { for (const c of cache.values()) c.g.dispose(); cache.clear(); };
 export interface AnimalMesh { id: AnimalId; model: Model; mesh: THREE.SkinnedMesh; bones: Map<string, THREE.Bone>; mat: AnimalMat; root: THREE.Group; rest: Map<string, THREE.Vector3> }
 export function makeAnimal(id: AnimalId, skin: number): AnimalMesh {
   const k = id + skin; let c = cache.get(k);
-  if (!c) { const s = SKINS[id][skin] ?? SKINS[id][0], m = MAKE[id](s); c = { m, g: m.rig.build(s) }; cache.set(k, c); }
+  if (!c) { const s = skinOf(id, skin), m = MAKE[id](s); c = { m, g: m.rig.build(s) }; c.g.userData.shared = true; cache.set(k, c); }
   const bs = c.m.rig.skeleton(), mat = animalMaterial(), mesh = new THREE.SkinnedMesh(c.g, mat), root = new THREE.Group();
   for (const b of bs) if (!b.parent) mesh.add(b);
   mesh.updateMatrixWorld(true);

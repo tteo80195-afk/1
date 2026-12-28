@@ -1,3 +1,4 @@
+import { free } from './free.ts';
 import * as THREE from 'three';
 import { ANIMALS, type AnimalId } from '../../../shared/animals.ts';
 import { clamp } from '../../../shared/math.ts';
@@ -36,7 +37,7 @@ interface ZoneV { o: THREE.Object3D; kind: string; x: number; y: number; z: numb
 const discMat = (c1: number, c2: number, style: number, time: { value: number }) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, uniforms: { a: { value: new THREE.Color(c1) }, b: { value: new THREE.Color(c2) }, t: time, o: { value: 1 }, st: { value: style } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `uniform vec3 a,b; uniform float t,o,st; varying vec2 v; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} void main(){ float r=length(v), g=atan(v.y,v.x); float e=.88+.1*sin(g*5.+n(v*3.)*4.)*.6; float w=smoothstep(e,e-.07,r); float f=n(v*4.+vec2(t*.35,-t*.22))*.6+n(v*9.-t*.4)*.4; vec3 c=mix(a,b,smoothstep(.35,.75,f)); float ring=smoothstep(.05,.0,abs(r-e+.04)); float al=w*(st>1.5?.35:.72)+ring*.8; if(st>.5&&st<1.5) c+=b*.6*pow(max(0.,sin(r*16.-t*5.)),6.)*w; gl_FragColor=vec4(c+b*ring*.5,al*o);\n#include <colorspace_fragment>\n\n}` });
 
 export class Fx {
-  g = new THREE.Group(); p: Particles; tmp: Tmp[] = []; zones = new Map<number, ZoneV>(); projs = new Map<number, { o: THREE.Object3D; kind: string; seen: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; grav: number }>(); time = { value: 0 }; frame = 0; private lines: THREE.Mesh[] = []; private cyl = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); shake = 0;
+  g = new THREE.Group(); p: Particles; tmp: Tmp[] = []; zones = new Map<number, ZoneV>(); projs = new Map<number, { o: THREE.Object3D; kind: string; seen: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; grav: number }>(); time = { value: 0 }; frame = 0; private lines: THREE.Mesh[] = []; private cyl = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); private shareCyl = (this.cyl.userData.shared = true); shake = 0;
   constructor(density: number) { this.p = new Particles(density); this.g.add(this.p.pts); this.cyl.rotateX(Math.PI / 2); this.cyl.translate(0, 0, 0.5); }
   private n(k: number) { return Math.max(1, Math.round(k * this.p.density)); }
   burst(x: number, y: number, z: number, n: number, o: Partial<PO> & { sp?: number; up?: number; colors?: number[]; spread?: number } = {}) { const sp = o.sp ?? 4; for (let i = 0; i < this.n(n); i++) { let a = S(), b = S(), c = S(); const l = Math.hypot(a, b, c) || 1, v = sp * (0.35 + R() * 0.65); a /= l; b /= l; c /= l; const w = o.spread ?? 0.1; this.p.add({ ...o, x: x + a * w, y: y + b * w, z: z + c * w, vx: a * v, vy: b * v + (o.up ?? 1), vz: c * v, life: (o.life ?? 0.5) * (0.6 + R() * 0.7), size: (o.size ?? 0.16) * (0.6 + R() * 0.8), color: o.colors ? o.colors[Math.floor(R() * o.colors.length)] : o.color, drag: o.drag ?? 2, spin: o.spin ?? S() * 5 }); } }
@@ -98,7 +99,7 @@ export class Fx {
         o.position.set(x, y, z); o.rotation.y = -yaw; this.g.add(o); v = { o, kind, x, y, z, r, anim, seen: 0, t, dur, emit: 0 }; this.zones.set(id, v); }
       v.x = x; v.y = y; v.z = z; v.t = t; v.seen = this.frame;
     }
-    for (const [id, v] of this.zones) if (v.seen !== this.frame) { this.g.remove(v.o); if (v.anim) this.g.remove(v.anim.a.root); if (v.kind === 'fog') this.burst(v.x, v.y + 1.4, v.z, 26, { color: 0xd4e6d6, kind: K.smoke, size: 1.6, a: 0.5, sp: 2.5, life: 1, spread: 2 }); this.zones.delete(id); }
+    for (const [id, v] of this.zones) if (v.seen !== this.frame) { this.g.remove(v.o); free(v.o); if (v.anim) { this.g.remove(v.anim.a.root); free(v.anim.a.root); } if (v.kind === 'fog') this.burst(v.x, v.y + 1.4, v.z, 26, { color: 0xd4e6d6, kind: K.smoke, size: 1.6, a: 0.5, sp: 2.5, life: 1, spread: 2 }); this.zones.delete(id); }
   }
   // ---------------------------------------------------------------- sviediniai
   syncProj(list: (number | string)[][]) {
@@ -107,7 +108,7 @@ export class Fx {
       if (!q) { const an = kind.startsWith('atk:') ? (kind.slice(4) as AnimalId) : null; let o: THREE.Object3D; const ball = (c: number, r: number, e = 0.6) => new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: e, roughness: 0.25 })); if (an === 'frog') { o = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 9), new THREE.MeshStandardMaterial({ color: 0x9fe8d0, emissive: 0x3fbf9a, emissiveIntensity: 0.4, transparent: true, opacity: 0.75, roughness: 0.05 })); } else if (an) { o = ball(0xa6e03a, 0.13, 0.9); o.scale.set(1, 1, 2.4); } else if (kind === 'stampede') o = new THREE.Group(); else o = ball({ pool: 0x9be03a, burst: 0xff5f8f, fog: 0xcfe6d6, mud: 0x6b4a30 }[kind] ?? 0xffffff, 0.24, 0.35);
         q = { o, kind, seen: f, x, y, z, vx, vy, vz, grav: an ? ANIMALS[an].atk.grav ?? 0 : kind === 'stampede' ? 0 : 15 }; this.g.add(o); this.projs.set(id, q); }
       Object.assign(q, { x, y, z, vx, vy, vz, seen: f }); }
-    for (const [id, q] of this.projs) if (q.seen !== f) { this.g.remove(q.o); this.projs.delete(id); }
+    for (const [id, q] of this.projs) if (q.seen !== f) { this.g.remove(q.o); free(q.o); this.projs.delete(id); }
   }
   update(dt: number, theme: string) {
     this.time.value += dt; this.shake = Math.max(0, this.shake - dt * 2.4);
@@ -123,7 +124,7 @@ export class Fx {
         case 'mud': ev(5, () => { const [x, z] = at(0.8); this.p.add({ x, y: v.y + 0.08, z, vy: 0.4, size: 0.2, color: 0x8a6a45, life: 0.7, a: 0.8 }); }); break;
         default: v.emit = 0;
       } }
-    for (let i = this.tmp.length - 1; i >= 0; i--) { const t = this.tmp[i]; t.t += dt; if (t.t >= t.dur) { this.g.remove(t.o); if ((t.o as unknown as { pool?: boolean }).pool) this.lines.push(t.o as THREE.Mesh); else t.o.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry && m.geometry !== this.cyl) m.geometry.dispose(); }); this.tmp.splice(i, 1); } else t.f(t.o, t.t / t.dur); }
+    for (let i = this.tmp.length - 1; i >= 0; i--) { const t = this.tmp[i]; t.t += dt; if (t.t >= t.dur) { this.g.remove(t.o); if ((t.o as unknown as { pool?: boolean }).pool) this.lines.push(t.o as THREE.Mesh); else free(t.o); this.tmp.splice(i, 1); } else t.f(t.o, t.t / t.dur); }
     this.p.update(dt); void theme;
   }
 }

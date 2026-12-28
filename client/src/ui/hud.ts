@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { TRIM_AT, Tracker } from '../pazanga.ts';
+import { TRIMS } from '../../../shared/skins.ts';
 import { ANIMALS, ITEMS, SLOTS, type AnimalId } from '../../../shared/animals.ts';
 import { clamp, wrap } from '../../../shared/math.ts';
 import { F } from '../../../shared/protocol.ts';
@@ -10,18 +12,19 @@ import { cls, h, set } from './dom.ts';
 import { icon } from './icons.ts';
 
 const V = new THREE.Vector3();
-export interface HudHost { lessonDone?: (a: AnimalId) => void; portrait(a: AnimalId, s: number): string; send(m: Record<string, unknown> & { t: string }): void; play(s: string): void; relock(): void }
+export interface HudHost { again: () => void; local: boolean; lessonDone?: (a: AnimalId) => void; portrait(a: AnimalId, s: number): string; send(m: Record<string, unknown> & { t: string }): void; play(s: string): void; relock(): void }
 /** Žaidimo ekrano sąsaja. Atnaujinama kas kadrą, bet DOM keičiama tik pasikeitus reikšmei. */
 export class HudView {
-  root: HTMLElement; private e: Record<string, HTMLElement> = {}; private feed: HTMLElement; private labels = new Map<number, { el: HTMLElement; bar: HTMLElement; ghost: HTMLElement; name: HTMLElement }>(); private nums: HTMLElement[] = []; private map: HTMLCanvasElement; private mapBase: HTMLCanvasElement | null = null; shopOpen = false; boardOpen = false; private ab: { root: HTMLElement; cd: HTMLElement; n: HTMLElement }[] = []; private abFor = ''; private bannerT = 0; private lastTime = -1; private alive = ''; private shopKey = ''; private boardKey = ''; chat: HTMLElement; chatIn: HTMLInputElement; private marks: HTMLElement[] = []; private dirs: HTMLElement[] = [];
+  root: HTMLElement; private e: Record<string, HTMLElement> = {}; private feed: HTMLElement; private labels = new Map<number, { el: HTMLElement; bar: HTMLElement; ghost: HTMLElement; name: HTMLElement; off: number; w: number }>(); private nums: HTMLElement[] = []; private map: HTMLCanvasElement; private mapBase: HTMLCanvasElement | null = null; shopOpen = false; boardOpen = false; private ab: { root: HTMLElement; cd: HTMLElement; n: HTMLElement }[] = []; private abFor = ''; private bannerT = 0; private lastTime = -1; private alive = ''; private shopKey = ''; private boardKey = ''; chat: HTMLElement; chatIn: HTMLInputElement; private marks: HTMLElement[] = []; private dirs: HTMLElement[] = [];
   constructor(public g: Game, private host: HudHost) {
+    this.track = new Tracker(g);
     const m = (k: string, sel: string, a: Record<string, unknown> = {}, ...c: (Node | string)[]) => (this.e[k] = h(sel, a, ...c));
     this.map = document.createElement('canvas'); this.map.width = 440; this.map.height = 300; this.map.className = 'mini';
     this.feed = h('div.feed'); this.chat = h('div.chatlog'); this.chatIn = h('input.chatin', { maxLength: 120, placeholder: t('Rašyk ir spausk Enter', 'Type and press Enter') }) as HTMLInputElement; this.chatIn.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { if (this.chatIn.value.trim()) host.send({ t: 'chat', m: this.chatIn.value }); this.closeChat(); } if (ev.key === 'Escape') this.closeChat(); });
     this.root = h('div.hud', {},
       m('blind', 'div.blind'), m('hurt', 'div.hurt'), m('labels', 'div.labels'), m('nums', 'div.nums'),
       h('div.top', {}, m('tA', 'div.team.us'), h('div.clock', {}, h('div.scores', {}, m('sA', 'b.us'), m('time', 'span.time'), m('sB', 'b.them')), m('sub', 'div.sub')), m('tB', 'div.team.them')),
-      h('div.tl', {}, this.map, m('role', 'div.role')), this.feed,
+      h('div.tl', {}, this.map, m('role', 'div.role'), m('meter', 'div.meter')), this.feed,
       h('div.warm', {}, h('div.us', {}, m('wA', 'i')), h('div.them', {}, m('wB', 'i'))), m('cross', 'div.cross', { html: '<i></i><i></i><i></i><i></i><b></b>' }), m('hit', 'div.hitm', { html: '<i></i><i></i><i></i><i></i>' }), m('dirs', 'div.dirs'),
       m('use', 'div.use', {}, m('useT', 'span'), h('div.bar', {}, m('useB', 'i'))), m('prompt', 'div.prompt'), m('banner', 'div.banner'), m('objective', 'div.wmark'),
       h('div.bl', {}, m('face', 'div.face'), h('div.vit', {}, h('div.nm', {}, m('name', 'b'), m('fx', 'span.fxs')), h('div.hpbar', {}, m('hpG', 'i.ghost'), m('hpB', 'i.hp'), m('arB', 'i.ar')), h('div.hpn', {}, m('hp', 'strong'), m('ar', 'span'), m('money', 'span.money')))),
@@ -34,7 +37,9 @@ export class HudView {
 
   // ------------------------------------------------------------ pranešimai
   banner(big: string, small: string, tone = '', dur = 3) { if (this.g.map.id === 'pamoka') return; const b = this.e.banner; b.className = 'banner on ' + tone; b.replaceChildren(h('strong', {}, big), h('span', {}, small)); this.bannerT = dur; }
+  private track!: Tracker;
   event(e: GameEvent) {
+    this.track.event(e);
     const g = this.g, n = (k: string) => e[k] as number, nm = (i: number) => g.ents.get(i);
     switch (e.k) {
       case 'kill': { const v = nm(n('id')), b = nm(n('by')); if (!v) break; const chip = (q: Ent) => h('span.who' + (q.info.team === g.team ? '.us' : '.them') + (q.info.id === g.me ? '.me' : ''), {}, h('img', { src: this.host.portrait(q.info.animal, q.info.skin), alt: '' }), q.info.name); const abn = b && ANIMALS[b.info.animal].ab.find((a) => a.id === e.how); const r = h('div.kf', {}, b && b !== v ? chip(b) : '', h('span.how', { html: icon(abn ? abn.id : e.how === 'poison' ? 'pool' : 'atk') + (e.head ? `<em title="${t('iš nugaros', 'from behind')}">↩</em>` : '') }), chip(v)); this.feed.prepend(r); setTimeout(() => r.classList.add('out'), 5500); setTimeout(() => r.remove(), 6000); while (this.feed.children.length > 5) this.feed.lastChild!.remove(); if (n('by') === g.me && n('id') !== g.me) this.banner(t('Partrenktas', 'Knocked out'), `${v.info.name} · ${tl(ANIMALS[v.info.animal].kind)}`, 'kill', 1.4); if (n('id') === g.me) this.deathCard(); break; }
@@ -86,7 +91,21 @@ export class HudView {
     return ([g.team, 1 - g.team] as const).map((tm, i) => h('section' + (i ? '.them' : '.us'), {}, h('h3', {}, i ? t('Priešai', 'Enemies') : t('Mūsų komanda', 'Our team'), h('span', {}, String(g.hud.score[tm]))), h('table', {}, h('thead', {}, h('tr', {}, ...['', t('Partr.', 'KO'), t('Kritimai', 'Falls'), t('Pagalba', 'Assists'), t('Žala', 'Damage'), t('Priedai', 'Items'), t('Lašai', 'Drops')].map((x) => h('th', {}, x)))), h('tbody', {}, ...[...g.ents.values()].filter((e) => e.info.team === tm).sort((a, b) => b.k * 3 + b.as - a.k * 3 - a.as).map(row)))));
   }
   onLeave: () => void = () => {};
-  private showEnd(win: boolean) { setTimeout(() => { const g = this.g, best = [...g.ents.values()].sort((a, b) => b.dmg + b.k * 60 - a.dmg - a.k * 60)[0]; this.g.ctl.unlock(); this.e.end.className = 'endscr on ' + (win ? 'win' : 'loss'); this.e.end.replaceChildren(h('div.etitle', {}, h('strong', {}, win ? t('Pergalė', 'Victory') : t('Pralaimėjimas', 'Defeat')), h('span', {}, `${g.hud.score[g.team]} : ${g.hud.score[1 - g.team]}`)), best ? h('div.mvp', {}, h('img', { src: this.host.portrait(best.info.animal, best.info.skin), alt: '' }), h('div', {}, h('small', {}, t('Mačo žvėris', 'Beast of the match')), h('b', {}, best.info.name), h('span', {}, `${best.k} ${t('partrenkti', 'knock-outs')}, ${best.dmg} ${t('žalos', 'damage')}`))) : '', h('div.panel.etab', {}, ...this.tables()), h('div.ebtn', {}, h('button.btn', { onclick: () => this.onLeave() }, t('Į meniu', 'Back to menu')), h('span', {}, t('Kambarys lieka atviras – netrukus grįšite į laukiamąjį.', 'The room stays open – you will return to the lobby soon.')))); }, 1800); }
+  private showEnd(win: boolean) {
+    const r = this.track.finish(win); setTimeout(() => {
+      const g = this.g; if (!this.root.isConnected) return; const all = [...g.ents.values()], best = [...all].sort((a, b) => b.dmg + b.k * 60 - a.dmg - a.k * 60)[0], who = r?.moment ? g.ents.get(r.moment.id) ?? best : best; g.ctl.unlock(); this.host.play(win ? 'ready' : 'click');
+      const num = (l: string, v: number, a: number | undefined, d = 0) => h('div.mnum', {}, h('b', {}, String(v)), h('span', {}, l), h('small' + (a !== undefined && v > a ? '.up' : ''), {}, a === undefined ? t('pirmas kartas', 'first time') : `${t('vidurkis', 'average')} ${a.toFixed(d).replace('.', getLang() === 'lt' ? ',' : '.')}`));
+      cls(this.root, 'ended', true); const E = this.e.end; E.className = 'endscr on ' + (win ? 'win' : 'loss'); E.replaceChildren(
+        h('div.etitle', {}, h('strong', {}, win ? t('Pergalė', 'Victory') : t('Pralaimėjimas', 'Defeat')), h('span', {}, `${g.hud.score[g.team]} : ${g.hud.score[1 - g.team]}`)),
+        who ? h('div.mvp', {}, h('img', { src: this.host.portrait(who.info.animal, who.info.skin), alt: '' }), h('div', {}, h('small', {}, r?.moment ? t('Geriausias momentas', 'Best moment') : t('Rungtynių žvėris', 'Beast of the match')), h('b', {}, who.info.name), h('span', {}, r?.moment ? r.moment.text : `${who.k} ${t('partrenkti', 'knock-outs')}, ${who.dmg} ${t('žalos', 'damage')}`))) : '',
+        r ? h('div.mine', {}, h('div.mynums', {}, num(t('partrenkti', 'knock-outs'), r.me.k, r.avg?.k, 1), num(t('žalos', 'damage'), r.me.dmg, r.avg?.dmg), num(t('kiaušinio darbai', 'egg jobs'), r.me.egg, r.avg?.egg, 1)),
+          h('div.mast', {}, h('img', { src: this.host.portrait(r.animal, g.my?.info.skin ?? 0), alt: '' }), h('div', {}, h('b', {}, `${tl(ANIMALS[r.animal].kind)} · ${r.to.l} ${t('lygis', 'level')}`), h('i.xp', { style: `--v:${Math.round(r.to.part * 100)}%` }), h('small', {}, r.to.l > r.from.l ? (TRIM_AT.includes(r.to.l) ? `${t('Atrakintas apvadas', 'Trim unlocked')}: ${tl(TRIMS[TRIM_AT.indexOf(r.to.l)].name)}` : t('Naujas lygis!', 'New level!')) : `+${r.gain} ${t('patirties', 'experience')}`))),
+          h('ul.chs', {}, ...r.ch.map((c) => h('li' + (c.done ? '.ok' : ''), {}, h('span', {}, c.text), h('b', {}, c.done ? t('Įvykdyta', 'Done') : `${c.n}/${c.goal}`), h('i.xp', { style: `--v:${Math.round((c.n / c.goal) * 100)}%` }))))) : '',
+        h('div.panel.etab', {}, ...this.tables()),
+        h('div.ebtn', {}, h('button.btn.big', { 'data-act': 'again', onclick: (ev: Event) => { this.host.play('click'); const b = ev.currentTarget as HTMLButtonElement; if (!this.host.local) { b.disabled = true; b.textContent = t('Laukiam kitų', 'Waiting for others'); } this.host.again(); } }, t('Dar kartą', 'Play again')), h('button.btn.alt', { onclick: () => this.onLeave() }, t('Į meniu', 'Back to menu')), this.host.local ? '' : h('span', {}, t('Po kelių sekundžių kambarys grįš į laukiamąjį.', 'The room returns to the lobby in a few seconds.'))));
+      E.querySelector<HTMLElement>('[data-act=again]')?.focus();
+    }, 1500);
+  }
 
   // ------------------------------------------------------------ kadras
   private proj(x: number, y: number, z: number, w: number, hh: number) { V.set(x, y, z).project(this.g.cam); return V.z > 1 ? null : { x: (V.x * 0.5 + 0.5) * w, y: (-V.y * 0.5 + 0.5) * hh }; }
@@ -99,7 +118,7 @@ export class HudView {
     // savo būsena
     const c = me?.cur ?? [], hp = alive ? c[10] ?? 0 : 0, ar = alive ? c[11] ?? 0 : 0, mh = c[14] || a.hp; set(E.hp, String(hp)); set(E.ar, ar ? `+${ar}` : ''); E.hpB.style.width = `${(hp / mh) * 100}%`; E.hpG.style.width = `${(hp / mh) * 100}%`; E.arB.style.width = `${Math.min(100, (ar / mh) * 100)}%`; cls(E.hpB, 'low', hp / mh < 0.35); const ik = g.mode === 'classic' ? H.it.join() + H.drops + getLang() : ''; if (E.money.dataset.k !== ik) { E.money.dataset.k = ik; E.money.replaceChildren(...(ik ? [...ITEMS.filter((i) => H.it[i.slot] === i.lvl).map((i) => h('span.oi', { html: icon(i.id), title: tl(i.name) })), h('i.drop'), String(H.drops)] : [])); } const fk = p.animal + (me?.info.skin ?? 0) + getLang(); if (E.face.dataset.k !== fk && me) { E.face.dataset.k = fk; E.face.replaceChildren(h('img', { src: this.host.portrait(p.animal, me.info.skin), alt: '' })); E.name.textContent = a.name; }
     const fx: string[] = []; if (me) { const f = me.f; if (f & F.poison) fx.push(t('nuodai', 'poison')); if (f & F.slow) fx.push(t('sulėtintas', 'slowed')); if (f & F.stun) fx.push(t('apsvaigęs', 'stunned')); if (f & F.reveal) fx.push(t('matomas', 'revealed')); if (f & (F.invis | F.camo)) fx.push(t('nematomas', 'hidden')); if (f & F.guard) fx.push(t('skydas', 'guarded')); if (f & F.haste) fx.push(t('greitas', 'hasted')); if (f & F.egg) fx.push(t('neši kiaušinį', 'carrying egg')); if (f & F.wind) fx.push(t('užsimoji', 'winding up')); } set(E.fx, alive ? fx.join(' · ') : '');
-    this.abilities(alive); cls(this.root, 'dead', !alive && g.hud.phase !== 'end');
+    this.abilities(alive); cls(this.root, 'shopping', this.shopOpen); cls(this.root, 'dead', !alive && g.hud.phase !== 'end');
     // taikiklis
     const cr = E.cross; cls(cr, 'melee', a.atk.kind === 'melee'); cls(cr, 'off', !alive || H.phase === 'end'); cr.style.color = settings.cross; const sp = 5 + Math.min(16, Math.hypot(p.vx, p.vz) * 0.5 + (a.atk.spread ?? 0) * 190 + g.kick * 16); cr.style.setProperty('--g', `${sp}px`);
     const hm = E.hit; cls(hm, 'on', g.hitT < 0.18); cls(hm, 'head', g.hitHead); cls(hm, 'kill', g.hitKill && g.hitT < 0.4);
@@ -114,17 +133,28 @@ export class HudView {
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) cls(E.banner, 'on', false); }
     E.blind.style.opacity = String(alive ? clamp(H.blind * 2.4, 0, 1) : 0); const low = alive ? clamp(1 - hp / (mh * 0.4), 0, 1) * 0.55 : 0; E.hurt.style.opacity = String(Math.max(low, me && me.hurtT < 0.35 ? 0.7 * (1 - me.hurtT / 0.35) : 0)); cls(E.hurt, 'poison', !!(me && me.f & F.poison && alive));
     const sq = !alive && g.spect !== -1 ? g.ents.get(g.spect) : null; set(E.spect, !alive && H.phase !== 'end' ? (sq ? `${t('Stebi', 'Watching')}: ${sq.info.name} · ${tl(ANIMALS[sq.info.animal].kind)}  –  ${t('spustelėk kitam', 'click for next')}` : g.mode !== 'classic' ? `${t('Atgimsti po', 'Respawn in')} ${Math.max(0, Math.ceil(H.respawn))}` : '') : '');
-    this.shop(); this.board(); this.minimap(); this.lesson(); set(E.perf, settings.fps ? perf : '');
+    this.shop(); this.board(); this.minimap(); this.lesson(); this.meter(dt); set(E.perf, settings.fps ? perf : '');
   }
   private abilities(alive: boolean) {
     const g = this.g, p = g.pred, a = ANIMALS[p.animal], key = p.animal + getLang() + JSON.stringify(settings.binds); if (this.abFor !== key) { this.abFor = key; this.ab = []; this.e.abs.replaceChildren(...a.ab.map((ab, i) => { const cd = h('i.cd'), n = h('b.n'); const root = h('div.ab' + (i === 3 ? '.ult' : ''), { title: tl(ab.name) }, h('span.aic', { html: icon(ab.id) }), cd, n, h('kbd', {}, keyName(settings.binds[(['q', 'e', 'c', 'x'] as const)[i]]))); this.ab.push({ root, cd, n }); return root; })); }
-    this.ab.forEach((q, i) => { const ab = a.ab[i]; if (i === 3) { const u = clamp(p.ult / p.ultMax, 0, 1); q.cd.style.setProperty('--p', `${(1 - u) * 100}%`); cls(q.root, 'ready', u >= 1 && alive); cls(q.root, 'active', p.ultT > 0.2); set(q.n, u >= 1 ? '' : `${Math.floor(u * 100)}`); return; } const cd = p.cd[i]; q.cd.style.setProperty('--p', `${clamp(cd / (ab.cd * p.cdm), 0, 1) * 100}%`); set(q.n, cd > 0.05 ? (cd < 3 ? cd.toFixed(1) : String(Math.ceil(cd))) : ''); cls(q.root, 'none', cd > 0.05); });
+    this.ab.forEach((q, i) => { const ab = a.ab[i]; if (i === 3) { const u = clamp(p.ult / p.ultMax, 0, 1); q.cd.style.setProperty('--p', `${(1 - u) * 100}%`); cls(q.root, 'ready', u >= 1 && alive); cls(q.root, 'active', p.ultT > 0.2); set(q.n, u >= 1 ? '' : `${Math.floor(u * 100)}`); return; } const cd = p.cd[i]; q.cd.style.setProperty('--p', `${(cd > 0 ? clamp(cd / Math.max(0.1, ab.cd * p.cdm), 0, 1) : 0) * 100}%`); set(q.n, cd > 0.05 ? (cd < 3 ? cd.toFixed(1) : String(Math.ceil(cd))) : ''); cls(q.root, 'none', cd > 0.05); });
   }
   private nameplates(w: number, hh: number) {
     const g = this.g; for (const [id, L] of this.labels) if (!g.ents.has(id)) { L.el.remove(); this.labels.delete(id); }
-    for (const e of g.ents.values()) { let L = this.labels.get(e.info.id); if (!L) { const bar = h('i.f'), ghost = h('i.gh'), name = h('span'); const el = h('div.np', {}, name, h('div.b', {}, ghost, bar)); this.e.labels.append(el); L = { el, bar, ghost, name }; this.labels.set(e.info.id, L); }
-      const ally = e.info.team === g.team, on = e.info.id !== g.me && e.seen && !!(e.f & F.alive) && !(e.f & F.burrow) && e.alpha > 0.35 && g.spect !== e.info.id && (ally || e.hurtT < 3 || !!(e.f & F.reveal)); const q = on ? this.proj(e.pose.x, e.pose.y + ANIMALS[e.info.animal].h * 1.15 + (e.pose.rear ? 0.9 : 0.45), e.pose.z, w, hh) : null; if (!q) { if (L.el.style.display !== 'none') L.el.style.display = 'none'; continue; }
-      const d = g.cam.position.distanceTo(V.set(e.pose.x, e.pose.y, e.pose.z)); L.el.style.display = ''; L.el.className = 'np ' + (ally ? 'us' : 'them') + (e.f & F.reveal && !ally ? ' rev' : ''); set(L.name, e.info.name + (e.f & F.egg ? ' ◆' : '')); const u = `${((e.cur[10] ?? 0) / (e.cur[14] || 1)) * 100}%`; L.bar.style.width = u; L.ghost.style.width = u; L.el.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%) scale(${clamp(1.15 - d * 0.012, 0.62, 1.1)})`; }
+    const show: { L: { el: HTMLElement; off: number }; x: number; y: number; d: number; k: number; w: number }[] = [];
+    for (const e of g.ents.values()) { let L = this.labels.get(e.info.id); if (!L) { const bar = h('i.f'), ghost = h('i.gh'), name = h('span'); const el = h('div.np', {}, name, h('div.b', {}, ghost, bar)); this.e.labels.append(el); L = { el, bar, ghost, name, off: 0, w: 0 }; this.labels.set(e.info.id, L); }
+      const ally = e.info.team === g.team, on = e.info.id !== g.me && e.seen && !!(e.f & F.alive) && !(e.f & F.burrow) && e.alpha > 0.35 && g.spect !== e.info.id && (ally || e.hurtT < 3 || !!(e.f & F.reveal)); const q = on ? this.proj(e.pose.x, e.pose.y + ANIMALS[e.info.animal].h * 1.15 + (e.pose.rear ? 0.9 : 0.45), e.pose.z, w, hh) : null; if (!q || q.x < -80 || q.x > w + 80 || q.y < -40 || q.y > hh + 60) { if (L.el.style.display !== 'none') L.el.style.display = 'none'; L.off = 0; continue; }
+      const d = g.cam.position.distanceTo(V.set(e.pose.x, e.pose.y, e.pose.z)); L.el.style.display = ''; const cl = 'np ' + (ally ? 'us' : 'them') + (e.f & F.reveal && !ally ? ' rev' : '') + (d > 32 && !(e.f & F.egg) ? ' far' : ''); if (L.el.className !== cl) L.el.className = cl; const nm = e.info.name + (e.f & F.egg ? ' ◆' : ''); if (L.name.textContent !== nm) { set(L.name, nm); L.w = Math.max(64, nm.length * 8.6); } const u = `${((e.cur[10] ?? 0) / (e.cur[14] || 1)) * 100}%`; L.bar.style.width = u; L.ghost.style.width = u;
+      const k = clamp(1.22 - d * 0.021, 0.5, 1.1); show.push({ L, x: q.x, y: q.y, d, k, w: (d > 32 ? 64 : L.w) * k }); }
+    // arčiausias lieka vietoje, tolimesni pakyla virš jo, kad užrašai nesiliestų
+    show.sort((p, q) => p.d - q.d); const box: { x: number; y: number; w: number; h: number }[] = [];
+    for (const s of show) { const H = 27 * s.k; let y = s.y, n = 0; for (let again = true; again && n < 8; n++) { again = false; for (const b of box) if (Math.abs(b.x - s.x) < (b.w + s.w) / 2 + 4 && y > b.y - b.h - 2 && y - H < b.y + 2) { y = b.y - b.h - 3; again = true; } } s.L.off += (y - s.y - s.L.off) * 0.3; if (Math.abs(y - s.y - s.L.off) < 0.5) s.L.off = y - s.y; box.push({ x: s.x, y, w: s.w, h: H }); s.L.el.style.transform = `translate(${s.x}px,${s.y + s.L.off}px) translate(-50%,-100%) scale(${s.k})`; }
+  }
+  /** Poligono žalos skaitiklis: serija baigiasi po 4 s be smūgio. */
+  private meterKey = '';
+  private meter(dt: number) {
+    const g = this.g, M = g.meter; if (g.mode !== 'range') return; M.idle += dt; const T = Math.max(1, M.t1 - M.t0), k = [M.sum | 0, M.n, M.max | 0, T.toFixed(1), getLang()].join(); if (k === this.meterKey) return; this.meterKey = k;
+    this.e.meter.replaceChildren(h('strong', {}, String(Math.round(M.sum / T))), h('span', {}, t('žalos per sekundę', 'damage per second')), h('dl', {}, ...([[t('Iš viso', 'Total'), Math.round(M.sum)], [t('Smūgių', 'Hits'), M.n], [t('Didžiausias', 'Biggest'), Math.round(M.max)], [t('Trukmė', 'Time'), M.n ? T.toFixed(1) + ' s' : '–']] as const).flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, String(b))])), h('p', {}, t('Gebėjimai čia be laukimo.', 'No cooldowns here.')));
   }
   private lsKey = ''; private lsAt = 0;
   /** Pamoka: vienas darbas, iki šešių žodžių ir nupieštas klavišas. */
@@ -152,8 +182,8 @@ export class HudView {
   }
   private worldMarks(w: number, hh: number) {
     const g = this.g, H = g.hud, W = this.e.objective; const place = (el: HTMLElement, x: number, y: number, z: number) => { const v = V.set(x, y, z).project(g.cam), back = v.z > 1; let sx = v.x, sy = v.y; if (back) { sx = -sx; sy = -1; } sx = clamp(sx, -0.92, 0.92); sy = clamp(sy, -0.7, 0.74); el.style.transform = `translate(${(sx * 0.5 + 0.5) * w}px,${(-sy * 0.5 + 0.5) * hh}px) translate(-50%,-50%)`; };
-    const items: { k: string; x: number; y: number; z: number; c: string }[] = []; if (g.lesson) { if (g.lesson[0] < 8) items.push({ k: '◆', x: g.lesson[2], y: 2.6, z: g.lesson[3], c: 'egg' }); } else if (H.phase === 'live' && g.mode === 'classic') { const e = H.egg, q = e.st === 'carried' ? g.ents.get(e.by) : null, seen = q && (q.info.team === g.team || q.seen); if (e.st !== 'done' && (e.st !== 'carried' || (seen && e.by !== g.me))) items.push({ k: e.st === 'none' ? `◆ ${Math.max(1, Math.ceil(e.t))} s ·` : '◆', x: q ? q.pose.x : e.x, y: (q ? q.pose.y : e.y) + 2.2, z: q ? q.pose.z : e.z, c: e.team === g.team ? 'ours' : e.team >= 0 ? 'theirs' : 'egg' }); if (e.st === 'carried' && e.team === g.team) for (const s of g.map.sites) items.push({ k: tl(s.name), x: s.x, y: 3, z: s.z, c: 'site' }); } else if (g.mode === 'quick') items.push({ k: '◆', x: g.map.centre.x, y: 4, z: g.map.centre.z, c: H.cap.own === g.team ? 'ours' : H.cap.own >= 0 ? 'theirs' : 'egg' });
-    while (W.childElementCount < items.length) W.append(h('div.wm')); [...W.children].forEach((c, i) => { const el = c as HTMLElement, it = items[i]; el.style.display = it ? '' : 'none'; if (!it) return; const d = Math.round(Math.hypot(it.x - g.pred.x, it.z - g.pred.z)); el.className = 'wm ' + it.c; set(el, `${it.k} ${d}`); place(el, it.x, it.y, it.z); });
+    const G = g.guide.goal, items: { k: string; x: number; y: number; z: number; c: string }[] = []; if (G) items.push({ k: G.text, x: G.x, y: G.y + 2.3, z: G.z, c: G.c + ' main' }); if (g.mode === 'classic' && !g.lesson && H.egg.by === g.me && G) for (const s of g.map.sites) if (Math.hypot(s.x - G.x, s.z - G.z) > 3) items.push({ k: tl(s.name), x: s.x, y: 3, z: s.z, c: 'site' });
+    while (W.childElementCount < items.length) W.append(h('div.wm')); [...W.children].forEach((c, i) => { const el = c as HTMLElement, it = items[i]; el.style.display = it ? '' : 'none'; if (!it) return; const d = Math.round(Math.hypot(it.x - g.pred.x, it.z - g.pred.z)); el.className = 'wm ' + it.c; set(el, `${it.k}${it.k ? ' · ' : ''}${d} m`); place(el, it.x, it.y, it.z); });
     this.marks.forEach((el, i) => { const m = g.marks[i]; el.style.display = m ? '' : 'none'; if (m) place(el, m.x, m.y + 0.6, m.z); });
   }
   private minimap() {

@@ -23,18 +23,21 @@ const http = createServer((q, r) => {
   if (path.startsWith('/assets/')) r.setHeader('cache-control', 'public, max-age=31536000, immutable');
   createReadStream(f).pipe(r);
 });
+const MAX_CONN = 500, MAX_IP = 40; const ips = new Map<string, number>(); // iš vieno adreso (klasė, šeima) – iki 40 langų
 const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 4096, perMessageDeflate: false });
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, q) => {
+  const ip = q.socket.remoteAddress ?? '', had = ips.get(ip) ?? 0; if (wss.clients.size > MAX_CONN || had >= MAX_IP) return ws.close(1013, 'pilna'); ips.set(ip, had + 1);
   let c: Client | null = null, count = 0, alive = true; const rl = setInterval(() => (count = 0), 1000);
   const conn: Conn = { up: () => ws.readyState === 1 && ws.bufferedAmount < 1 << 20, send: (m) => ws.send(JSON.stringify(m)) };
   const hb = setInterval(() => { if (!alive) return ws.terminate(); alive = false; ws.ping(); }, 10000); ws.on('pong', () => (alive = true));
-  ws.on('message', (raw) => {
-    if (++count > 150) return; let m: Record<string, unknown>;
+  const hi = setTimeout(() => { if (!c) ws.terminate(); }, 10000); // neprisistačiusius atjungia
+  ws.on('message', (raw, bin) => {
+    if (++count > 600) return ws.terminate(); if (count > 150 || bin) return; let m: Record<string, unknown>;
     try { m = JSON.parse(String(raw)); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') { c ??= hub.hello(conn, m); return; }
     if (c) try { hub.handle(c, m); } catch (e) { console.error('žinutė', m.t, e); }
   });
-  ws.on('close', () => { clearInterval(rl); clearInterval(hb); if (c) hub.close(c, conn); });
+  ws.on('close', () => { clearInterval(rl); clearInterval(hb); clearTimeout(hi); const n = (ips.get(ip) ?? 1) - 1; if (n > 0) ips.set(ip, n); else ips.delete(ip); if (c) hub.close(c, conn); });
   ws.on('error', () => {});
 });
 http.listen(PORT, () => console.log(`Laukinis lizdas: http://localhost:${PORT}`));

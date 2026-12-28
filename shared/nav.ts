@@ -92,7 +92,7 @@ export class Nav {
   field(goal: number, mask: number): Float32Array {
     const key = goal * 1048576 + (mask & 1048575); const hit = this.cache.get(key);
     if (hit) return hit;
-    if (this.cache.size > 900) { let k = 0; for (const q of this.cache.keys()) { this.cache.delete(q); if (++k > 300) break; } }
+    if (this.cache.size > 160) { let k = 0; for (const q of this.cache.keys()) { this.cache.delete(q); if (++k > 40) break; } }
     const D = new Float32Array(this.n).fill(1e9), { rStart, rFrom, rCost, rBrk } = this; let H = heapI, P = heapD, n = 1; H[0] = goal; P[0] = 0; D[goal] = 0;
     while (n) {
       const i = H[0], d = P[0], li = H[--n], lp = P[n];

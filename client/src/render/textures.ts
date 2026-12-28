@@ -41,7 +41,9 @@ export const tex = {
   thatch: () => make('thatch', (c, S, r) => { c.fillStyle = grey(170); c.fillRect(0, 0, S, S); for (let k = 0; k < 9000; k++) { const x = r() * S, y = r() * S, l = 14 + r() * 34; c.strokeStyle = grey(110 + r() * 145, 0.55); c.lineWidth = 1 + r() * 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 6, y + l); c.stroke(); } for (let i = 0; i < 4; i++) { c.fillStyle = grey(0, 0.2); c.fillRect(0, i * S / 4, S, 7); } }),
 };
 /** Dalelių rinkinys: 4×2 langeliai – skritulys, dūmas, plunksna, lapas, žvaigždė, žiedas, snaigė, lašas. */
+let atlas: THREE.CanvasTexture | null = null;
 export function particleAtlas() {
+  if (atlas) return atlas;
   const S = 128, cv = document.createElement('canvas'); cv.width = S * 4; cv.height = S * 2; const c = cv.getContext('2d')!; const at = (i: number, f: () => void) => { c.save(); c.translate((i % 4) * S + S / 2, Math.floor(i / 4) * S + S / 2); f(); c.restore(); };
   const rad = (r: number, a: [number, string][]) => { const g = c.createRadialGradient(0, 0, 0, 0, 0, r); a.forEach(([s, q]) => g.addColorStop(s, q)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); };
   at(0, () => rad(60, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,0)']]));
@@ -52,5 +54,5 @@ export function particleAtlas() {
   at(5, () => { c.strokeStyle = '#fff'; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 48, 0, 7); c.stroke(); });
   at(6, () => { c.strokeStyle = '#fff'; c.lineWidth = 6; for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 52); c.moveTo(0, 30); c.lineTo(13, 43); c.moveTo(0, 30); c.lineTo(-13, 43); c.stroke(); } });
   at(7, () => { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 8, 32, 0, 7); c.fill(); c.beginPath(); c.moveTo(-28, -4); c.quadraticCurveTo(0, -30, 0, -56); c.quadraticCurveTo(0, -30, 28, -4); c.fill(); c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.arc(9, 16, 12, 0, 7); c.fill(); });
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+  atlas = new THREE.CanvasTexture(cv); atlas.colorSpace = THREE.SRGBColorSpace; return atlas;
 }

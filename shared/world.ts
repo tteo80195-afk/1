@@ -28,7 +28,7 @@ export interface Zone { id: number; kind: string; by: number; team: number; x: n
 export interface Egg { st: 'none' | 'carried' | 'ground' | 'placed' | 'done'; by: number; team: number; warm: [number, number]; x: number; y: number; z: number; t: number; site: string }
 export type Ev = { k: string; [x: string]: unknown };
 
-export const RULES = { prep: 15, firstPrep: 20, live: 90, eggAt: 10, pick: 1, place: 2, loot: 3, warm: 25, over: 20, drain: 0.03, post: 5, win: 7, quickTime: 420, quickRespawn: 4 };
+export const RULES = { prep: 15, firstPrep: 20, live: 90, eggAt: 10, pick: 1, place: 2, loot: 3, warm: 20, over: 20, drain: 0.03, post: 5, win: 7, quickTime: 420, quickRespawn: 4 };
 export const REWIND = 0.15; // delsos kompensacijos riba (s)
 const HIST = 40, HW = 14;
 
@@ -312,6 +312,8 @@ export class World {
     const l = hypot(dx, dz) || 1, w = ANIMALS[q.animal].r > 0.7 ? 0.6 : 1;
     q.vx = (dx / l) * f * w; q.vz = (dz / l) * f * w; q.vy = Math.max(q.vy, up * w); q.ground = false; q.climb = false; if (q.dash > 0) q.dash = 0;
   }
+  /** Lengvas pastūmimas žeme: apie 10–25 cm, neatplėšia nuo žemės. */
+  shove(q: Player, dx: number, dz: number, f: number) { const l = hypot(dx, dz) || 1, w = ANIMALS[q.animal].r > 0.7 ? 0.6 : 1; q.vx += (dx / l) * f * w; q.vz += (dz / l) * f * w; }
   poison(q: Player, total: number, by: Player) {
     const dps = total / 2.5;
     q.poisonDps = Math.min(20, (q.poisonT > 0 ? q.poisonDps * (q.poisonT / 2.5) : 0) + dps); q.poisonT = 2.5; q.poisonBy = by.id;
@@ -361,7 +363,7 @@ export class World {
     const o = aimOrigin(p, this.space), d = dirOf(p.yaw, p.pitch);
     if (a.kind === 'melee') {
       const hits = this.inCone(p, a.range - 0.3, a.arc!, true);
-      hits.forEach((h, i) => { if (i < 3) this.damage(h.q, a.dmg * (i ? 0.6 : 1), a.type, p, { melee: true, atk: true }); });
+      hits.forEach((h, i) => { if (i < 3) this.damage(h.q, a.dmg * (i ? 0.6 : 1), a.type, p, { melee: true, atk: true }); if (i < 3 && a.push && h.q.alive && h.q.rootT <= 0) this.shove(h.q, h.q.x - p.x, h.q.z - p.z, a.push); });
       const t = this.space.ray(o, d, a.range + 1); if (t < a.range + 1) this.hitSolid(p, this.space.rayHit, a.dmg);
       this.hitDecoys(p, o, d, a.range + 0.5, a.dmg, 0.6);
       this.ev.push({ k: 'atk', id: p.id, n: hits.length });

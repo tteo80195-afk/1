@@ -66,3 +66,10 @@ export const SKINS: Record<AnimalId, Skin[]> = {
     s('Kristalų ieškotojas', 'Crystal seeker', 0x2e3f55, 0x5f7f9f, 0x8af0ff, 0x131c28, 0x8af0ff, 'runes', 0x5fd8f0, 'goggles', 0xb08a4a, 0xbff6ff, 0x5fd8f0),
   ],
 };
+
+/** Meistriškumo apvadai: keičia karčių, gobto ar kito ryškaus kūno taško spalvą. Kodas = išvaizda + 10 × apvadas. */
+export const TRIMS: { name: L; accent: number; pc: number }[] = [
+  { name: { lt: 'Įprasta', en: 'Plain' }, accent: 0, pc: 0 }, { name: { lt: 'Varis', en: 'Copper' }, accent: 0xc8622c, pc: 0xe08a4a }, { name: { lt: 'Sidabras', en: 'Silver' }, accent: 0xc9d4dc, pc: 0xeef3f6 }, { name: { lt: 'Auksas', en: 'Gold' }, accent: 0xffbe2e, pc: 0xffe08a },
+];
+export const skinCode = (v: unknown) => { const n = Math.floor(Number(v)) || 0, b = n % 10, k = Math.floor(n / 10); return n >= 0 && b < 4 && k < TRIMS.length ? n : 0; };
+export function skinOf(id: AnimalId, code: number): Skin { const s = SKINS[id][code % 10] ?? SKINS[id][0], k = TRIMS[Math.floor(code / 10)]; return !k || !k.accent ? s : { ...s, accent: k.accent, ac: k.accent, pc: s.pat === 'plain' ? s.pc : k.pc }; }

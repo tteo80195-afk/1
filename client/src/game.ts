@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { Guide } from './kelias.ts';
+import { free } from './render/free.ts';
 import { ANIMALS, type AnimalId } from '../../shared/animals.ts';
 import { CAM } from '../../shared/camera.ts';
 import { Space, type Solid } from '../../shared/collision.ts';
@@ -7,12 +9,12 @@ import { clamp, dirOf, DT, lerp, raySphere, TICK, wrap, yawTo } from '../../shar
 import { B, aimOrigin, newBody, stepBody, type Body, type Env, type Hooks, type Input } from '../../shared/movement.ts';
 import { F, unpackSelf, type Snap } from '../../shared/protocol.ts';
 import { RULES, type Mode, type Phase } from '../../shared/world.ts';
-import { SKINS } from '../../shared/skins.ts';
+import { skinOf } from '../../shared/skins.ts';
 import type { Audio } from './audio.ts';
 import type { Controls } from './input.ts';
 import type { Net } from './net.ts';
 import { settings } from './settings.ts';
-import { makeAnimal, type AnimalMesh } from './render/animals.ts';
+import { clearAnimals, makeAnimal, type AnimalMesh } from './render/animals.ts';
 import { Animator, restPose, type Pose } from './render/animate.ts';
 import { Fx, K } from './render/fx.ts';
 import { MapView } from './render/scene.ts';
@@ -32,20 +34,21 @@ export class Game {
   hud: Hud = { phase: 'buy', timer: 0, score: [0, 0], over: false, round: 0, egg: { st: 'none', by: -1, team: -1, warm: [0, 0], x: 0, y: 0, z: 0, t: 0, site: '' }, cap: { own: -1, prog: 0 }, blind: 0, drops: 0, it: [0, 0, 0], prev: [0, 0, 0], respawn: 0, poison: 0 };
   interp = 4; private jit = 0; fall: Fall | null = null; scent: number[][] = []; private camYaw = NaN;
   onEvent: (e: GameEvent) => void = () => {}; spect = -1; kick = 0; fov = settings.fov; private eggMesh: THREE.Group; private camPos = new THREE.Vector3(); private camL = 9; private camY = NaN; private stepT = 0; private tickSec = -1; time = 0; hitT = 9; hitHead = false; hitKill = false; dmgDir: { a: number; t: number }[] = []; nums: { x: number; y: number; z: number; n: number; head: boolean; weak: boolean; t: number; id: number }[] = []; marks: { x: number; y: number; z: number; t: number; id: number }[] = []; wasUlt = false; pubPos = new THREE.Vector3();
+  meter = { sum: 0, n: 0, max: 0, t0: 0, t1: 0, idle: 9 }; guide: Guide; private lift = 0; private aimT = 12;
   constructor(m: Record<string, unknown>, public net: Net, public ctl: Controls, public audio: Audio, quality: number) {
     this.me = m.you as number; this.mode = m.mode as Mode; this.code = m.code as string; this.win = m.win as number;
     this.map = MAPS[m.map as string](); this.space = new Space(this.map.solids, this.map.sx, this.map.sz, this.map.pits); this.env = { space: this.space, map: this.map, freeze: true };
     this.view = new MapView(this.map, this.space, quality); this.scene.add(this.view.group); this.scene.fog = new THREE.Fog(this.view.theme.fog, ...this.view.theme.fogD); this.fx = new Fx([0.45, 0.8, 1][quality]); this.scene.add(this.fx.g);
     for (const id of m.broken as number[]) this.breakWall(id, true); for (const s of m.ice as Solid[]) this.addIce(s);
     this.pred = newBody('lion'); this.roster(m.p as Info[]);
-    const e = this.eggMesh = new THREE.Group(), g = new THREE.SphereGeometry(0.42, 18, 14); g.scale(1, 1.28, 1); e.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xffc04a, emissive: 0xff8a1a, emissiveIntensity: 0.9, roughness: 0.3 }))); const h = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false })); e.add(h); this.scene.add(e);
+    const e = this.eggMesh = new THREE.Group(), g = new THREE.SphereGeometry(0.42, 18, 14); g.scale(1, 1.28, 1); e.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xffc04a, emissive: 0xff8a1a, emissiveIntensity: 0.9, roughness: 0.3 }))); const h = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false })); e.add(h); this.scene.add(e); this.guide = new Guide(this);
   }
-  dispose() { this.view.dispose(); this.scene.clear(); }
+  dispose() { this.view.dispose(); free(this.scene); this.scene.clear(); clearAnimals(); }
   get my() { return this.ents.get(this.me); }
   roster(L: Info[]) {
-    const ids = new Set(L.map((p) => p.id)); for (const [id, e] of this.ents) if (!ids.has(id)) { this.scene.remove(e.am.root); this.ents.delete(id); }
-    for (const [id, e] of this.ents) if (!L.some((p) => p.id === id)) { this.scene.remove(e.am.root); this.ents.delete(id); } // pasitraukę iš žaidimo
-    for (const p of L) { let e = this.ents.get(p.id); if (e && (e.info.animal !== p.animal || e.info.skin !== p.skin)) { this.scene.remove(e.am.root); this.ents.delete(p.id); e = undefined; } if (e) { e.info = p; continue; } const am = makeAnimal(p.animal, p.skin); this.scene.add(am.root); this.ents.set(p.id, { info: p, am, anim: new Animator(am), pose: restPose(), buf: [], cur: [], f: 0, seen: false, atkT: 9, castT: 9, deadT: -1, flash: 0, stepD: 0, hurtT: 9, k: 0, d: 0, as: 0, drops: 0, it: [0, 0, 0], dmg: 0, alpha: 1, hold: 0, lag: 0, tellT: 0 }); }
+    const ids = new Set(L.map((p) => p.id)); for (const [id, e] of this.ents) if (!ids.has(id)) { this.scene.remove(e.am.root); free(e.am.root); this.ents.delete(id); }
+    for (const [id, e] of this.ents) if (!L.some((p) => p.id === id)) { this.scene.remove(e.am.root); free(e.am.root); this.ents.delete(id); } // pasitraukę iš žaidimo
+    for (const p of L) { let e = this.ents.get(p.id); if (e && (e.info.animal !== p.animal || e.info.skin !== p.skin)) { this.scene.remove(e.am.root); free(e.am.root); this.ents.delete(p.id); e = undefined; } if (e) { e.info = p; continue; } const am = makeAnimal(p.animal, p.skin); this.scene.add(am.root); this.ents.set(p.id, { info: p, am, anim: new Animator(am), pose: restPose(), buf: [], cur: [], f: 0, seen: false, atkT: 9, castT: 9, deadT: -1, flash: 0, stepD: 0, hurtT: 9, k: 0, d: 0, as: 0, drops: 0, it: [0, 0, 0], dmg: 0, alpha: 1, hold: 0, lag: 0, tellT: 0 }); }
     const me = L.find((p) => p.id === this.me); if (me) { this.team = me.team; if (this.pred.animal !== me.animal) { const o = this.pred; this.pred = newBody(me.animal); Object.assign(this.pred, { x: o.x, y: o.y, z: o.z, yaw: o.yaw }); } }
     for (const e of this.ents.values()) { const u = e.am.mat.u; if (e.info.id === this.me) { u.rim.value.setHex(0xfff2d8); u.rimP.value = 0.22; } else if (e.info.team === this.team) { u.rim.value.set(settings.ally); u.rimP.value = 0.55; } else { u.rim.value.set(settings.enemy); u.rimP.value = 1.25; } }
   }
@@ -73,7 +76,7 @@ export class Game {
   addIce(s: Solid) { this.space.dyn.push(s); this.view.addIce(s); }
   private resetWalls() { for (const s of this.map.solids) if (s.kind === 'break') s.dead = false; for (const m of this.view.breaks.values()) m.visible = true; for (const s of this.space.dyn) this.view.removeIce(s.id); this.space.dyn = []; }
   private breakWall(id: number, quiet = false) { const s = this.map.solids.find((q) => q.id === id); if (!s) return; s.dead = true; const m = this.view.breaks.get(id); if (m) m.visible = false; if (!quiet) { const x = (s.x0 + s.x1) / 2, z = (s.z0 + s.z1) / 2; this.fx.debris(x, 1.6, z); this.audio.play('break', { x, y: 1, z }); } }
-  colors(e: Ent) { const s = SKINS[e.info.animal][e.info.skin]; return [s.body, s.accent, s.belly]; }
+  colors(e: Ent) { const s = skinOf(e.info.animal, e.info.skin); return [s.body, s.accent, s.belly]; }
 
   /** Smūgio svoris: sustabdymas (s), kameros posūkis (laipsniais), garsas. */
   private weight(n: number) { return n > 30 ? { stop: 0.1, deg: 1.4, snd: 'hitH' } : n > 17 ? { stop: 0.066, deg: 0.7, snd: 'hitM' } : { stop: 0.033, deg: 0.3, snd: 'hit' }; }
@@ -90,7 +93,7 @@ export class Game {
       case 'ray': { const q = this.ents.get(n('id')); if (!q) break; const E = e.e as number[]; if (e.s === 'hook') { this.fx.tongue(() => this.muzzle(q), E, 0.42); A.play('atk:chameleon', this.muzzle(q), 1.4); } else { const M = this.muzzle(q); this.fx.line([M.x, M.y, M.z], E, 0.05, 0xffe9b8, 0.35); this.fx.hit(E[0], E[1], E[2], 'quill', false); } break; }
       case 'dmg': {
         const q = this.ents.get(n('to')); if (!q) break; if (!e.dot) { q.flash = 1; const W = this.weight(n('n')); this.stop(q, W.stop); this.stop(this.ents.get(n('by')), W.stop); this.fx.hit(at.x, at.y - ANIMALS[q.info.animal].h * 0.4, at.z, e.t as string, !!e.head); } else q.flash = Math.max(q.flash, 0.2); q.hurtT = 0;
-        if (n('by') === this.me && n('to') !== this.me) { this.hitT = 0; this.hitHead = !!e.head; this.hitKill = false; if (!e.dot) { const W = this.weight(n('n')); if (e.head) A.play('head', null, 0.8); A.play(W.snd, null, 0.8); const mel = ANIMALS[this.pred.animal].atk.kind === 'melee'; this.jolt(W.deg, mel ? (this.my?.anim.swing ?? 1) : 0.15, mel ? -0.35 : 1, W.stop > 0.09 ? 0.04 : 0); if (W.stop > 0.09) this.fx.dust(at.x, at.y - 0.4, at.z, 6); } this.nums.push({ ...at, n: n('n'), head: !!e.head, weak: !!e.w, t: 0, id: n('to') }); if (this.nums.length > 24) this.nums.shift(); }
+        if (n('by') === this.me && n('to') !== this.me) { const M = this.meter; if (M.idle > 4) { M.sum = M.n = M.max = 0; M.t0 = this.time; } M.idle = 0; M.t1 = this.time; M.sum += n('n'); M.n++; M.max = Math.max(M.max, n('n')); this.hitT = 0; this.hitHead = !!e.head; this.hitKill = false; if (!e.dot) { const W = this.weight(n('n')); if (e.head) A.play('head', null, 0.8); A.play(W.snd, null, 0.8); const mel = ANIMALS[this.pred.animal].atk.kind === 'melee'; this.jolt(W.deg, mel ? (this.my?.anim.swing ?? 1) : 0.15, mel ? -0.35 : 1, W.stop > 0.09 ? 0.04 : 0); if (W.stop > 0.09) this.fx.dust(at.x, at.y - 0.4, at.z, 6); } this.nums.push({ ...at, n: n('n'), head: !!e.head, weak: !!e.w, t: 0, id: n('to') }); if (this.nums.length > 24) this.nums.shift(); }
         if (n('to') === this.me) { const k = `${n('by')}|${e.how}`, w = this.took.get(k) ?? { by: n('by'), how: String(e.how), n: 0, c: 0 }; w.n += n('n'); w.c++; this.took.set(k, w); if (!e.dot) { A.play('hurt', null, 0.7); const w = this.ents.get(n('by')), k = w && w.cur.length ? yawTo(w.cur[2] - this.pred.x, w.cur[4] - this.pred.z) - this.ctl.yaw : Math.PI; this.jolt(clamp(0.5 + n('n') / 45, 0.5, 1.5), -Math.sin(k), Math.cos(k) * 0.8); } const b = this.ents.get(n('by')); if (b && n('by') !== this.me && b.cur.length) this.dmgDir.push({ a: yawTo(b.cur[2] - this.pred.x, b.cur[4] - this.pred.z), t: 0 }); if (this.dmgDir.length > 6) this.dmgDir.shift(); }
         break;
       }
@@ -144,7 +147,7 @@ export class Game {
     // tarp žingsnių padėtį pratęsiame ta pačia fizika – jokio papildomo vėlavimo
     let P = this.pred; if (alive) { P = { ...this.pred, cd: [...this.pred.cd] }; if (this.acc > 0.001) stepBody(P, { seq: 0, b: this.lastHeld(), mx: this.held().mx, mz: this.held().mz, yaw: this.ctl.yaw, pitch: this.ctl.pitch }, this.env, this.acc); }
     for (const e of this.ents.values()) this.entity(e, dt, P, alive);
-    this.ambient(dt); this.eggView(dt); this.fx.update(dt, this.map.theme); this.camera(dt, P, alive); this.view.update(this.time, this.cam.position);
+    this.ambient(dt); this.eggView(dt); this.fx.update(dt, this.map.theme); this.guide.update(dt, alive); this.camera(dt, P, alive); this.view.update(this.time, this.cam.position);
     this.hitT += dt; for (const d of this.dmgDir) d.t += dt; this.dmgDir = this.dmgDir.filter((d) => d.t < 1); for (const n of this.nums) n.t += dt; this.nums = this.nums.filter((n) => n.t < 0.6); for (const m of this.marks) m.t += dt; this.marks = this.marks.filter((m) => m.t < 6);
     if (me) { const r = this.pred.ult >= this.pred.ultMax; if (r && !this.wasUlt && alive) this.audio.play('ultReady', null); this.wasUlt = r; }
   }
@@ -194,6 +197,10 @@ export class Game {
     else { let q = this.ents.get(this.spect); if ((!q || !(q.f & F.alive)) && me.deadT > 3) { this.spect = this.spectList()[0]?.info.id ?? -1; q = this.ents.get(this.spect); } const w = q && q.f & F.alive ? q : me, sl = this.fall && this.fall.t < 3 ? this.ents.get(this.fall.by) : null; if (w === me && sl && sl !== me && sl.cur.length) { const y = yawTo(sl.pose.x - me.pose.x, sl.pose.z - me.pose.z); this.camYaw = lerpA(Number.isNaN(this.camYaw) ? y : this.camYaw, y, 1 - Math.exp(-dt * 7)); yaw = this.camYaw; pitch = -0.1; } if (w !== me) { yaw = w.pose.yaw; pitch = w.pose.pitch * 0.6 - 0.12; } o = { x: w.pose.x, y: w.pose.y + ANIMALS[w.info.animal].eye + 0.35, z: w.pose.z }; D = 4.6; this.pubPos.set(0, -99, 0); }
     if (Number.isNaN(this.camY)) this.camY = o.y; this.camY = lerp(this.camY, o.y, 1 - Math.exp(-dt * 22)); if (Math.abs(this.camY - o.y) > 1.2) this.camY = o.y - Math.sign(o.y - this.camY) * 1.2; const oy = this.camY;
     const d = dirOf(yaw, pitch), hit = this.space.ray({ x: o.x, y: oy, z: o.z }, { x: -d.x, y: -d.y, z: -d.z }, D + 0.3) - 0.3; const L = Math.max(0.25, Math.min(D, hit)); this.camL = L < this.camL ? L : lerp(this.camL, L, 1 - Math.exp(-dt * 9)); const K1 = this.camL; this.camPos.set(o.x - d.x * K1, Math.max(0.18, oy - d.y * K1), o.z - d.z * K1);
+    // ankštumoje (kamera prispausta arba priekyje siena) pakylame ir pažvelgiame žemyn; taikiklis lieka ant to paties taško
+    let T = this.space.ray({ x: o.x, y: oy, z: o.z }, d, 30); for (const q of this.ents.values()) if (q.info.id !== this.me && q.seen && q.f & F.alive) { const u = raySphere({ x: o.x, y: oy, z: o.z }, d, T, q.pose.x, q.pose.y + ANIMALS[q.info.animal].h * 0.6, q.pose.z, ANIMALS[q.info.animal].r + 0.2); if (u >= 0) T = u; }
+    this.aimT = lerp(this.aimT, Math.max(1.2, T), 1 - Math.exp(-dt * 12)); const tight = alive ? clamp(Math.max(1.15 - K1 / D, 1 - T / 3.2), 0, 1) : 0, up = tight > 0.02 ? Math.max(0, this.space.ray(this.camPos, { x: 0, y: 1, z: 0 }, 2) - 0.25) : 2;
+    this.lift = lerp(this.lift, Math.min(up, tight * 1.45), 1 - Math.exp(-dt * 5)); this.camPos.y += this.lift; pitch -= Math.min(0.75, Math.atan2(this.lift, this.aimT + K1));
     // purtymas = traumos kvadratas, tik posūkiai; kartu su smūgiais ne daugiau kaip 2,5°
     const tr = this.fx.shake * this.fx.shake * 2.2, t = this.time * 38; let jy = Math.sin(t * 1.3) * tr, jp = Math.sin(t * 1.7 + 2) * tr, jr = Math.sin(t) * tr * 0.6, back = 0;
     for (const j of this.jolts) { j.t += dt; const u = j.t < 0.04 ? j.t / 0.04 : Math.max(0, 1 - (j.t - 0.04) / 0.25) ** 2; jy += j.y * u; jp += j.p * u; jr += j.r * u; back += j.back * u; } this.jolts = this.jolts.filter((j) => j.t < 0.29);
