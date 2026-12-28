@@ -15,6 +15,8 @@ export function unpackSelf(a: number[], b: Body) {
 }
 export const F = { alive: 1, ground: 2, climb: 4, glide: 8, dash: 16, roll: 32, burrow: 64, rear: 128, invis: 256, reveal: 512, blind: 1024, stun: 2048, slow: 4096, poison: 8192, guard: 16384, ult: 32768, use: 65536, egg: 131072, coil: 262144, haste: 524288, tmp: 1048576, camo: 2097152, off: 4194304, wind: 8388608, hop: 16777216, brace: 33554432 } as const;
 export const P_LEN = 15;
+/** Protokolo pirštų atspaudas: pasikeitus laukams senas puslapis nebegali žaisti su nauju serveriu. */
+export const PROTO = [...(SELF_KEYS.join() + P_LEN + Object.keys(F).join())].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7).toString(36);
 /** [id, vėliavos, x, y, z, yaw, pitch, vx, vy, vz, hp, šarvai, useT, ult%, didžiausios gyvybės] */
 export function packPlayer(p: Player, w: World): number[] {
   let f = 0;

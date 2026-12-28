@@ -141,7 +141,7 @@ net.on = (m) => {
     case 'roster': game?.roster(m.p as Info[]); break;
     case 'mark': if (game) { game.marks.push({ x: m.x as number, y: m.y as number, z: m.z as number, t: 0, id: m.id as number }); if (game.marks.length > 5) game.marks.shift(); snd('mark'); } break;
     case 'chat': hud?.addChat(m.name as string, m.m as string); if (!hud) toast(`${m.name}: ${m.m}`); break;
-    case 'err': toast({ noroom: t('Tokio kambario nėra', 'There is no such room'), room: t('Kambaryje įvyko klaida, jis uždarytas', 'The room hit an error and was closed'), full: t('Kambarys pilnas', 'The room is full'), slow: t('Per greitai, palauk kelias sekundes', 'Too fast, wait a few seconds'), busy: t('Serveris pilnas, bandyk vėliau', 'The server is full, try later'), taken: t('Šį gyvūną jau pasirinko komandos draugas', 'A teammate already picked this beast') }[m.m as string] ?? String(m.m)); break;
+    case 'err': toast({ old: t('Žaidimas atnaujintas. Perkrauk puslapį', 'The game was updated. Reload the page'), noroom: t('Tokio kambario nėra', 'There is no such room'), room: t('Kambaryje įvyko klaida, jis uždarytas', 'The room hit an error and was closed'), full: t('Kambarys pilnas', 'The room is full'), slow: t('Per greitai, palauk kelias sekundes', 'Too fast, wait a few seconds'), busy: t('Serveris pilnas, bandyk vėliau', 'The server is full, try later'), taken: t('Šį gyvūną jau pasirinko komandos draugas', 'A teammate already picked this beast') }[m.m as string] ?? String(m.m)); break;
     case 'hi': if (net.local) break; if (!m.back && (game || lobby)) { endGame(); lobby = null; screen = 'home'; render(); } break;
   }
 };

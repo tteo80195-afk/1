@@ -5,6 +5,7 @@ import { SKILLS } from './bots.ts';
 import { MAP_IDS, MAPS } from './maps/index.ts';
 import { Room, send, type Client, type Conn, type RoomOpts } from './room.ts';
 import type { Mode } from './world.ts';
+import { PROTO } from './protocol.ts';
 
 export { cleanName };
 /** Kiek kartų per kiek sekundžių žaidėjas gali daryti veiksmą; judėjimo komandas riboja pats kambarys. */
@@ -21,9 +22,9 @@ export class Hub {
   }
   hello(ws: Conn, m: Record<string, unknown>): Client {
     const old = typeof m.token === 'string' ? this.clients.get(m.token) : undefined;
-    if (old && !old.ws) { old.ws = ws; old.name = cleanName(m.name); send(old, { t: 'hi', id: old.id, token: old.token, maps: MAP_IDS, back: !!old.room }); if (old.room) old.room.back(old); return old; }
+    if (old && !old.ws) { old.ws = ws; old.name = cleanName(m.name); send(old, { t: 'hi', v: PROTO, id: old.id, token: old.token, maps: MAP_IDS, back: !!old.room }); if (old.room) old.room.back(old); return old; }
     const c: Client = { ws, id: this.nextId++, token: this.token(), name: cleanName(m.name), room: null, team: 0, animal: null, skin: 0, ready: false, queue: [], ack: 0, credit: 0, lost: 0, rate: 0, alive: true, empty: 0, spect: -1 };
-    this.clients.set(c.token, c); send(c, { t: 'hi', id: c.id, token: c.token, maps: MAP_IDS }); return c;
+    this.clients.set(c.token, c); send(c, { t: 'hi', v: PROTO, id: c.id, token: c.token, maps: MAP_IDS }); return c;
   }
   close(c: Client, ws: Conn, wait = 61000) {
     if (c.ws !== ws) return; if (c.room) c.room.drop(c); c.ws = null;

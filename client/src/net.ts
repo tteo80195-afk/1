@@ -1,5 +1,6 @@
 import { Hub } from '../../shared/hub.ts';
 import type { Client, Conn } from '../../shared/room.ts';
+import { PROTO } from '../../shared/protocol.ts';
 import { settings } from './settings.ts';
 type Msg = Record<string, unknown> & { t: string };
 const q = new URLSearchParams(location.search);
@@ -23,8 +24,10 @@ export class Net {
   }
   /** Prarasta būsena: įvykiai (nukovimai, kiaušinis) TCP ryšiu vis tiek ateitų, tik vėliau. */
   private lost(s: string) { const m = JSON.parse(s) as Msg; if (!m.e) return; setTimeout(() => this.recv(s), LAG * 3 + 40); }
+  /** Serveris atnaujintas, o puslapis senas: vieną kartą perkrauname, vėliau tik pranešame. */
+  private stale(v: unknown) { if (v === PROTO) { sessionStorage.removeItem('ll-nauja'); return false; } if (sessionStorage.getItem('ll-nauja') !== String(v)) { sessionStorage.setItem('ll-nauja', String(v)); location.reload(); } else this.on({ t: 'err', m: 'old' }); return true; }
   private seenK = 0;
-  private recv(s: string) { const m = JSON.parse(s) as Msg; if (this.hub) return; if (m.t === 's') { if ((m.k as number) < this.seenK) { if (m.e) this.on({ t: 'late', e: m.e }); return; } this.seenK = m.k as number; } if (m.t === 'start') this.seenK = 0; if (m.t === 'pong') { const r = performance.now() - (m.c as number); this.rtt = this.rtt ? this.rtt * 0.8 + r * 0.2 : r; return; } if (m.t === 'hi') { this.id = m.id as number; sessionStorage.setItem('ll-token', m.token as string); } this.on(m); }
+  private recv(s: string) { const m = JSON.parse(s) as Msg; if (this.hub) return; if (m.t === 's') { if ((m.k as number) < this.seenK) { if (m.e) this.on({ t: 'late', e: m.e }); return; } this.seenK = m.k as number; } if (m.t === 'start') this.seenK = 0; if (m.t === 'pong') { const r = performance.now() - (m.c as number); this.rtt = this.rtt ? this.rtt * 0.8 + r * 0.2 : r; return; } if (m.t === 'hi') { if (this.stale(m.v)) return; this.id = m.id as number; sessionStorage.setItem('ll-token', m.token as string); } this.on(m); }
   private raw(m: unknown) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
   private sendAt = 0;
   send(m: Msg) { if (this.hub) { if (this.lc) this.hub.handle(this.lc, m); return; } if (!BAD) return this.raw(m); if (m.t === 'i' && Math.random() < LOSS) return; const at = Math.max(this.sendAt, performance.now() + LAG + Math.random() * JIT); this.sendAt = at; const w = this.ws; setTimeout(() => { if (w === this.ws) this.raw(m); }, at - performance.now()); }
