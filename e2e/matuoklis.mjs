@@ -1,0 +1,6 @@
+// Kompiuterio matuoklis: trys kokybės, siūlymas, kopijavimas. node e2e/matuoklis.mjs [aplankas]
+import { launch, page } from './lib.mjs';
+const [dir] = process.argv.slice(2), U = process.env.URL0 ?? 'http://localhost:5173/', b = await launch(), p = await page(b, U); await p.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(U).origin });
+await p.waitForSelector('[data-go=settings]'); await p.click('[data-go=settings]'); if (dir) await p.screenshot({ path: `${dir}/matuoklis-1.png` }); await p.click('[data-act=bench]'); await p.waitForSelector('.benchbar'); await p.waitForTimeout(4000); if (dir) await p.screenshot({ path: `${dir}/matuoklis-2.png` });
+await p.waitForSelector('.bench table', { timeout: 70000 }); if (dir) await p.screenshot({ path: `${dir}/matuoklis-3.png` }); await p.click('[data-act=copybench]'); await p.waitForTimeout(200); const s = await p.evaluate(() => navigator.clipboard.readText()); console.log(s);
+const ok = { eilutes: s.split('\n').length === 7, skaiciai: (s.match(/[\d.]+ kadrai\/s/g) ?? []).length === 3 }; await p.click('[data-act=usebench]'); await p.waitForSelector('.settings'); ok.grizta = true; console.log(JSON.stringify(ok), 'klaidos', p.errors.length, p.errors[0] ?? ''); await b.close(); if (p.errors.length || !ok.eilutes || !ok.skaiciai) process.exit(1);

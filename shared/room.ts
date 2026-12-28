@@ -16,7 +16,7 @@ type Timer = ReturnType<typeof setTimeout>;
 export interface RoomOpts { seed?: number; bots?: number; buyTime?: number; local?: boolean }
 
 export interface Client {
-  ws: Conn | null; id: number; token: string; name: string; room: Room | null; team: 0 | 1; animal: AnimalId | null; skin: number; ready: boolean; again?: boolean; limit?: Limit;
+  ws: Conn | null; id: number; token: string; name: string; room: Room | null; team: 0 | 1; animal: AnimalId | null; skin: number; ready: boolean; again?: boolean; ping?: number; limit?: Limit;
   queue: Input[]; ack: number; credit: number; lost: number; rate: number; alive: boolean; empty: number; spect: number;
 }
 export const send = (c: Client, m: unknown) => { if (c.ws?.up()) c.ws.send(m); };

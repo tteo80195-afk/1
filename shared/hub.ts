@@ -35,7 +35,7 @@ export class Hub {
     if (lim && !this.local && !(c.limit ??= new Limit()).ok(m.t as string, lim[0], lim[1])) { if (m.t === 'chat' || m.t === 'join' || m.t === 'play') send(c, { t: 'err', m: 'slow' }); return; }
     switch (m.t) {
       case 'i': if (r?.state === 'play' && Array.isArray(m.i)) for (const a of m.i.slice(0, 4)) if (Array.isArray(a)) r.onInput(c, a as number[]); break;
-      case 'ping': send(c, { t: 'pong', c: m.c }); break;
+      case 'ping': if (Number.isFinite(m.r)) c.ping = Math.max(0, Math.min(999, Math.round(m.r as number))); /* delsą žaidėjas praneša pats, ji tik rodoma */ send(c, r && !this.local ? { t: 'pong', c: m.c, l: r.clients.filter((q) => q.ws).map((q) => [q.id, q.ping ?? -1]) } : { t: 'pong', c: m.c }); break;
       case 'name': c.name = cleanName(m.name); r?.lobby(); break;
       case 'play': { // public – ieško atviro kambario; go – iškart pradeda be laukiamojo
         if (this.rooms.size >= MAX_ROOMS && !this.local) return send(c, { t: 'err', m: 'busy' }); if (r) r.leave(c); const mode: Mode = m.mode === 'quick' ? 'quick' : m.mode === 'range' ? 'range' : 'classic', diff = m.diff === 0 || m.diff === 2 ? m.diff : 1;

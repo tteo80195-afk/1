@@ -36,3 +36,9 @@ Priešai gali išplėšti. TypeScript, Three.js, Node + WebSocket, serveris spre
 - [x] Poligonas: gebėjimai be laukimo, žalos skaitiklis
 - [x] Kambarių apsauga: vardų filtras, žinučių dažnis, per didelės žinutės
 - [x] Priėmimas: bandytojas, kuris tik seka žymeklį, per 3 raundus bent kartą nuneša kiaušinį
+
+## 7. Kitas etapas (032–035)
+- [x] Kompiuterio matuoklis nustatymuose
+- [x] Nuoroda draugui, delsa prie vardo, dingęs kambarys
+- [ ] Penkių vienodų kraštutinės poros, erelis turi turėti atsaką
+- [ ] Sunkūs botai naudoja savo gyvūno kelius
