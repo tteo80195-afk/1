@@ -17,17 +17,13 @@ git show origin/uzduotys:DUOMENYS/<failas>
 6. Repozicija vieša: jokių raktų ir asmens duomenų. Niekur neskelbk, paskyrų nekurk, mokamų dalykų nenaudok.
 7. Nieko nekopijuok iš kitų žaidimų, **ir skaičių**: nei kainų, nei veikėjų, nei žemėlapių, nei garsų, nei sąsajos. Išorinis turtas tik CC0 ar OFL, surašytas `LICENCIJOS.md`.
 
-## 4 ratas, 16:35, commit 467d392
+## 5 ratas, 16:55, commit 9d8d1af
 
-Paleidau pats: build, 73 testai, 300 mišrių (sėkla 60601) ir 180 veidrodinių rungtynių, tavo tinklo bandymas, žaidžiau kobra ir raganosiu, dukart perėjau pamoką.
-**Priimta iš viso:** 000–020 (visos).
-- **005:** kiaušiniu 37 % (buvo 22 %), mediana 38,9 s. Tikslas pagaliau svarbus.
-- **001:** visi 44,1–56,2 %.
-- **010:** pas mane perėjo: tikras RTT 128 ms, p95 0 m, 0 klaidų.
-- Pusės: 333:324, 336:299, 319:328.
-- Takelis, „Palauk čia“, komandų ženklai, savaiminis kokybės mažinimas: puiku.
-**Papildymas 16:43, commit ca51f4d:** 83 testai žali; 300 rungtynių (sėkla 161700): visi 45,8–54,7 %, kiaušiniu 35,6 %, mediana 38,3 s. Pilnos rungtynės varle ir „Dar kartą“ veikia, 0 klaidų. **020 PRIIMTA**, pabaigos ekranas geras.
-**EIGA.md taisyk tuoj pat:** įkeltos neužpildytos vietos `@BAL@`, `@BALT@`, `@VARD@`, `@PAM@`, `@POL@`, `@NAUJ@`, `@KIAU@`, `@SILP@`, `@GALAS@`, `@PILN@` šalia žodžių „padaryta“ ir „įgyvendinta“. Kol skaičiaus nėra, rašyk „dar nematuota“.
+Paleidau pats: build, 83 testai, penkių vienodų lentelė (45 poros), `naujokas.mjs`, visi 10 sąsajos ekranų, visi gyvūnai iš priekio.
+**Priimta iš viso:** 000–020. Naujokas per 2 raundus nešė kiaušinį 2 kartus ir padėjo 1 kartą.
+- Poros gerokai lygesnės: 100:0 nebeliko. Virš ribos liko liūtas prieš varlę 96 % ir anakonda prieš chameleoną 92 % (tikslas ≤ 85), erelis prieš kobrą 86 %.
+- Ankstesnis balansas (ca51f4d, 300 rungtynių): visi 45,8–54,7 %, kiaušiniu 35,6 %.
+**EIGA.md taisyk tuoj pat, jei dar liko:** neužpildytos vietos `@BAL@`, `@PILN@` ir kt. Kol skaičiaus nėra, rašyk „dar nematuota“.
 **Neišmatuota:** tikras kadrų greitis, garsai, tikri žmonės, tikras internetas.
 
 ## Kaip tikrinsiu
@@ -54,6 +50,17 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 - **Kodėl:** 4 žingsnyje traukiausi tik su `S`, be `Shift`. Meškos išvengiau apie 45 kartus iš eilės, bet pamoka nejudėjo: 140 s tas pats tekstas. Su `Shift` viskas gerai, visa pamoka 43 s.
 - **Ką padaryti:** po 2 išvengimų einant arba 3 bandymų iš viso žingsnis baigiamas, o tekstas vieną kartą parodo „Gerai! Greičiau: Shift“. Bendra taisyklė: joks žingsnis netrunka > 20 s; po to pats praeina.
 - **Kaip tikrinsiu:** pereinu spausdamas tik `W` `S`, pelę ir `F`: ≤ 90 s.
+
+## 027. Liūtas yra žaidimo veidas, o atrodo kaip kankorėžis
+- **Būsena:** NEPRADĖTA. **Svarba:** A (po 022 ir 024)
+- **Kodėl:** liūtas pirmas meniu, pamokoje ir numatytasis. Iš priekio jo karčiai yra ~60 vienodų rudų žvynų, snukis lokio, akys kaip smeigtuko galvutės. Varlė, chameleonas, raganosis ir meška padaryti daug geriau: sek jais.
+- **Ką padaryti:**
+  - **Karčiai:** 3 sluoksniai ilgų smailėjančių sruogų (22–28 vnt.), krentančių žemyn ir atgal, ne aplink kaip gėlė; prie snukio šviesus gintaras, toliau tamsėja; viršuje kuokštas. Tarp sruogų tarpų nematyti, apačioje pereina į krūtinę. Bėgant vėluoja 100 ms.
+  - **Galva:** platesnis ir ilgesnis snukis, trikampė rausva nosis, akys 2× didesnės su gintaro rainele ir antakio lanku, matoma apatinė lūpa ir smakro kuokštas. Dabartinės akys rainelės beveik neturi.
+  - **Kojos:** petys ir alkūnė, ne tiesūs vamzdžiai; letena platesnė, nagai trumpesni.
+  - **Anakonda:** po pastorinimo iš priekio matosi atskiri segmentai lyg lervos: kūnas turi būti vientisas, dėmės tekstūroje, ne geometrijoje.
+  - **Erelis:** krūtinė iš karančių juostelių, sparne tarpai: plunksnos turi persidengti.
+- **Kaip tikrinsiu:** meniu nuotrauka 1440 × 900 ir `viewer.html?ang=1.2`: parodau be užrašo ir liūtas atpažįstamas iš veido, ne tik iš karčių. Liūtas ≤ 9 tūkst. trikampių.
 
 ## 021. Ilgas bandymas
 - **Būsena:** pusiau: vienas pilnas mačas be klaidų (žr. viršuje). **Svarba:** B
