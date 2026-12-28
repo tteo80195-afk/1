@@ -58,7 +58,8 @@ function lion(s: Skin): Model {
   r.loft(M.map(([x, y, a, b], i) => sec(x, y, a, b, x < 0.4 ? 'chest' : x < 0.8 ? 'neck' : 'head', i < 2 ? 'mane2' : i < 4 ? 'accent' : i < 6 ? 'mane1' : 'mane0')), { n: 20, smooth: 2 });
   const surf = (x: number, a: number, o: number): P => { let i = 0; while (i < M.length - 2 && x > M[i + 1][0]) i++; const A = M[i], B = M[i + 1], u = (x - A[0]) / (B[0] - A[0]), l = (k: number) => A[k] + (B[k] - A[k]) * Math.max(-0.25, Math.min(1.1, u)); return [x, l(1) + Math.cos(a) * (l(2) + o), Math.sin(a) * (l(3) + o)]; };
   for (const [x0, n, L, w, sh, tA, tB, tC] of [[0.97, 11, 0.5, 0.105, 0, 'mane0', 'mane1', 'accent'], [0.8, 9, 0.62, 0.14, 0.5, 'mane1', 'accent', 'mane2'], [0.56, 8, 0.6, 0.15, 0, 'accent', 'mane2', 'mane2']] as const) for (let k = 0; k < n; k++) {
-    const a0 = ((k + sh) / n) * Math.PI * 2, sg = Math.sin(a0), top = Math.cos(a0), l = L * (0.92 + ((k * 7) % 5) * 0.05), dr = 0.5 * sg, b = x0 > 0.9 ? 'head' : x0 > 0.7 ? 'neck' : 'chest';
+    const a0 = ((k + sh) / n) * Math.PI * 2, sg = Math.sin(a0), top = Math.cos(a0); if (top > 0.72) continue; // viršų dengia keteros sruogos
+    const l = L * (0.92 + ((k * 7) % 5) * 0.05), dr = 0.5 * sg, b = x0 > 0.9 ? 'head' : x0 > 0.7 ? 'neck' : 'chest';
     const pt = (f: number, o: number): P => { const back = 0.86 - Math.max(0, -top) * 0.34, q = surf(x0 - l * f * back, a0 + dr * f, o); q[1] -= l * f * f * (0.1 + Math.max(0, -top) * 0.42 + Math.abs(sg) * 0.12); return q; };
     const up: P = [0.001, Math.cos(a0 + dr * 0.5), Math.sin(a0 + dr * 0.5)];
     r.loft([{ p: pt(0, -0.02), r: [0.03, w * 0.7], b, t: tA }, { p: pt(0.28, 0.012), r: [0.05, w], b, t: tA }, { p: pt(0.62, 0.03), r: [0.045, w * 0.8], b: [b, 'mane', 0.45], t: tB }, { p: pt(0.88, 0.045), r: [0.03, w * 0.45], b: 'mane', t: tC }, { p: pt(1.08, 0.035), r: [0.006, 0.012], b: 'mane', t: tC }], { n: 6, up });
