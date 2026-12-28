@@ -1,44 +1,39 @@
 # Kas ką įveikia
 
-Laimėtų raundų % tikrame žaidime (commit e2b2a95): **penki vienodi prieš penkis vienodus**, trys žemėlapiai, keičiamos pusės, 24–39 raundų porai. Paklaida porai apie ± 15 %, tad skaitytini tik ryškūs skirtumai. Tai kraštutinumų ieškiklis: mišriose komandose visi gyvūnai laimi 45–57 %.
+Laimėtų raundų % tikrame žaidime (commit 9d8d1af): **penki vienodi prieš penkis vienodus**, trys žemėlapiai, keičiamos pusės, 25–39 raundų porai. Paklaida porai apie ± 15 %, tad skaitytini tik ryškūs skirtumai. Mišriose komandose (300 rungtynių) visi gyvūnai laimi 45,8–54,7 %.
 
 | | Liūtas | Kobra | Anakonda | Meška | Erelis | Dygliuotis | Raganosis | Chameleonas | Varlė | Kurmis | **Vid.** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **Liūtas** | – | 77 | 83 | 77 | 43 | 17 | 42 | 69 | 83 | 38 | **59** |
-| **Kobra** | 23 | – | 53 | 38 | 27 | 86 | 31 | 80 | 0 | 61 | **44** |
-| **Anakonda** | 17 | 47 | – | 25 | 17 | 33 | 44 | 100 | 71 | 29 | **43** |
-| **Meška** | 23 | 62 | 75 | – | 53 | 25 | 8 | 73 | 67 | 37 | **47** |
-| **Erelis** | 57 | 73 | 83 | 47 | – | 63 | 73 | 14 | 77 | 56 | **60** |
-| **Dygliuotis** | 83 | 14 | 67 | 75 | 37 | – | 63 | 17 | 17 | 57 | **48** |
-| **Raganosis** | 58 | 69 | 56 | 92 | 27 | 37 | – | 59 | 62 | 50 | **57** |
-| **Chameleonas** | 31 | 20 | 0 | 27 | 86 | 83 | 41 | – | 69 | 11 | **41** |
-| **Varlė** | 17 | 100 | 29 | 33 | 23 | 83 | 38 | 31 | – | 39 | **44** |
-| **Kurmis** | 62 | 39 | 71 | 63 | 44 | 43 | 50 | 89 | 61 | – | **58** |
+| **Liūtas** | – | 80 | 44 | 57 | 41 | 24 | 42 | 53 | 96 | 34 | **52** |
+| **Kobra** | 20 | – | 44 | 57 | 14 | 69 | 50 | 75 | 22 | 49 | **44** |
+| **Anakonda** | 56 | 56 | – | 31 | 36 | 39 | 63 | 92 | 53 | 38 | **52** |
+| **Meška** | 43 | 43 | 69 | – | 43 | 17 | 45 | 69 | 63 | 20 | **46** |
+| **Erelis** | 59 | 86 | 64 | 57 | – | 67 | 67 | 40 | 68 | 67 | **64** |
+| **Dygliuotis** | 76 | 31 | 61 | 83 | 33 | – | 56 | 23 | 31 | 47 | **49** |
+| **Raganosis** | 58 | 50 | 37 | 55 | 33 | 44 | – | 77 | 51 | 51 | **51** |
+| **Chameleonas** | 47 | 25 | 8 | 31 | 60 | 77 | 23 | – | 52 | 25 | **39** |
+| **Varlė** | 4 | 78 | 47 | 37 | 32 | 69 | 49 | 48 | – | 21 | **43** |
+| **Kurmis** | 66 | 51 | 62 | 80 | 33 | 53 | 49 | 75 | 79 | – | **61** |
 
 ## Trumpai: ką rinktis
 
-| Gyvūnas | Aiškiai įveikia (≥ 70 %) | Aiškiai pralaimi (≤ 30 %) |
+| Gyvūnas | Įveikia (≥ 65 %) | Pralaimi (≤ 35 %) |
 |---|---|---|
-| **Liūtas** | Anakonda, Varlė, Kobra, Meška | Dygliuotis |
-| **Kobra** | Dygliuotis, Chameleonas | Varlė, Liūtas, Erelis |
-| **Anakonda** | Chameleonas, Varlė | Liūtas, Erelis, Meška, Kurmis |
-| **Meška** | Anakonda, Chameleonas | Raganosis, Liūtas, Dygliuotis |
-| **Erelis** | Anakonda, Varlė, Kobra, Raganosis | Chameleonas |
-| **Dygliuotis** | Liūtas, Meška | Kobra, Chameleonas, Varlė |
-| **Raganosis** | Meška | Erelis |
-| **Chameleonas** | Erelis, Dygliuotis | Anakonda, Kurmis, Kobra, Meška |
-| **Varlė** | Kobra, Dygliuotis | Liūtas, Erelis, Anakonda |
-| **Kurmis** | Chameleonas, Anakonda | – |
+| **Liūtas** | Varlė, Kobra | Dygliuotis, Kurmis |
+| **Kobra** | Chameleonas, Dygliuotis | Erelis, Liūtas, Varlė |
+| **Anakonda** | Chameleonas | Meška |
+| **Meška** | Chameleonas, Anakonda | Dygliuotis, Kurmis |
+| **Erelis** | Kobra, Varlė, Dygliuotis, Raganosis, Kurmis | – |
+| **Dygliuotis** | Meška, Liūtas | Chameleonas, Kobra, Varlė, Erelis |
+| **Raganosis** | Chameleonas | Erelis |
+| **Chameleonas** | Dygliuotis | Anakonda, Raganosis, Kobra, Kurmis, Meška |
+| **Varlė** | Kobra, Dygliuotis | Liūtas, Kurmis, Erelis |
+| **Kurmis** | Meška, Varlė, Chameleonas, Liūtas | Erelis |
 
 ## Per kraštutinės poros (≥ 85 %)
 
-- Anakonda prieš Chameleonas: 100 %
-- Varlė prieš Kobra: 100 %
-- Raganosis prieš Meška: 92 %
-- Kurmis prieš Chameleonas: 89 %
-- Kobra prieš Dygliuotis: 86 %
-- Chameleonas prieš Erelis: 86 %
-
-Vienodose komandose tai leistina kaip ženklas, kad atsakas egzistuoja, bet virš 90 % reiškia „nėra ką daryti“. Šias poras derinti pirmas po atšokio (022).
+- Liūtas prieš Varlė: 96 %
+- Anakonda prieš Chameleonas: 92 %
+- Erelis prieš Kobra: 86 %
 
 Kortelės su stiprybėmis ir silpnybėmis: `gyvunai.md`.

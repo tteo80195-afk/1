@@ -26,7 +26,7 @@ Paleidau pats: build, 73 testai, 300 mišrių (sėkla 60601) ir 180 veidrodinių
 - **010:** pas mane perėjo: tikras RTT 128 ms, p95 0 m, 0 klaidų.
 - Pusės: 333:324, 336:299, 319:328.
 - Takelis, „Palauk čia“, komandų ženklai, savaiminis kokybės mažinimas: puiku.
-**Papildymas 16:47, commit ca51f4d:** 83 testai žali; 300 rungtynių (sėkla 161700): visi 45,8–54,7 %, kiaušiniu 35,6 %, mediana 38,3 s. Pilnos rungtynės varle ir „Dar kartą“ veikia, 0 klaidų. **020 PRIIMTA**, pabaigos ekranas geras.
+**Papildymas 16:43, commit ca51f4d:** 83 testai žali; 300 rungtynių (sėkla 161700): visi 45,8–54,7 %, kiaušiniu 35,6 %, mediana 38,3 s. Pilnos rungtynės varle ir „Dar kartą“ veikia, 0 klaidų. **020 PRIIMTA**, pabaigos ekranas geras.
 **EIGA.md taisyk tuoj pat:** įkeltos neužpildytos vietos `@BAL@`, `@BALT@`, `@VARD@`, `@PAM@`, `@POL@`, `@NAUJ@`, `@KIAU@`, `@SILP@`, `@GALAS@`, `@PILN@` šalia žodžių „padaryta“ ir „įgyvendinta“. Kol skaičiaus nėra, rašyk „dar nematuota“.
 **Neišmatuota:** tikras kadrų greitis, garsai, tikri žmonės, tikras internetas.
 

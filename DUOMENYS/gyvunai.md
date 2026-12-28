@@ -1,16 +1,16 @@
 # 10 gyvūnų kortelės
 
-Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit 467d392), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
+Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit 9d8d1af), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
 
 | Gyvūnas | Vaidmuo | Gyvybės | Dydis (plotis × aukštis) | Greitis | Iki 90 % | Stabdymas | Posūkis | Ypatinga |
 |---|---|---|---|---|---|---|---|---|
 | **Rūstas**, liūtas | Puolėjas | 223 | 1,2 × 1,35 | 6,6 | 0,45 s | 1,4 m | 3,2 m | sprintas × 1,33 |
-| **Šnypštė**, kobra | Medžiotoja | 135 | 0,72 × 0,6 | 6 | 0,1 s | 0,2 m | 0,25 m | laipioja 3,6 m/s, vandenyje × 1,1 |
+| **Šnypštė**, kobra | Medžiotoja | 133 | 0,72 × 0,6 | 6 | 0,1 s | 0,2 m | 0,25 m | laipioja 3,6 m/s, vandenyje × 1,1 |
 | **Vingė**, anakonda | Gaudytoja | 261 | 0,84 × 0,7 | 5 | 0,55 s | 0,9 m | 1,8 m | laipioja 3 m/s, vandenyje × 1,6 |
 | **Ledonė**, poliarinė meška | Sargybinė | 320 | 1,7 × 1,7 | 7,4 | 1 s | 3 m | 4,5 m | laužo sienas, vandenyje × 1,15 |
 | **Skliautas**, erelis | Žvalgas | 156 | 0,9 × 1,1 | 4,6 (ore 9) | 0,2 s | 0,4 m | 0,9 m | skraido |
 | **Adatis**, dygliuotis | Tvirtovė | 201 | 1,1 × 1 | 4,6 | 0,25 s | 0,25 m | 0,6 m | – |
-| **Dundis**, raganosis | Taranas | 290 | 1,7 × 1,6 | 8,8 | 1,4 s | 4,2 m | 8 m | laužo sienas |
+| **Dundis**, raganosis | Taranas | 293 | 1,7 × 1,6 | 8,8 | 1,4 s | 4,2 m | 8 m | laužo sienas |
 | **Mirga**, chameleonas | Apgavikas | 154 | 0,9 × 0,95 | 5,2 | 0,12 s | 0,15 m | 0,4 m | laipioja 4,2 m/s |
 | **Kūdra**, varlė | Gydytoja | 153 | 0,9 × 0,8 | 7 | 0,05 s | 0,3 m | 0,2 m | tik šuoliais, vandenyje × 1,2 |
 | **Rausis**, kurmis | Kasėjas | 231 | 0,9 × 0,75 | 5 | 0,15 s | 0,21 m | 0,8 m | – |
@@ -32,7 +32,7 @@ Pirmas įšoka, pirmas kanda. Šuoliu prarija atstumą ir baudžia pasimetusius.
 | Karčių skydas | 16 s | 2,5 s gauni 40 % mažiau žalos ir bėgi greičiau. | trunka 2,5, mažina žalą 0,4, greitina 0,12 |
 | **Karaliaus medžioklė** (ypatingas) | iš energijos | 8 s: greitis, smūgiai gydo, artimi priešai matomi pro sienas. | trunka 8, greitina 0,22, gydo 0,4, nuotolis 22 |
 
-**Silpnybė:** Neturi tolimos atakos. Dygliai jam skauda 15 % labiau. Žalos daugikliai: dygliai +15 %.
+**Silpnybė:** Neturi tolimos atakos. Dygliai jam skauda 15 %, o nuodai 12 % labiau. Žalos daugikliai: dygliai +15 %, nuodai +12 %.
 
 ## Šnypštė · Kobra · Medžiotoja
 
@@ -42,7 +42,7 @@ Pirmas įšoka, pirmas kanda. Šuoliu prarija atstumą ir baudžia pasimetusius.
 
 **Judėjimas:** Šliaužia tyliai, lipa sienomis, telpa į žemas angas. Puldama pakyla ir tampa aukštesnė.
 
-**Pagrindinis puolimas:** Nuodų spjūvis, 8,44 žalos kas 0,42 s, iki 18 m (nuodai), iki 20 žalos/s
+**Pagrindinis puolimas:** Nuodų spjūvis, 7,86 žalos kas 0,42 s, iki 18 m (nuodai), iki 19 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Pirmas įšoka, pirmas kanda. Šuoliu prarija atstumą ir baudžia pasimetusius.
 | Gaubto žybsnis | 16 s | Išskleistas gaubtas apakina į kobrą žiūrinčius priešus. | nuotolis 17, trunka 1,2 |
 | **Nuodų lietus** (ypatingas) | iš energijos | Nurodytoje vietoje 5 s lyja nuodais. | nuotolis 34, spindulys 6, trunka 5, žala/s 34, lėtina 0,25 |
 
-**Silpnybė:** Mažai gyvybių. Šaltis ją žaloja 30 % labiau. Žalos daugikliai: šaltis +30 %, nuodai −50 %.
+**Silpnybė:** Mažai gyvybių. Šaltis ją žaloja 30 % labiau. Žalos daugikliai: šaltis +30 %, nuodai −50 %, bukas smūgis −15 %.
 
 ## Vingė · Anakonda · Gaudytoja
 
@@ -70,7 +70,7 @@ Pagauna vieną priešą ir jo nebepaleidžia.
 | Išnara | 18 s | Nusimeta odą: palieka jauką, pagyja 45 ir nusiplauna kenksmingus poveikius. | gydo 45, trunka 8, gyvybės 60, greitina 0,25, greitina s 1,5 |
 | **Gyvas mazgas** (ypatingas) | iš energijos | Priešus 9 m spinduliu sutraukia prie savęs ir prikausto. | spindulys 9, prikausto 1,6, žala 35 |
 
-**Silpnybė:** Lėta atvirame lauke, šaltis žaloja 25 % labiau. Apvijimą nutraukia 55 žalos. Žalos daugikliai: šaltis +25 %, bukas smūgis −15 %.
+**Silpnybė:** Lėta atvirame lauke, šaltis žaloja 25 % labiau. Apvijimą nutraukia 55 žalos. Žalos daugikliai: šaltis +25 %, bukas smūgis −2 %, nagai −14 %, dygliai −10 %.
 
 ## Ledonė · Poliarinė meška · Sargybinė
 
@@ -89,7 +89,7 @@ Gyvas taranas: kur nori, ten ir durys.
 | Speigo kvapas | 13 s | Šaltis kūgiu: žaloja ir 2,5 s stipriai sulėtina. | nuotolis 9, kampas (rad) 0,55, žala 25, lėtina 0,45, trunka 2,5 |
 | **Poliarinė naktis** (ypatingas) | iš energijos | Aplink ją 7 s siaučia pūga: lėtina, žaloja ir slepia nuo tolimų akių. | spindulys 8, trunka 7, žala/s 17, lėtina 0,35 |
 
-**Silpnybė:** Didelis taikinys, į lindynes netelpa. Nuodai žaloja 25 % labiau. Žalos daugikliai: šaltis −60 %, nuodai +25 %.
+**Silpnybė:** Didelis taikinys, į lindynes netelpa. Nuodai žaloja 25 % labiau. Žalos daugikliai: šaltis −60 %, nuodai +25 %, dygliai −8 %, bukas smūgis −7 %.
 
 ## Skliautas · Erelis · Žvalgas
 
@@ -99,7 +99,7 @@ Mato visą lauką ir smogia iš viršaus.
 
 **Judėjimas:** Laikyk šuolį: plasnoja aukštyn, paskui sklando. Ore greitesnis.
 
-**Pagrindinis puolimas:** Plunksnų ašmenys, 8,21 žalos kas 0,23 s, iki 18 m (dygliai), iki 36 žalos/s
+**Pagrindinis puolimas:** Plunksnų ašmenys, 8,38 žalos kas 0,23 s, iki 18 m (dygliai), iki 36 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -108,7 +108,7 @@ Mato visą lauką ir smogia iš viršaus.
 | Akylumas | 20 s | Banga 30 m: visi priešai 2,5 s matomi komandai. | spindulys 30, trunka 2,5 |
 | **Audros sparnai** (ypatingas) | iš energijos | 8 s skraido laisvai, plunksnos sproginėja. | trunka 8, spindulys 2,2, žala 9 |
 
-**Silpnybė:** Ore gauna 20 % daugiau žalos, o šaltis sparnus kausto. Žalos daugikliai: šaltis +20 %.
+**Silpnybė:** Ore gauna 20 % daugiau žalos, o šaltis sparnus kausto. Žalos daugikliai: šaltis +20 %, bukas smūgis −12 %.
 
 ## Adatis · Dygliuotis · Tvirtovė
 
@@ -118,7 +118,7 @@ Laiko kampą ir baudžia kiekvieną, kas priartėja.
 
 **Judėjimas:** Trepsi lėtokai, bet susisukęs į kamuolį rieda greitai.
 
-**Pagrindinis puolimas:** Dyglių pliūpsnis, 6,23 × 7 žalos kas 0,75 s, iki 12 m (dygliai), iki 58 žalos/s
+**Pagrindinis puolimas:** Dyglių pliūpsnis, 5,89 × 7 žalos kas 0,75 s, iki 12 m (dygliai), iki 55 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Laiko kampą ir baudžia kiekvieną, kas priartėja.
 | Taiklus dyglys | 10 s | Vienas ilgas dyglys toli ir tiksliai. | nuotolis 26, žala 45 |
 | **Adatų audra** (ypatingas) | iš energijos | 3 s šaudo dygliais į visas puses. | trunka 3, spindulys 9, žala/s 48 |
 
-**Silpnybė:** Silpnas toli. Smūgiai buku (raganosis, uodega) žaloja 20 % labiau. Žalos daugikliai: bukas smūgis +20 %, nagai −10 %.
+**Silpnybė:** Silpnas toli. Šaltis žaloja 25 % labiau. Žalos daugikliai: bukas smūgis −12 %, nuodai −15 %, šaltis +25 %.
 
 ## Dundis · Raganosis · Taranas
 
@@ -137,7 +137,7 @@ Kuo ilgiau bėga, tuo sunkiau sustabdyti.
 
 **Judėjimas:** Įsibėgėja tiesiai, posūkiuose praranda greitį.
 
-**Pagrindinis puolimas:** Rago dūris, 33,28 žalos kas 0,75 s, iki 2,9 m (bukas smūgis), iki 44 žalos/s
+**Pagrindinis puolimas:** Rago dūris, 33,78 žalos kas 0,75 s, iki 2,9 m (bukas smūgis), iki 45 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -146,7 +146,7 @@ Kuo ilgiau bėga, tuo sunkiau sustabdyti.
 | Storaodis | 18 s | Sau ir artimiems draugams duoda 35 laikinų šarvų 6 s. | spindulys 8, šarvai 35, trunka 6 |
 | **Banda** (ypatingas) | iš energijos | Priekyje pralekia dulkių banda: trenkia ir nubloškia. | greitis 18, nuotolis 30, spindulys 3, žala 65, nustumia 9, svaigina 0,6 |
 
-**Silpnybė:** Iš nugaros gauna 30 % daugiau žalos, iš priekio – 15 % mažiau. Žalos daugikliai: nagai −5 %.
+**Silpnybė:** Iš nugaros gauna 30 % daugiau žalos, iš priekio – 15 % mažiau. Nuodai žaloja 20 % labiau. Žalos daugikliai: nagai −5 %, nuodai +20 %, dygliai −20 %.
 
 ## Mirga · Chameleonas · Apgavikas
 
@@ -165,7 +165,7 @@ Stovi vietoje – jo nėra. Paskui liežuvis.
 | Nematomumas | 18 s | 4 s nematomas net judėdamas. Ataka nutraukia. | trunka 4, greitina 0,15 |
 | **Vaivorykštė** (ypatingas) | iš energijos | Visa komanda 5 s nematoma, o priešai 1 s apakę. | trunka 5, spindulys 25, apakina 1 |
 
-**Silpnybė:** Trapus. Garsas (riaumojimas, drebėjimas) nuplėšia slaptumą ir žaloja 20 % labiau. Žalos daugikliai: garsas +20 %.
+**Silpnybė:** Trapus. Garsas (riaumojimas, drebėjimas) nuplėšia slaptumą ir žaloja 20 % labiau. Žalos daugikliai: garsas +20 %, nagai −12 %, nuodai −10 %.
 
 ## Kūdra · Varlė · Gydytoja
 
@@ -175,7 +175,7 @@ Gydo savus, klampina svetimus ir niekada nestovi vietoje.
 
 **Judėjimas:** Šokinėja aukštai, ore gali atsispirti dar kartą. Vandenyje greita.
 
-**Pagrindinis puolimas:** Lipnus burbulas, 12,57 žalos kas 0,38 s, iki 17 m (bukas smūgis), iki 33 žalos/s
+**Pagrindinis puolimas:** Lipnus burbulas, 12,7 žalos kas 0,38 s, iki 17 m (bukas smūgis), iki 33 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -184,7 +184,7 @@ Gydo savus, klampina svetimus ir niekada nestovi vietoje.
 | Klampynė | 14 s | Mestas purvas 5 s prilipdo priešus prie žemės. | greitis 18, spindulys 3,2, trunka 5, lėtina 0,4 |
 | **Didysis kvarksmas** (ypatingas) | iš energijos | Visa komanda pagyja 75 ir 4 s bėga greičiau. | gydo 75, greitina 0,2, trunka 4 |
 
-**Silpnybė:** Viena silpna. Nagai ir kandžiai žaloja 15 % labiau. Žalos daugikliai: nagai +15 %, nuodai −15 %.
+**Silpnybė:** Viena silpna. Nagai ir kandžiai žaloja 15 %, o nuodai 20 % labiau. Žalos daugikliai: nagai +15 %, nuodai +20 %, dygliai −12 %.
 
 ## Rausis · Kurmis · Kasėjas
 
@@ -194,7 +194,7 @@ Ateina iš ten, kur sienos nesaugo.
 
 **Judėjimas:** Paviršiuje lėtas, bet išsirausia po sienomis. Telpa į žemas angas.
 
-**Pagrindinis puolimas:** Kastuvai, 27,04 žalos kas 0,34 s, iki 2,5 m (nagai), iki 80 žalos/s
+**Pagrindinis puolimas:** Kastuvai, 27,31 žalos kas 0,34 s, iki 2,5 m (nagai), iki 80 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
