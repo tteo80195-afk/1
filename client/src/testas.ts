@@ -28,6 +28,8 @@ export function installTest(o: { net: Net; ctl: Controls; game: () => Game | nul
     ivestis(i: TestInput) { for (const k in i) { const v = i[k as keyof TestInput]; if (v === undefined || v === null) delete inp[k as keyof TestInput]; else (inp as Record<string, unknown>)[k] = v; } },
     /** Tik bandymams: perkelia veikėją (matuojant judėjimą ir fotografuojant vietas). */
     perkelk(id: number, x: number, z: number, y = 0) { const p = o.net.room?.w?.get(id); if (p) { p.x = x; p.z = z; p.y = y; p.vx = p.vy = p.vz = 0; } },
+    /** Laisva kamera nuotraukoms: [x, y, z, kryptis, pakreipimas] arba null. */
+    kamera(v: number[] | null) { const g = o.game(); if (g) g.freeCam = v; },
     pasaulis: () => o.net.room?.w ?? null, zaidimas: () => o.game(),
   };
 }

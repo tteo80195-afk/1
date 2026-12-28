@@ -125,7 +125,7 @@ export class Game {
     land: (v) => { if (v > 5) { this.audio.play('land', null, 0.4); this.fx.dust(this.pred.x, this.pred.y, this.pred.z, 8); this.fx.shake = Math.max(this.fx.shake, Math.min(0.2, v * 0.012)); } }, jump: () => this.audio.play('jump', null, 0.4),
   };
   // ------------------------------------------------------------ kadras
-  took = new Map<string, { by: number; how: string; n: number; c: number }>(); private last3: number[][] = []; joltDeg = 0;
+  freeCam: number[] | null = null; took = new Map<string, { by: number; how: string; n: number; c: number }>(); private last3: number[][] = []; joltDeg = 0;
   frame(dt: number) {
     if (this.fall) this.fall.t += dt;
     this.time += dt; this.acc = Math.min(this.acc + dt, 0.25); const me = this.my, alive = !!me && !!(me.f & F.alive); this.renderTick = performance.now() / 1000 * TICK + this.off - this.interp;
@@ -190,6 +190,7 @@ export class Game {
     const jl = Math.hypot(jy, jp), jk = ((jl > 2.5 ? 2.5 / jl : 1) * settings.shake * Math.PI) / 180, dj = dirOf(yaw + jy * jk, pitch + jp * jk); this.joltDeg = Math.min(2.5, jl) * settings.shake; back = Math.min(0.06, back) * settings.shake;
     this.cam.position.copy(this.camPos); this.cam.position.x += d.x * back; this.cam.position.y += d.y * back; this.cam.position.z += d.z * back; this.cam.lookAt(this.cam.position.x + dj.x, this.cam.position.y + dj.y, this.cam.position.z + dj.z); this.cam.rotateZ(clamp(jr, -2, 2) * jk);
     this.kick = Math.max(0, this.kick - dt * 5); const sp = alive ? Math.hypot(P.vx, P.vz) : 0; this.fov = lerp(this.fov, settings.fov + (alive ? CAM[P.animal].fov : 0) + clamp((sp - 6) * 1.6, 0, 12), 1 - Math.exp(-dt * 8)); const fv = this.fov - this.kick * 2.4 * settings.shake; if (Math.abs(this.cam.fov - fv) > 0.02) { this.cam.fov = fv; this.cam.updateProjectionMatrix(); }
+    if (this.freeCam) { const [x, y, z, a, b] = this.freeCam, v = dirOf(a, b); this.cam.position.set(x, y, z); this.cam.up.set(0, 1, 0); if (b < -1.5) this.cam.up.set(0, 0, -1); this.cam.lookAt(x + v.x, y + v.y, z + v.z); }
     this.audio.listen(this.cam.position.x, this.cam.position.y, this.cam.position.z, yaw);
   }
 }

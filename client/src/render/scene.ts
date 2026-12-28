@@ -6,9 +6,9 @@ import { tex } from './textures.ts';
 
 interface Theme { sky: [number, number, number]; fog: number; fogD: [number, number]; sun: number; sunI: number; sunDir: [number, number, number]; hemi: [number, number, number]; ground: number; water: number; expo: number }
 export const THEMES: Record<MapDef['theme'], Theme> = {
-  coast: { sky: [0x4f8fc0, 0xa9cfdc, 0xffe3b0], fog: 0xd4dcd2, fogD: [45, 150], sun: 0xffdfae, sunI: 3.4, sunDir: [0.55, 0.72, 0.42], hemi: [0xcfe4f2, 0xb59a6c, 1.35], ground: 0xdcc394, water: 0x2f8d98, expo: 1.0 },
-  ice: { sky: [0x2c4a78, 0x7fa9cf, 0xf6c9b4], fog: 0xb9cfe2, fogD: [35, 130], sun: 0xffd2b0, sunI: 2.7, sunDir: [-0.6, 0.5, 0.45], hemi: [0xbdd6f5, 0x8fa5bd, 1.5], ground: 0xe6eef5, water: 0x2a5f86, expo: 0.98 },
-  jungle: { sky: [0x3f8f86, 0x9fd0a8, 0xfff0b8], fog: 0xa9c9a4, fogD: [30, 115], sun: 0xfff0bf, sunI: 3.3, sunDir: [0.35, 0.85, -0.38], hemi: [0xcdeccb, 0x5f6b3c, 1.3], ground: 0x8f8557, water: 0x2f7f63, expo: 1.05 },
+  coast: { sky: [0x4f8fc0, 0xa9cfdc, 0xffe3b0], fog: 0xd4dcd2, fogD: [45, 150], sun: 0xffdfae, sunI: 3.4, sunDir: [0.55, 0.72, 0.42], hemi: [0xcfe4f2, 0xc9ad7c, 1.9], ground: 0xdcc394, water: 0x2f8d98, expo: 1.0 },
+  ice: { sky: [0x2c4a78, 0x7fa9cf, 0xf6c9b4], fog: 0xb9cfe2, fogD: [35, 130], sun: 0xffd2b0, sunI: 2.7, sunDir: [-0.6, 0.5, 0.45], hemi: [0xbdd6f5, 0x9fb5cd, 1.75], ground: 0xe6eef5, water: 0x2a5f86, expo: 0.98 },
+  jungle: { sky: [0x3f8f86, 0x9fd0a8, 0xfff0b8], fog: 0xa9c9a4, fogD: [30, 115], sun: 0xfff0bf, sunI: 3.3, sunDir: [0.35, 0.85, -0.38], hemi: [0xcdeccb, 0x8b9560, 2.1], ground: 0x8f8557, water: 0x2f7f63, expo: 1.05 },
   range: { sky: [0x4a7fae, 0xb7d3da, 0xffe9c4], fog: 0xd8dccf, fogD: [50, 160], sun: 0xffe6bd, sunI: 3.2, sunDir: [0.4, 0.8, 0.45], hemi: [0xd7e8f2, 0xa79a7c, 1.4], ground: 0xc9bd97, water: 0x2f8d98, expo: 1 },
 };
 const C = (h: number) => new THREE.Color(h);
@@ -68,8 +68,11 @@ export class MapView {
   private solids() {
     const m = this.map, th = m.theme, open = (x: number, z: number) => { const a = Math.floor(x), b = Math.floor(z); return a >= 0 && b >= 0 && a < m.sx && b < m.sz && !!m.open[b * m.sx + a]; }, skip = (x: number, z: number) => !open(x, z);
     const G: Record<string, Geo> = {}, geo = (k: string) => (G[k] ??= new Geo());
-    const house = th === 'coast' ? [0x9c4a34, 0x2f6285, 0xd9a441, 0x5a7d6b, 0xc9b79a, 0x7a3b2e, 0x44707e] : [0xb7573c, 0x3f6f9a, 0xd8c04e, 0x5b7f8a];
-    let hi = 0;
+    const house = th === 'coast' ? [0xb5523a, 0x3a7299, 0xe0ac4c, 0x64907a, 0xd8c8a8, 0x4c7f8f] : [0xc4613f, 0x4a80ae, 0xdcc458, 0x6a94a0, 0xa9b4bd];
+    // besiliečiančios sienos – vienas pastatas, viena spalva
+    const group = new Map<Solid, number>(), W = m.solids.filter((s) => (s.kind === 'wall' || s.kind === 'lintel') && !(s.x0 <= 0 || s.z0 <= 0 || s.x1 >= m.sx || s.z1 >= m.sz)); let gn = 0;
+    for (const s of W) { if (group.has(s)) continue; const L = [s]; group.set(s, gn); while (L.length) { const a = L.pop()!; for (const b of W) if (!group.has(b) && a.x0 <= b.x1 && a.x1 >= b.x0 && a.z0 <= b.z1 && a.z1 >= b.z0) { group.set(b, gn); L.push(b); } } gn++; }
+    const low = (x: number, z: number) => open(x, z) && this.space.floor(x, z, 0.05, 9) < 0.4;
     for (const s of m.solids) {
       if (s.kind === 'barrier') { this.barrier(s); continue; }
       if (s.kind === 'break') { this.breakWall(s); continue; }
@@ -77,21 +80,32 @@ export class MapView {
       const border = s.x0 <= 0 || s.z0 <= 0 || s.x1 >= m.sx || s.z1 >= m.sz, w = s.x1 - s.x0, d = s.z1 - s.z0;
       if (s.kind === 'wall' || s.kind === 'lintel') {
         const up = s.kind === 'lintel' || s.y0 > 0;
-        if (th === 'coast' || th === 'range') {
-          if (border || Math.min(w, d) < 3) this.boxFaces(geo('stone'), s, C(border ? 0xc7b48c : 0xb9a988), 3.2, { skip, top: null, bottom: up });
-          else { const c = C(house[hi++ % house.length]); const b = { ...s, y1: Math.min(s.y1, 0.9) }; if (!up) { this.boxFaces(geo('stone'), { ...b, x0: s.x0 - 0.06, x1: s.x1 + 0.06, z0: s.z0 - 0.06, z1: s.z1 + 0.06 }, C(0xa79b88), 2.4, { skip }); this.boxFaces(geo('planks'), { ...s, y0: 0.9 }, c, 2.2, { skip, top: null }); this.facade(s, geo('trim'), open); } else this.boxFaces(geo('planks'), s, c, 2.2, { skip, top: null, bottom: true }); if (!up) this.roof(s, geo('thatch'), geo('planks'), c); }
+        const cap = (o: number, h: number, k: string, c: number, uv = 3) => { const t = { ...s, y0: s.y1 - 0.15, y1: s.y1 + h, x0: s.x0 - o, x1: s.x1 + o, z0: s.z0 - o, z1: s.z1 + o }; this.boxFaces(geo(k), t, C(c), uv, { bottom: true }); };
+        if (border || th === 'range') {
+          this.boxFaces(geo(th === 'ice' ? 'ice' : th === 'jungle' ? 'moss' : 'stone'), s, C(th === 'ice' ? 0x9cc4e2 : th === 'jungle' ? 0x9aa87f : 0xd3c19a), th === 'ice' ? 5 : 3.4, { skip, top: null, bottom: up }); cap(0.14, 0.3, th === 'ice' ? 'snowcap' : th === 'jungle' ? 'moss' : 'stone', th === 'ice' ? 0xf2f7fb : th === 'jungle' ? 0xaab58c : 0xe3d3ad); continue;
+        }
+        const c = C(house[group.get(s)! % house.length]);
+        if (th === 'coast') {
+          if (up) this.boxFaces(geo('planks'), s, c, 2.2, { skip, top: null, bottom: true });
+          else { this.boxFaces(geo('stone'), { ...s, y1: 0.9, x0: s.x0 - 0.06, x1: s.x1 + 0.06, z0: s.z0 - 0.06, z1: s.z1 + 0.06 }, C(0xb7ab96), 2.4, { skip }); this.boxFaces(geo('planks'), { ...s, y0: 0.9 }, c, 2.2, { skip, top: null }); this.facade(s, geo('trim'), low); }
+          this.ridge(s, geo('thatch'));
         } else if (th === 'ice') {
-          if (border || Math.min(w, d) < 3) this.boxFaces(geo('ice'), s, C(border ? 0x9cc4e2 : 0xb5d6ec), 5, { skip, top: null, bottom: up });
-          else { const c = C(house[hi++ % house.length]); for (let y = s.y0; y < s.y1 - 0.1; y += 3) this.boxFaces(geo('metal'), { ...s, y0: y, y1: Math.min(s.y1, y + 3) }, y ? C(house[(hi + 1) % house.length]) : c, 3, { skip, top: null, bottom: up }); const t = { ...s, y0: s.y1, y1: s.y1 + 0.35, x0: s.x0 - 0.15, x1: s.x1 + 0.15, z0: s.z0 - 0.15, z1: s.z1 + 0.15 }; this.boxFaces(geo('snowcap'), t, C(0xf2f7fb), 5, { skip }); }
+          if (up) this.boxFaces(geo('metal'), s, c, 3, { skip, top: null, bottom: true }); else for (let y = 0; y < s.y1 - 0.1; y += 3) this.boxFaces(geo('metal'), { ...s, y0: y, y1: y + 3 }, y ? C(house[(group.get(s)! + 2) % house.length]) : c, 3, { skip, top: null });
+          cap(0.16, 0.38, 'snowcap', 0xf2f7fb, 5);
         } else {
-          this.boxFaces(geo('moss'), s, C(border ? 0x7f8f68 : [0xa8a588, 0x96a07e, 0xb3a684][hi++ % 3]), 4, { skip, top: null, bottom: up });
-          if (!up) { const t = { ...s, y0: s.y1 - 0.7, y1: s.y1, x0: s.x0 - 0.22, x1: s.x1 + 0.22, z0: s.z0 - 0.22, z1: s.z1 + 0.22 }; this.boxFaces(geo('moss'), t, C(0x8f9a74), 3, { skip, bottom: true }); }
+          this.boxFaces(geo('moss'), s, C([0xc4c3a0, 0xb2bb95, 0xcdbf9a][group.get(s)! % 3]), 4, { skip, top: null, bottom: up }); cap(0.24, 0.3, 'moss', 0xb7c295);
+          if (!up) this.boxFaces(geo('moss'), { ...s, y1: 0.55, x0: s.x0 - 0.12, x1: s.x1 + 0.12, z0: s.z0 - 0.12, z1: s.z1 + 0.12 }, C(0xa3ad86), 3, { skip });
         }
         continue;
       }
       if (s.kind === 'crate') { if (th === 'ice' && (s.id % 3 !== 0)) { this.boxFaces(geo('ice'), s, C(0xc6e6f7), 2.5, {}); } else if (th === 'jungle') this.boxFaces(geo('moss'), s, C(0xb6ae8e), 2.4, {}); else this.boxFaces(geo('crate'), s, C([0xb98852, 0xa87545, 0xc49a63][s.id % 3]), 2, { fit: true }); continue; }
       if (s.kind === 'boat') { this.boat(s); continue; }
       if (s.kind === 'deck') { const dk = th === 'jungle' ? 'moss' : 'planks', c = C(th === 'jungle' ? 0xa39c7e : th === 'ice' ? 0x8fa6b8 : 0xa57c50); this.boxFaces(geo(dk), s, c, 2.2, { top: c.clone().multiplyScalar(1.12) }); continue; }
+      if (s.kind === 'climb') { // laipiojama siena: lentos (ar akmuo) su virvių tinklu
+        const c = C(th === 'jungle' ? 0xa39c7e : th === 'ice' ? 0x8fa6b8 : 0xa57c50); this.boxFaces(geo(th === 'jungle' ? 'moss' : 'planks'), s, c, 2.2, { top: c.clone().multiplyScalar(1.12) }); const rope = C(th === 'jungle' ? 0x6f9a3a : 0xe6cf9a), e = 0.05, bar = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => this.boxFaces(geo('trim'), { id: 0, kind: '', x0, x1, y0, y1, z0, z1 }, rope, 3, { bottom: true });
+        for (const [ax, f, a, b, n] of [[true, s.x0, s.z0, s.z1, -1], [true, s.x1, s.z0, s.z1, 1], [false, s.z0, s.x0, s.x1, -1], [false, s.z1, s.x0, s.x1, 1]] as const) { const q = f + n * 0.5, mid = (a + b) / 2; if (!(ax ? low(q, mid) : low(mid, q))) continue; const g0 = Math.min(f, f + n * e), g1 = Math.max(f, f + n * e); for (let k = a + 0.25; k < b; k += 0.5) ax ? bar(g0, g1, 0.05, s.y1, k - 0.03, k + 0.03) : bar(k - 0.03, k + 0.03, 0.05, s.y1, g0, g1); for (let y = 0.4; y < s.y1; y += 0.5) ax ? bar(g0, g1, y - 0.03, y + 0.03, a, b) : bar(a, b, y - 0.03, y + 0.03, g0, g1); }
+        continue;
+      }
       this.boxFaces(geo('stone'), s, C(0xb0a890), 2.5, {});
     }
     const T: Record<string, () => THREE.Material> = { stone: () => this.mat(tex.stone()), planks: () => this.mat(tex.planks()), crate: () => this.mat(tex.crate()), thatch: () => this.mat(tex.thatch(), 1, { side: THREE.DoubleSide }), trim: () => this.mat(tex.snow(), 0.8), ice: () => this.mat(tex.ice(), 0.22, { envMapIntensity: 0.6 }), metal: () => this.mat(tex.metal(), 0.6), snowcap: () => this.mat(tex.snow()), moss: () => this.mat(tex.moss()) };
@@ -111,6 +125,14 @@ export class MapView {
     if (al) { const m = (z0 + z1) / 2; q([[x0, y, z1], [x1, y, z1], [x1, y + H, m], [x0, y + H, m]], W); q([[x1, y, z0], [x0, y, z0], [x0, y + H, m], [x1, y + H, m]], W); for (const [x, n] of [[s.x0, -1], [s.x1, 1]]) { const v = [[x, y, s.z1], [x, y, s.z0], [x, y + H - 0.3, m], [x, y + H - 0.3, m]]; if (n > 0) v.reverse(); pl.quad(v, [n, 0, 0], v.map((p) => [p[2] / 2.2, p[1] / 2.2]), v.map(() => [col.r, col.g, col.b])); pl.i.push(...pl.i.slice(-6).reverse()); } }
     else { const m = (x0 + x1) / 2; q([[x1, y, z1], [x1, y, z0], [m, y + H, z0], [m, y + H, z1]], D); q([[x0, y, z0], [x0, y, z1], [m, y + H, z1], [m, y + H, z0]], D); for (const [z, n] of [[s.z0, -1], [s.z1, 1]]) { const v = [[s.x0, y, z], [s.x1, y, z], [m, y + H - 0.3, z], [m, y + H - 0.3, z]]; pl.quad(v, [0, 0, n], v.map((p) => [p[0] / 2.2, p[1] / 2.2]), v.map(() => [col.r, col.g, col.b])); pl.i.push(...pl.i.slice(-6).reverse()); } }
     this.vanes.push([(s.x0 + s.x1) / 2 - (al ? W * 0.32 : 0), y + H, (s.z0 + s.z1) / 2 - (al ? 0 : D * 0.32)]);
+  }
+  /** Žemas dvišlaitis stogelis ant sienos. */
+  private ridge(s: Solid, g: Geo) {
+    const o = 0.38, x0 = s.x0 - o, x1 = s.x1 + o, z0 = s.z0 - o, z1 = s.z1 + o, W = x1 - x0, D = z1 - z0, al = W >= D, H = Math.min(1.5, (al ? D : W) * 0.4), y = s.y1 - 0.2, c = C(0xc79c5e), k = [c.r, c.g, c.b], d = [k, k, k, k];
+    const q = (v: number[][], u: number) => { const a = new THREE.Vector3(...v[1]).sub(new THREE.Vector3(...v[0])), b = new THREE.Vector3(...v[3]).sub(new THREE.Vector3(...v[0])), n = a.cross(b).normalize(); g.quad(v, [n.x, n.y, n.z], [[0, 0], [u / 3, 0], [u / 3, 0.6], [0, 0.6]], d); };
+    if (al) { const m = (z0 + z1) / 2; q([[x0, y, z1], [x1, y, z1], [x1, y + H, m], [x0, y + H, m]], W); q([[x1, y, z0], [x0, y, z0], [x0, y + H, m], [x1, y + H, m]], W); q([[x1, y, z1], [x1, y, z0], [x1, y + H, m], [x1, y + H, m]], D); q([[x0, y, z0], [x0, y, z1], [x0, y + H, m], [x0, y + H, m]], D); }
+    else { const m = (x0 + x1) / 2; q([[x1, y, z1], [x1, y, z0], [m, y + H, z0], [m, y + H, z1]], D); q([[x0, y, z0], [x0, y, z1], [m, y + H, z1], [m, y + H, z0]], D); q([[x0, y, z1], [x1, y, z1], [m, y + H, z1], [m, y + H, z1]], W); q([[x1, y, z0], [x0, y, z0], [m, y + H, z0], [m, y + H, z0]], W); }
+    q([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], W);
   }
   private vanes: number[][] = [];
   /** Langai su langinėmis ir kampų lentos – tik ten, kur siena matoma. */
@@ -170,6 +192,27 @@ export class MapView {
     // vėtrungės
     if (this.vanes.length) { const L: THREE.BufferGeometry[] = [], add = (q: THREE.BufferGeometry, c: number) => { const k = C(c), a: number[] = []; for (let i = 0; i < q.getAttribute('position').count; i++) a.push(k.r, k.g, k.b); q.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); q.deleteAttribute('uv'); L.push(q.index ? q.toNonIndexed() : q); }; const b = (w: number, h: number, d: number, x: number, y: number, c: number) => { const q = new THREE.BoxGeometry(w, h, d); q.translate(x, y, 0); add(q, c); }; b(0.09, 2.2, 0.09, 0, 1, 0x3a2a20); b(1.7, 0.62, 0.06, 0.9, 1.75, 0xb03a2a); b(1.7, 0.2, 0.07, 0.9, 1.75, 0xf2ead8); b(0.5, 0.5, 0.05, 2, 1.75, 0x2f5a80); b(1.7, 0.08, 0.08, 0.9, 2.1, 0x2a211b); for (let k = 0; k < 4; k++) b(0.1, 0.34, 0.06, 0.3 + k * 0.42, 2.28, k % 2 ? 0xe0a13c : 0x2f5a80); this.inst(merge(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), this.vanes.map(([x, y, z], i) => [x, y - 0.2, z, 1, 0.5 + (i % 3) * 0.12])); }
     for (const s of m.sites) this.nest(s);
+    this.garlands(); this.walls(open);
+  }
+  /** Vėliavėlės virš Lizdų: šiaurinis – geltonas, pietinis – violetinis. Pagal jas lengva susigaudyti iš toli. */
+  private garlands() {
+    const L: [number, number, number, number, number, THREE.Color?][] = [], pts: number[] = [], sag = 1.1;
+    this.map.sites.forEach((s, i) => { const col = [C(i ? 0x8f5bd0 : 0xffc22e), C(0xfaf3e2)]; for (const a of [0.5, 2.2]) { const y = 5.75, o = { x: s.x, y, z: s.z }, f = this.space.ray(o, { x: Math.cos(a), y: 0, z: Math.sin(a) }, 30), b = this.space.ray(o, { x: -Math.cos(a), y: 0, z: -Math.sin(a) }, 30), T = f + b, n = Math.round(T / 0.8); let p: number[] | null = null; for (let k = 0; k <= n; k++) { const u = k / n, d = u * T - b, q = [s.x + Math.cos(a) * d, y - sag * 4 * u * (1 - u), s.z + Math.sin(a) * d]; if (p) pts.push(...p, ...q); p = q; if (k && k < n) L.push([q[0], q[1], q[2], 1, -a, col[k % 2]]); } } });
+    if (!L.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.3, 0, 0, 0.3, 0, 0, 0, -0.72, 0], 3)); g.computeVertexNormals(); this.inst(g, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 }), L); const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); this.group.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x4a3a2a })));
+  }
+  /** Sienų puošmenos: žibintai, plūdurai ir tinklai pajūryje, vijokliai šventykloje. */
+  private walls(open: (x: number, z: number) => boolean) {
+    const m = this.map, th = m.theme, r = rng(41), lamp: [number, number, number, number, number, THREE.Color?][] = [], deco: typeof lamp = [];
+    for (const s of m.solids) { if (s.kind !== 'wall') continue;
+      for (const [ax, f, a, b, n] of [[true, s.x0, s.z0, s.z1, -1], [true, s.x1, s.z0, s.z1, 1], [false, s.z0, s.x0, s.x1, -1], [false, s.z1, s.x0, s.x1, 1]] as const) for (let k = a + 1.2; k < b - 0.6; k += 2.4) {
+        const x = ax ? f + n * 0.02 : k, z = ax ? k : f + n * 0.02, ox = ax ? f + n * 0.6 : k, oz = ax ? k : f + n * 0.6; if (!open(ox, oz) || this.space.floor(ox, oz, 0.1, 9) > 0.4) continue; const ry = ax ? (n > 0 ? 0 : Math.PI) : n > 0 ? -Math.PI / 2 : Math.PI / 2, q = r();
+        if (q < 0.13) lamp.push([x, 3.9, z, 1, ry]); else if (q < (th === 'jungle' ? 0.62 : th === 'ice' ? 0.13 : 0.26)) deco.push([x, th === 'jungle' ? 5.6 : 1.9, z, 0.8 + r() * 0.5, ry, th === 'jungle' ? C([0x7fb045, 0x5f9438, 0x94b850][Math.floor(r() * 3)]) : undefined]); } }
+    const paint = (L: [THREE.BufferGeometry, number][]) => merge(L.map(([g, c]) => { const k = C(c), a: number[] = [], h = g.index ? g.toNonIndexed() : g; for (let i = 0; i < h.getAttribute('position').count; i++) a.push(k.r, k.g, k.b); h.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); h.deleteAttribute('uv'); return h; }));
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+    this.inst(paint([[box(0.5, 0.07, 0.07, 0.25, 0.3, 0), 0x2b221c], [box(0.3, 0.06, 0.3, 0.42, 0.22, 0), 0x2b221c], [box(0.3, 0.05, 0.3, 0.42, -0.24, 0), 0x2b221c]]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), lamp);
+    this.inst(box(0.22, 0.4, 0.22, 0.42, -0.01, 0), new THREE.MeshStandardMaterial({ color: 0xffb648, emissive: 0xff9a2a, emissiveIntensity: 1.6 }), lamp, false);
+    if (th === 'jungle') { const L: [THREE.BufferGeometry, number][] = []; for (let v = 0; v < 6; v++) { const z = (v - 2.5) * 0.3 + (r() - 0.5) * 0.2, len = 1.2 + r() * 2.3; L.push([box(0.03, len, 0.03, 0.06, -len / 2, z), 0x8a9a60]); for (let y = 0.1; y < len; y += 0.17) { const g = new THREE.PlaneGeometry(0.24, 0.2); g.rotateY(Math.PI / 2 + (r() - 0.5)); g.rotateX((r() - 0.5) * 1.2); g.translate(0.1 + r() * 0.08, -y, z + (r() - 0.5) * 0.26); L.push([g, r() < 0.5 ? 0xffffff : 0xcfe0b0]); } } this.inst(paint(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), deco, false); }
+    else if (deco.length) { const t = (a: number, c: number): [THREE.BufferGeometry, number] => { const g = new THREE.TorusGeometry(0.42, 0.11, 8, 6, Math.PI / 4 + 0.01); g.rotateZ(a); g.rotateY(Math.PI / 2); g.translate(0.1, 0, 0); return [g, c]; }; this.inst(paint(Array.from({ length: 8 }, (_, k) => t((k * Math.PI) / 4, k % 2 ? 0xf4ecdc : 0xc9402c))), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), deco); }
   }
   private nest(s: { id: string; x: number; z: number; x0: number; x1: number; z0: number; z1: number }) {
     const r = rng(s.id.charCodeAt(0)), L: [number, number, number, number, number, THREE.Color?][] = []; const g = new THREE.Group(); void L;

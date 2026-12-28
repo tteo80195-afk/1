@@ -149,13 +149,13 @@ ctl.onKey = (k, down, e) => {
 addEventListener('pointerdown', () => audio.init(), { once: true }); addEventListener('keydown', () => audio.init(), { once: true }); addEventListener('resize', () => resize());
 
 // ------------------------------------------------------------ pagrindinis ciklas
-const frames: number[] = []; let lastT = performance.now(), fpsN = 0, fpsT = 0, fps = 0, cpu = 0; const perf = { fps: 0, cpu: 0, calls: 0, tris: 0, ms: 0 }; (window as unknown as Record<string, unknown>).__perf = perf;
+let dirty = false; const frames: number[] = []; let lastT = performance.now(), fpsN = 0, fpsT = 0, fps = 0, cpu = 0; const perf = { fps: 0, cpu: 0, calls: 0, tris: 0, ms: 0 }; (window as unknown as Record<string, unknown>).__perf = perf;
 function loop(now: number) {
-  raf = requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0.0005, (now - lastT) / 1000)); lastT = now; const c0 = performance.now(); renderer.info.reset(); audio.update();
+  raf = requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0.0005, (now - lastT) / 1000)); lastT = now; const c0 = performance.now(); renderer.info.reset(); audio.update(); if (dirty) { dirty = false; resize(); } // raišką keičiame prieš piešdami, kad ekranas neužgestų
   if (game && hud) { game.frame(dt); renderer.toneMappingExposure = game.view.theme.expo; const c1 = performance.now(); renderer.render(game.scene, game.cam); hud.update(dt, innerWidth / zoom, innerHeight / zoom, `${fps} fps · ${Math.round(net.rtt)} ms · ${renderer.info.render.calls} dc · ${(renderer.info.render.triangles / 1000) | 0}k`); void c1; } else drawShow(dt);
   if (test) { frames.push(dt * 1000); if (frames.length > 600) frames.shift(); } cpu = cpu * 0.95 + (performance.now() - c0) * 0.05; frameMs = frameMs * 0.96 + dt * 1000 * 0.04; fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; Object.assign(perf, { fps, cpu: +cpu.toFixed(2), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ms: +frameMs.toFixed(1), scale }); }
   // savaiminė raiška: laikome ~60 kadrų/s
-  if (document.visibilityState === 'visible') { if (frameMs > 19) slowFor += dt; else if (frameMs < 14.5) slowFor -= dt * 0.5; else slowFor *= 0.99; if (slowFor > 1.2 && scale > 0.55) { scale = Math.max(0.55, scale - 0.1); slowFor = 0; resize(); } else if (slowFor < -4 && scale < 1) { scale = Math.min(1, scale + 0.1); slowFor = 0; resize(); } if (settings.quality === 3 && quality > 0 && scale <= 0.6 && slowFor > 1.1) { quality--; renderer.shadowMap.enabled = quality > 0; scale = 0.8; slowFor = 0; resize(); } }
+  if (document.visibilityState === 'visible') { if (frameMs > 19) slowFor += dt; else if (frameMs < 14.5) slowFor -= dt * 0.5; else slowFor *= 0.99; if (slowFor > 1.2 && scale > 0.55) { scale = Math.max(0.55, scale - 0.1); slowFor = 0; dirty = true; } else if (slowFor < -4 && scale < 1) { scale = Math.min(1, scale + 0.1); slowFor = 0; dirty = true; } if (settings.quality === 3 && quality > 0 && scale <= 0.6 && slowFor > 1.1) { quality--; renderer.shadowMap.enabled = quality > 0; scale = 0.8; slowFor = 0; dirty = true; } }
 }
 setQuality(); buildShow(); setShow(pick, skinOf(pick)); render(); net.connect(); raf = requestAnimationFrame(loop); void raf;
 function startTest() {

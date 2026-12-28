@@ -59,9 +59,9 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Šaudo nuodais iš netikėtų kampų ir nyksta plyšiuose.', 'Spits venom from odd angles and vanishes into cracks.'),
     move: t('Šliaužia tyliai, lipa sienomis, telpa į žemas angas. Puldama pakyla ir tampa aukštesnė.', 'Slithers silently, climbs walls, fits low gaps. Rears up while attacking.'),
     weak: t('Mažai gyvybių. Šaltis ją žaloja 30 % labiau.', 'Low health. Takes 30% more damage from cold.'),
-    hp: 125, speed: 6, mv: { t90: 0.1, brake: 0.2, turn: 0.25 }, r: 0.36, h: 0.6, eye: 1.15, jump: 3.4, climb: 3.6, rear: 1.1, swim: 1.1,
+    hp: 122, speed: 6, mv: { t90: 0.1, brake: 0.2, turn: 0.25 }, r: 0.36, h: 0.6, eye: 1.15, jump: 3.4, climb: 3.6, rear: 1.1, swim: 1.1,
     resist: { cold: 1.3, venom: 0.5 },
-    atk: { kind: 'proj', dmg: 11.19, rate: 0.42, range: 18, speed: 28, grav: 3, radius: 0.16, poison: 6, type: 'venom', name: t('Nuodų spjūvis', 'Venom spit') },
+    atk: { kind: 'proj', dmg: 10.42, rate: 0.42, range: 18, speed: 28, grav: 3, radius: 0.16, poison: 6, type: 'venom', name: t('Nuodų spjūvis', 'Venom spit') },
     ab: [
       { id: 'pool', name: t('Nuodų bala', 'Venom pool'), desc: t('Išspjauna balą, kuri 6 s nuodija ir lėtina priešus.', 'Lobs a pool that poisons and slows enemies for 6 s.'), cd: 15, cast: 0.3, v: { speed: 17, r: 3, dur: 6, dps: 14, slow: 0.2 } },
       { id: 'lunge', name: t('Dūris', 'Lunge'), desc: t('Staigus dūris pirmyn: įkanda ir stipriai apnuodija.', 'A sudden lunge that bites and heavily poisons.'), cd: 9, v: { speed: 18, time: 0.28, up: 0.6, dmg: 30, poison: 20 } },
@@ -76,9 +76,9 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Pagauna vieną priešą ir jo nebepaleidžia.', 'Catches one enemy and does not let go.'),
     move: t('Šliaužia lėtai, bet lipa ir įsiropščia į siauras angas. Vandenyje greita.', 'Slow slither, but climbs and squeezes through low gaps. Fast in water.'),
     weak: t('Lėta atvirame lauke, šaltis žaloja 25 % labiau. Apvijimą nutraukia 55 žalos.', 'Slow in the open; 25% more cold damage. 55 damage breaks her coil.'),
-    hp: 200, speed: 5, mv: { t90: 0.55, brake: 0.9, turn: 1.8 }, r: 0.42, h: 0.7, eye: 1.2, jump: 2.6, climb: 3, swim: 1.6,
+    hp: 213, speed: 5, mv: { t90: 0.55, brake: 0.9, turn: 1.8 }, r: 0.42, h: 0.7, eye: 1.2, jump: 2.6, climb: 3, swim: 1.6,
     resist: { cold: 1.25, blunt: 0.85 },
-    atk: { kind: 'melee', dmg: 25.79, rate: 0.55, range: 2.9, arc: 0.6, type: 'claw', name: t('Kandis', 'Bite') },
+    atk: { kind: 'melee', dmg: 28.15, rate: 0.55, range: 2.9, arc: 0.6, type: 'claw', name: t('Kandis', 'Bite') },
     ab: [
       { id: 'sweep', name: t('Uodegos kirtis', 'Tail sweep'), desc: t('Smūgis aplink save: nubloškia ir sužaloja.', 'Strike around you: knocks back and hurts.'), cd: 11, cast: 0.3, v: { r: 4.2, dmg: 28, push: 9 } },
       { id: 'coil', name: t('Apsivijimas', 'Coil'), desc: t('Puola pirmyn ir apsiveja pirmą priešą: abu nejudate, auka dūsta.', 'Lunge and coil the first enemy: both are held while the victim is crushed.'), cd: 12, v: { speed: 16, time: 0.38, up: 0.5, dps: 34, dur: 1.7, brk: 55 } },
@@ -95,7 +95,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Didelis taikinys, į lindynes netelpa. Nuodai žaloja 25 % labiau.', 'Big target, too large for tunnels. Takes 25% more venom damage.'),
     hp: 265, speed: 7.4, mv: { t90: 1, brake: 3, turn: 4.5 }, r: 0.85, h: 1.7, eye: 1.9, jump: 3.7, breaker: 6, swim: 1.15,
     resist: { cold: 0.4, venom: 1.25 },
-    atk: { kind: 'melee', dmg: 39.21, rate: 0.82, range: 3, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
+    atk: { kind: 'melee', dmg: 39.60, rate: 0.82, range: 3, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
     ab: [
       { id: 'icewall', name: t('Ledo siena', 'Ice wall'), desc: t('Pastato ledo sieną, kuri stovi 9 s arba kol sudaužoma.', 'Raises an ice wall for 9 s or until smashed.'), cd: 18, cast: 0.3, v: { range: 9, w: 6, h: 2.8, hp: 200, dur: 9 } },
       { id: 'smash', name: t('Taranas', 'Smash'), desc: t('Puola pirmyn, išlaužia sienas, pirmą priešą nubloškia ir apsvaigina.', 'Rush forward through wooden walls; the first enemy is thrown and stunned.'), cd: 11, v: { speed: 14, time: 0.5, up: 0.8, dmg: 38, stun: 0.55, push: 7 } },
@@ -112,7 +112,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Ore gauna 20 % daugiau žalos, o šaltis sparnus kausto.', 'Takes 20% more damage while airborne; cold bites his wings.'),
     hp: 136, speed: 4.6, fly: 9, mv: { t90: 0.2, brake: 0.4, turn: 0.9 }, r: 0.45, h: 1.1, eye: 1.4, jump: 6.4, glide: true, air: 1.2,
     resist: { cold: 1.2 },
-    atk: { kind: 'ray', dmg: 9.30, rate: 0.23, range: 18, pellets: 1, spread: 0.018, falloff: 8, type: 'quill', name: t('Plunksnų ašmenys', 'Feather blades') },
+    atk: { kind: 'ray', dmg: 9.11, rate: 0.23, range: 18, pellets: 1, spread: 0.018, falloff: 8, type: 'quill', name: t('Plunksnų ašmenys', 'Feather blades') },
     ab: [
       { id: 'gust', name: t('Vėjo gūsis', 'Gust'), desc: t('Sparnų mostas nubloškia priešus ir nupučia sviedinius.', 'A wingbeat throws enemies back and blows away projectiles.'), cd: 12, cast: 0.25, v: { range: 10, arc: 0.75, push: 11, dmg: 12 } },
       { id: 'dive', name: t('Nėrimas', 'Dive'), desc: t('Neria, kur žiūri; pirmas paliestas gauna stiprų smūgį.', 'Dive where you look; the first enemy touched takes a heavy hit.'), cd: 10, v: { speed: 21, time: 0.5, up: 0, dmg: 38, slow: 0.3 } },
@@ -144,9 +144,9 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Kuo ilgiau bėga, tuo sunkiau sustabdyti.', 'The longer he runs, the harder he is to stop.'),
     move: t('Įsibėgėja tiesiai, posūkiuose praranda greitį.', 'Builds momentum in a straight line, loses it in turns.'),
     weak: t('Iš nugaros gauna 30 % daugiau žalos, iš priekio – 15 % mažiau.', 'Takes 30% more damage from behind, 15% less from the front.'),
-    hp: 248, speed: 8.8, mv: { t90: 1.4, brake: 4.2, turn: 8 }, r: 0.85, h: 1.6, eye: 1.8, jump: 3.6, breaker: 5, back: 1.3, front: 0.85,
+    hp: 252, speed: 8.8, mv: { t90: 1.4, brake: 4.2, turn: 8 }, r: 0.85, h: 1.6, eye: 1.8, jump: 3.6, breaker: 5, back: 1.3, front: 0.85,
     resist: { claw: 0.95 },
-    atk: { kind: 'melee', dmg: 35.83, rate: 0.75, range: 2.9, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
+    atk: { kind: 'melee', dmg: 36.90, rate: 0.75, range: 2.9, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
     ab: [
       { id: 'stomp', name: t('Trypimas', 'Stomp'), desc: t('Drebina žemę 5,5 m aplink: žaloja ir lėtina.', 'Shakes the ground 5.5 m around: damages and slows.'), cd: 12, cast: 0.35, v: { r: 5.5, dmg: 28, slow: 0.4, dur: 2 } },
       { id: 'charge', name: t('Įsiutęs bėgis', 'Charge'), desc: t('Trumpai kasa žemę, tada lekia tiesiai: laužo medines sienas ir trenkia visiems. Rėžęsis į mūrą pats apsvaigsta.', 'Paws the ground, then runs straight: breaks wooden walls and hits everyone. Hitting stone stuns him instead.'), cd: 13, v: { wind: 0.45, wall: 1.2, speed: 14.5, time: 0.9, up: 0, dmg: 40, push: 9, stun: 0.35 } },
@@ -180,7 +180,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Viena silpna. Nagai ir kandžiai žaloja 15 % labiau.', 'Weak alone. Takes 15% more claw damage.'),
     hp: 130, speed: 7, mv: { t90: 0.05, brake: 0.3, turn: 0.2 }, r: 0.45, h: 0.8, eye: 1.25, jump: 8.4, hop: true, swim: 1.2,
     resist: { claw: 1.15, venom: 0.85 },
-    atk: { kind: 'proj', dmg: 12.61, rate: 0.38, range: 17, speed: 24, grav: 7, radius: 0.24, slow: 0.12, type: 'blunt', name: t('Lipnus burbulas', 'Sticky bubble') },
+    atk: { kind: 'proj', dmg: 12.36, rate: 0.38, range: 17, speed: 24, grav: 7, radius: 0.24, slow: 0.12, type: 'blunt', name: t('Lipnus burbulas', 'Sticky bubble') },
     ab: [
       { id: 'fog', name: t('Pelkės rūkas', 'Marsh fog'), desc: t('Mestas rūko kamuolys 9 s užstoja vaizdą.', 'A thrown ball of fog blocks vision for 9 s.'), cd: 16, cast: 0.25, v: { speed: 19, r: 3.6, dur: 9 } },
       { id: 'pond', name: t('Gydanti kūdra', 'Healing pond'), desc: t('Aplink ją 4 s atsiranda kūdra, gydanti draugus.', 'A pond around her heals allies for 4 s.'), cd: 16, v: { r: 4.5, dur: 4, hps: 12 } },
@@ -197,7 +197,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Prastai mato. Garsas žaloja 25 % labiau.', 'Poor sight. Takes 25% more sonic damage.'),
     hp: 196, speed: 5, mv: { t90: 0.15, brake: 0.21, turn: 0.8 }, r: 0.45, h: 0.75, eye: 1.2, jump: 2.6,
     resist: { sonic: 1.25, blunt: 0.9 },
-    atk: { kind: 'melee', dmg: 25.04, rate: 0.34, range: 2.5, arc: 0.65, type: 'claw', name: t('Kastuvai', 'Digging claws') },
+    atk: { kind: 'melee', dmg: 26.30, rate: 0.34, range: 2.5, arc: 0.65, type: 'claw', name: t('Kastuvai', 'Digging claws') },
     ab: [
       { id: 'mound', name: t('Kurmiarausis', 'Molehill'), desc: t('Paslėptas kauburys išsprogsta po priešu ir išmeta jį aukštyn.', 'A hidden mound erupts under an enemy and throws them up.'), cd: 14, cast: 0.25, v: { r: 1.8, dmg: 34, up: 8, life: 90 } },
       { id: 'burrow', name: t('Rausimasis', 'Burrow'), desc: t('2,2 s neria po žeme: nepažeidžiamas, pralenda po sienomis. Išnirdamas trenkia.', 'Dive underground for 2.2 s: untouchable, passes under walls, hits on emerging.'), cd: 13, v: { speed: 8.6, time: 2.2, r: 2.6, dmg: 28 } },
