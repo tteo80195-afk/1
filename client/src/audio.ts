@@ -1,8 +1,11 @@
+/** Garsumai išlyginti pagal e2e/garsai.mjs: nukovimo ženklas garsiausias, niekas jo neužgožia. */
+const LEVEL: Record<string, number> = { kill: 2.3, roar: 0.4, boom: 0.7, beat: 0.8, crash: 0.95, 'imp:bear': 1.15, 'atk:bear': 1.3, hit: 1.4, head: 1.4, step: 1.6, slither: 1.3, hop: 1.3, crack: 1.5 };
 /** Visi garsai sintezuojami naršyklėje – jokių garso failų. */
 export class Audio {
-  ctx: AudioContext | null = null; master!: GainNode; sfx!: GainNode; mus!: GainNode; amb!: GainNode; private nb!: AudioBuffer; vol = { master: 0.8, sfx: 0.9, music: 0.4 }; private lis = { x: 0, y: 0, z: 0, yaw: 0 }; private last = new Map<string, number>(); private musT = 0; private musOn = false; count = 0;
-  init() {
-    if (this.ctx) { void this.ctx.resume(); return; } const c = (this.ctx = new AudioContext()); this.master = c.createGain(); const cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; this.master.connect(cp).connect(c.destination); this.sfx = c.createGain(); this.mus = c.createGain(); this.amb = c.createGain(); this.sfx.connect(this.master); this.mus.connect(this.master); this.amb.connect(this.sfx); this.amb.gain.value = 0.5;
+  ctx: AudioContext | null = null; master!: GainNode; sfx!: GainNode; mus!: GainNode; amb!: GainNode; private nb!: AudioBuffer; vol = { master: 0.8, sfx: 0.9, music: 0.4 }; private lis = { x: 0, y: 0, z: 0, yaw: 0 }; private last = new Map<string, number>(); private off = false; private musT = 0; private musOn = false; count = 0;
+  /** off – neprijungtas matavimo kontekstas (e2e/garsai.mjs). */
+  init(off?: OfflineAudioContext) {
+    if (this.ctx) { void this.ctx.resume(); return; } const c = (this.ctx = (off ?? new AudioContext()) as AudioContext); this.off = !!off; this.master = c.createGain(); const cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; const lim = c.createWaveShaper(), cur = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 1, a = Math.abs(x); cur[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.27 * Math.tanh((a - 0.6) / 0.27)); } lim.curve = cur; /* pikas niekada neviršija −1 dB */ this.master.connect(cp).connect(lim).connect(c.destination); this.sfx = c.createGain(); this.mus = c.createGain(); this.amb = c.createGain(); this.sfx.connect(this.master); this.mus.connect(this.master); this.amb.connect(this.sfx); this.amb.gain.value = 0.5;
     this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.apply();
   }
   apply() { if (!this.ctx) return; this.master.gain.value = this.vol.master; this.sfx.gain.value = this.vol.sfx; this.mus.gain.value = this.vol.music * 0.5; }
@@ -13,7 +16,7 @@ export class Audio {
   private noise(o: AudioNode, t: number, dur: number, f0: number, f1: number, q: number, v: number, type: BiquadFilterType = 'bandpass', att = 0.004) { const c = this.ctx!, s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; const f = c.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(Math.max(30, f0), t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(f).connect(g).connect(o); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
   private tone(o: AudioNode, t: number, dur: number, f0: number, f1: number, v: number, type: OscillatorType = 'sine', att = 0.005, vib = 0) { const c = this.ctx!, s = c.createOscillator(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = vib; lg.gain.value = f0 * 0.12; l.connect(lg).connect(s.frequency); l.start(t); l.stop(t + dur); } s.connect(g).connect(o); s.start(t); s.stop(t + dur + 0.02); }
   play(n: string, at?: { x: number; y: number; z: number } | null, vol = 1) {
-    if (!this.ctx || this.ctx.state !== 'running') return; const now = this.ctx.currentTime; const lk = n + (at ? '' : '!'); if (now - (this.last.get(lk) ?? 0) < 0.028) return; const o = this.out(at, vol); if (!o) return; this.last.set(lk, now); this.count++; const t = now, r = 0.92 + Math.random() * 0.16;
+    if (!this.ctx || (this.ctx.state !== 'running' && !this.off)) return; const now = this.ctx.currentTime; const lk = n + (at ? '' : '!'); if (now - (this.last.get(lk) ?? -1) < 0.028) return; const o = this.out(at, vol * (LEVEL[n] ?? (n.startsWith('atk:') ? 1.7 : n.startsWith('imp:') ? 1.4 : 1))); if (!o) return; this.last.set(lk, now); this.count++; const t = now, r = 0.92 + Math.random() * 0.16;
     switch (n) {
       case 'heave:lion': this.noise(o, t, 0.12, 300 * r, 1100, 0.8, 0.35); this.tone(o, t, 0.14, 95 * r, 150, 0.3, 'sawtooth'); break;
       case 'heave:anaconda': this.noise(o, t, 0.13, 2400, 4600, 1.4, 0.4); break;
@@ -28,7 +31,7 @@ export class Audio {
       case 'atk:eagle': this.noise(o, t, 0.08, 4200 * r, 1700, 3, 0.6); this.tone(o, t, 0.05, 1500 * r, 700, 0.14, 'triangle'); break;
       case 'atk:porcupine': for (let i = 0; i < 4; i++) this.noise(o, t + i * 0.013, 0.07, 3000 * r, 1200, 4, 0.5); this.tone(o, t, 0.12, 260 * r, 90, 0.4, 'triangle'); break;
       case 'atk:chameleon': this.tone(o, t, 0.1, 280 * r, 1100, 0.3, 'triangle'); this.noise(o, t + 0.07, 0.06, 1800, 700, 2, 0.6); break;
-      case 'atk:frog': this.tone(o, t, 0.13, 340 * r, 760 * r, 0.4); this.tone(o, t + 0.05, 0.08, 800, 300, 0.16); break;
+      case 'atk:frog': this.tone(o, t, 0.2, 210 * r, 300 * r, 0.42, 'sine', 0.01); this.tone(o, t + 0.13, 0.07, 620, 260, 0.2); break;
       // pataikymo „parašas“ pagal puolusį gyvūną; bendras smūgio svoris skamba kartu
       case 'imp:lion': this.noise(o, t, 0.1, 2400 * r, 700, 1.6, 0.5); this.noise(o, t + 0.035, 0.08, 1900 * r, 600, 1.6, 0.4); break;
       case 'imp:cobra': this.noise(o, t, 0.12, 5200 * r, 2400, 2, 0.4); this.tone(o, t + 0.03, 0.09, 620 * r, 240, 0.22); break;
