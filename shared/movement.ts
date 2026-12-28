@@ -222,7 +222,8 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
     }
     if (!p.climb && !(p.dash > 0 && a.id === 'eagle')) p.vy -= 20 * dt;
     p.glide = !!a.glide && !p.ground && jump && p.vy < 0;
-    if (p.glide && p.slowT <= 0) p.vy = Math.max(p.vy, -1.7);
+    if (p.glide && p.fuel <= 0 && !free) p.glide = false; // sparnai pavargo: ore iš viso ne ilgiau kaip 3 s
+    if (p.glide && p.slowT <= 0) { p.vy = Math.max(p.vy, -1.7); if (!free) p.fuel = Math.max(0, p.fuel - dt / 3); }
     if (p.vy < -30) p.vy = -30;
   }
   if (!jump) p.jumped = false;

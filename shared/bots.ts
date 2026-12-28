@@ -22,7 +22,7 @@ class Squad {
 class Bot {
   yaw = 0; pitch = 0; tgt = -1; seenAt = 0; errA = 0; errB = 0; strafe = 1; strafeT = 0; thinkAt = 0;
   goal = -1; F: Float32Array | null = null; mask = -1; wp = 0; px = 0; pz = 0; stuck = 0; stuckT = 0; unT = 0;
-  look = 0; lookT = 0; cast = 0; castT = 0; castPitch: number | null = null; dest: V3 | null = null; hold = false; wpDone = false; fleeT = 0; fleeCd = 0; walkT = 0; lastAim = 0; hopT = 0;
+  look = 0; lookT = 0; cast = 0; castT = 0; castPitch: number | null = null; dest: V3 | null = null; hold = false; wpDone = false; fleeT = 0; fleeCd = 0; walkT = 0; lastAim = 0; lateT = -9999; hopT = 0;
   constructor(public id: number, public skill: Skill, public nav: Nav) {}
 }
 
@@ -203,7 +203,11 @@ export class Bots {
     const flee = t < b.fleeT && !!q && D < 17;
     // pavadėlis: nesivaikome toli nuo tikslo
     const leash = !q || D < 5 || w.mode !== 'classic' || w.over || dist2(q.x, q.z, obj.at.x, obj.at.z) < (w.egg.st === 'none' || s.back || s.cede ? 7 : w.egg.st === 'placed' && w.egg.team === p.team ? 10 : 13);
-    const engage = q && !using && !flee && (leash || (!melee && D < a.atk.range)) && !(obj.use && last && od < 8 && D > 5) && !(p.carry && D > 6);
+    // liūtas ir raganosis ne pirmi lenda į ugnį: laukia, kol kovą pradės kas nors kitas, ir smogia iš šono
+    const late = (a.id === 'lion' || a.id === 'rhino') && !last && !w.over && !p.carry && !!q && D > 5.5;
+    if (late && t - b.lateT > ticks(9)) b.lateT = t;
+    const wait = late && t - b.lateT < ticks(4) && p.hurtT > 1.5 && (() => { let al = 0, lead = false; for (const m of w.players) if (m.alive && m.team === p.team && m.id !== p.id) { al++; if (dist2(m.x, m.z, q!.x, q!.z) < D - 1 || m.hurtT < 1.5) lead = true; } return al > 0 && !lead; })();
+    const engage = q && !using && !flee && !wait && (leash || (!melee && D < a.atk.range)) && !(obj.use && last && od < 8 && D > 5) && !(p.carry && D > 6);
     if (q) {
       const o = { x: p.x - Math.sin(b.yaw) * SHOULDER, y: p.y + a.eye, z: p.z + Math.cos(b.yaw) * SHOULDER };
       const sp = q.sph.length ? q.sph : [q.x, q.y + 0.5, q.z, 0.4, 0];
@@ -217,7 +221,7 @@ export class Bots {
       if (ready && (engage || flee || p.carry) && !using) {
         const reach = melee ? a.atk.range + ANIMALS[q.animal].r * 0.6 : a.id === 'chameleon' ? a.atk.range + 0.3 : a.atk.range * 0.95;
         if (dd < reach && off < (melee ? 0.5 : 0.12) && !(p.invisT > 0.5 && D > 7)) out.b |= B.atk;
-        if (t >= b.castT) this.abilities(p, b, q, D, off, out);
+        if (t >= b.castT && !wait) this.abilities(p, b, q, D, off, out);
       }
       if (engage) {
         b.strafeT -= DT; if (b.strafeT <= 0) { b.strafeT = 0.35 + this.rnd() * 0.8; b.strafe = this.rnd() < 0.5 ? -1 : 1; }
@@ -240,6 +244,7 @@ export class Bots {
       for (const v of s.mem.values()) { const d = dist2(p.x, p.z, v.x, v.z); if (d < md && t - v.t < 5 * TICK) { md = d; m = v; } }
       const free = !obj.use && !p.carry && !flee;
       if (flee && q) { const h = w.map.spawns[p.team]; go = { x: (h.x0 + h.x1) / 2, y: 0, z: (h.z0 + h.z1) / 2 }; stop = 3; }
+      else if (wait) { let c: Player | null = null, cd = 1e9; for (const e of w.players) if (e.alive && e.team === p.team && e.id !== p.id) { const d = dist2(e.x, e.z, p.x, p.z); if (d < cd) { cd = d; c = e; } } if (c && cd > 3) { go = c; stop = 2.5; } }
       else if (m && free && md < 6 + a.ai.aggr * 14 && melee && t - m.t < 3 * TICK && p.hp > p.maxHp * 0.3) { go = m; stop = 1.5; }
       else if (od > obj.r) { go = obj.at; stop = obj.r; }
       if (!q) {

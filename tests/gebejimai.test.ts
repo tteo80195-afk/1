@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANIMAL_IDS, ANIMALS, type AnimalId } from '../shared/animals.ts';
 import { B } from '../shared/movement.ts';
+import { falloff } from '../shared/world.ts';
 import { duel, KEY, put, slotOf, use, type Seen } from './pagalba.ts';
 
 /** gyvūnas, gebėjimas, kur turi pataikyti, kur – nebe, ar siena stabdo, koks poveikis */
@@ -41,4 +42,10 @@ describe('gebėjimai', () => {
   it('raganosis, rėžęsis į mūrą, pats apsvaigsta', () => { const { w, p, q } = duel('rhino', 16, 'bear', true); let st = 0; use(w, p, q, B.e, 1.4); st = p.stunT; expect(st).toBeGreaterThan(0.2); expect(w.ev.length + st).toBeGreaterThan(0); });
   it('pagrindinė ataka: pataiko artimai, nepataiko per toli ir pro sieną', () => { for (const a of ANIMAL_IDS) { const R = ANIMALS[a].atk.range, near = Math.min(R * 0.6, 8) + 0.6; const go = (d: number, wall = false) => { const { w, p, q } = duel(a, d, 'bear', wall); return use(w, p, q, B.atk, 1.2).dmg; }; expect(go(near), a + ' pataiko').toBeGreaterThan(5); expect(go(R + 6), a + ' per toli').toBe(0); expect(go(near + 2, true), a + ' pro sieną').toBe(0); } });
   it('atsistatymas neleidžia naudoti iš karto', () => { const { w, p, q } = duel('lion', 8); use(w, p, q, B.q, 0.6); const cd = p.cd[0]; expect(cd).toBeGreaterThan(12); use(w, p, q, B.q, 0.6); expect(p.cd[0]).toBeLessThan(cd); });
+});
+
+describe('nuotolis', () => {
+  it('pagrindinis puolimas ties riba daro ne daugiau kaip 40 % žalos, iš arti – visą', () => {
+    for (const a of ['cobra', 'eagle', 'porcupine', 'frog'] as const) { const k = ANIMALS[a].atk; expect(falloff(k, 3), a).toBe(1); expect(falloff(k, k.range), a).toBeLessThanOrEqual(0.4); }
+  });
 });

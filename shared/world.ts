@@ -20,6 +20,8 @@ export interface Player extends Body {
   rt: number; // kurią serverio akimirką matė žaidėjas (delsos kompensacija)
   tookTotal: number;
 }
+/** Iš toli pagrindinis puolimas silpsta: ties nuotolio riba lieka 38 % žalos. */
+export const falloff = (a: { falloff?: number; range: number }, d: number) => (!a.falloff || d <= a.falloff ? 1 : Math.max(0.38, 1 - (0.62 * (d - a.falloff)) / Math.max(0.1, a.range - a.falloff)));
 export interface Proj { id: number; kind: string; by: number; team: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; grav: number; r: number; life: number; dmg: number; hit?: number[] }
 export interface Zone { id: number; kind: string; by: number; team: number; x: number; y: number; z: number; r: number; t: number; dur: number; yaw: number; hp: number; arm?: number; solid?: Solid; hit?: number[] }
 /** none – dar neatsirado. warm – kiek sekundžių kiekviena komanda jau šildė. */
@@ -372,7 +374,7 @@ export class World {
         const t = h ? h.t : L;
         ends.push(+(o.x + e.x * t).toFixed(2), +(o.y + e.y * t).toFixed(2), +(o.z + e.z * t).toFixed(2));
         if (h) {
-          const fo = t <= a.falloff! ? 1 : Math.max(0.35, 1 - (t - a.falloff!) / (a.range - a.falloff! + 1) * 0.75);
+          const fo = falloff(a, t);
           sum.set(h.p, (sum.get(h.p) ?? 0) + a.dmg * fo);
         } else if (L < a.range) this.hitSolid(p, s, a.dmg * 0.7);
         this.hitDecoys(p, o, e, t, a.dmg, 0);
@@ -614,11 +616,11 @@ export class World {
     }
     b.x += d.x * end; b.y += d.y * end; b.z += d.z * end;
     if (hitP || wallHit || (b.kind === 'burst' && b.life <= 0)) {
-      b.life = 0;
+      const left = b.life; b.life = 0;
       if (atk) {
-        const a = ANIMALS[by.animal].atk;
+        const a = ANIMALS[by.animal].atk, far = falloff(a, a.range - left * a.speed!);
         if (hitP) {
-          this.damage(hitP, b.dmg, a.type, by, { atk: true });
+          this.damage(hitP, b.dmg * far, a.type, by, { atk: true });
           if (hitP.alive) { if (a.poison) this.poison(hitP, a.poison, by); if (a.slow) this.slow(hitP, a.slow, 1); }
         } else { this.hitSolid(by, s, b.dmg * 0.7); this.hitDecoys(by, o, d, end + 0.1, b.dmg, 0.1); }
         this.ev.push({ k: 'pop', s: by.animal, x: b.x, y: b.y, z: b.z });
