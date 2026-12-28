@@ -1,19 +1,19 @@
 # 10 gyvūnų kortelės
 
-Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit 1361d49), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
+Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit e2b2a95), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
 
 | Gyvūnas | Vaidmuo | Gyvybės | Dydis (plotis × aukštis) | Greitis | Iki 90 % | Stabdymas | Posūkis | Ypatinga |
 |---|---|---|---|---|---|---|---|---|
-| **Rūstas**, liūtas | Puolėjas | 188 | 1,2 × 1,35 | 6,6 | 0,45 s | 1,4 m | 3,2 m | sprintas × 1,33 |
-| **Šnypštė**, kobra | Medžiotoja | 122 | 0,72 × 0,6 | 6 | 0,1 s | 0,2 m | 0,25 m | laipioja 3,6 m/s, vandenyje × 1,1 |
+| **Rūstas**, liūtas | Puolėjas | 189 | 1,2 × 1,35 | 6,6 | 0,45 s | 1,4 m | 3,2 m | sprintas × 1,33 |
+| **Šnypštė**, kobra | Medžiotoja | 118 | 0,72 × 0,6 | 6 | 0,1 s | 0,2 m | 0,25 m | laipioja 3,6 m/s, vandenyje × 1,1 |
 | **Vingė**, anakonda | Gaudytoja | 224 | 0,84 × 0,7 | 5 | 0,55 s | 0,9 m | 1,8 m | laipioja 3 m/s, vandenyje × 1,6 |
-| **Ledonė**, poliarinė meška | Sargybinė | 265 | 1,7 × 1,7 | 7,4 | 1 s | 3 m | 4,5 m | laužo sienas, vandenyje × 1,15 |
+| **Ledonė**, poliarinė meška | Sargybinė | 270 | 1,7 × 1,7 | 7,4 | 1 s | 3 m | 4,5 m | laužo sienas, vandenyje × 1,15 |
 | **Skliautas**, erelis | Žvalgas | 136 | 0,9 × 1,1 | 4,6 (ore 9) | 0,2 s | 0,4 m | 0,9 m | skraido |
 | **Adatis**, dygliuotis | Tvirtovė | 175 | 1,1 × 1 | 4,6 | 0,25 s | 0,25 m | 0,6 m | – |
-| **Dundis**, raganosis | Taranas | 252 | 1,7 × 1,6 | 8,8 | 1,4 s | 4,2 m | 8 m | laužo sienas |
-| **Mirga**, chameleonas | Apgavikas | 132 | 0,9 × 0,95 | 5,2 | 0,12 s | 0,15 m | 0,4 m | laipioja 4,2 m/s |
-| **Kūdra**, varlė | Gydytoja | 130 | 0,9 × 0,8 | 7 | 0,05 s | 0,3 m | 0,2 m | tik šuoliais, vandenyje × 1,2 |
-| **Rausis**, kurmis | Kasėjas | 198 | 0,9 × 0,75 | 5 | 0,15 s | 0,21 m | 0,8 m | – |
+| **Dundis**, raganosis | Taranas | 249 | 1,7 × 1,6 | 8,8 | 1,4 s | 4,2 m | 8 m | laužo sienas |
+| **Mirga**, chameleonas | Apgavikas | 134 | 0,9 × 0,95 | 5,2 | 0,12 s | 0,15 m | 0,4 m | laipioja 4,2 m/s |
+| **Kūdra**, varlė | Gydytoja | 133 | 0,9 × 0,8 | 7 | 0,05 s | 0,3 m | 0,2 m | tik šuoliais, vandenyje × 1,2 |
+| **Rausis**, kurmis | Kasėjas | 199 | 0,9 × 0,75 | 5 | 0,15 s | 0,21 m | 0,8 m | – |
 
 ## Rūstas · Liūtas · Puolėjas
 
@@ -23,7 +23,7 @@ Pirmas įšoka, pirmas kanda. Šuoliu prarija atstumą ir baudžia pasimetusius.
 
 **Judėjimas:** Bėgdamas pirmyn 3 s sprintuoja, paskui 2 s pavargęs. Sprinte šuolis toliausias, bet posūkis platus.
 
-**Pagrindinis puolimas:** Nagų kirtis, 36,31 žalos kas 0,52 s, iki 2,7 m (nagai), iki 70 žalos/s
+**Pagrindinis puolimas:** Nagų kirtis, 35,22 žalos kas 0,52 s, iki 2,7 m (nagai), iki 68 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Pirmas įšoka, pirmas kanda. Šuoliu prarija atstumą ir baudžia pasimetusius.
 
 **Judėjimas:** Šliaužia tyliai, lipa sienomis, telpa į žemas angas. Puldama pakyla ir tampa aukštesnė.
 
-**Pagrindinis puolimas:** Nuodų spjūvis, 10,32 žalos kas 0,42 s, iki 18 m (nuodai), iki 25 žalos/s
+**Pagrindinis puolimas:** Nuodų spjūvis, 8,84 žalos kas 0,42 s, iki 18 m (nuodai), iki 21 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Pagauna vieną priešą ir jo nebepaleidžia.
 
 **Judėjimas:** Šliaužia lėtai, bet lipa ir įsiropščia į siauras angas. Vandenyje greita.
 
-**Pagrindinis puolimas:** Kandis, 30,15 žalos kas 0,55 s, iki 2,9 m (nagai), iki 55 žalos/s
+**Pagrindinis puolimas:** Kandis, 28,64 žalos kas 0,55 s, iki 2,9 m (nagai), iki 52 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Gyvas taranas: kur nori, ten ir durys.
 
 **Judėjimas:** Lėta ir didelė, bet letena ir smūgiu laužo medines sienas.
 
-**Pagrindinis puolimas:** Letena, 39,6 žalos kas 0,82 s, iki 3 m (nagai), iki 48 žalos/s
+**Pagrindinis puolimas:** Letena, 39,2 žalos kas 0,82 s, iki 3 m (nagai), iki 48 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -99,7 +99,7 @@ Mato visą lauką ir smogia iš viršaus.
 
 **Judėjimas:** Laikyk šuolį: plasnoja aukštyn, paskui sklando. Ore greitesnis.
 
-**Pagrindinis puolimas:** Plunksnų ašmenys, 9,11 žalos kas 0,23 s, iki 18 m (dygliai), iki 40 žalos/s
+**Pagrindinis puolimas:** Plunksnų ašmenys, 8,38 žalos kas 0,23 s, iki 18 m (dygliai), iki 36 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -118,7 +118,7 @@ Laiko kampą ir baudžia kiekvieną, kas priartėja.
 
 **Judėjimas:** Trepsi lėtokai, bet susisukęs į kamuolį rieda greitai.
 
-**Pagrindinis puolimas:** Dyglių pliūpsnis, 6,73 × 7 žalos kas 0,75 s, iki 12 m (dygliai), iki 63 žalos/s
+**Pagrindinis puolimas:** Dyglių pliūpsnis, 6,33 × 7 žalos kas 0,75 s, iki 12 m (dygliai), iki 59 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -137,7 +137,7 @@ Kuo ilgiau bėga, tuo sunkiau sustabdyti.
 
 **Judėjimas:** Įsibėgėja tiesiai, posūkiuose praranda greitį.
 
-**Pagrindinis puolimas:** Rago dūris, 36,16 žalos kas 0,75 s, iki 2,9 m (bukas smūgis), iki 48 žalos/s
+**Pagrindinis puolimas:** Rago dūris, 32,31 žalos kas 0,75 s, iki 2,9 m (bukas smūgis), iki 43 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -156,7 +156,7 @@ Stovi vietoje – jo nėra. Paskui liežuvis.
 
 **Judėjimas:** Lipa bet kuria siena. Sustojęs po 1,2 s susilieja su aplinka.
 
-**Pagrindinis puolimas:** Liežuvio pliaukštelėjimas, 23,11 žalos kas 0,55 s, iki 9 m (bukas smūgis), iki 42 žalos/s
+**Pagrindinis puolimas:** Liežuvio pliaukštelėjimas, 23,1 žalos kas 0,55 s, iki 9 m (bukas smūgis), iki 42 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -175,7 +175,7 @@ Gydo savus, klampina svetimus ir niekada nestovi vietoje.
 
 **Judėjimas:** Šokinėja aukštai, ore gali atsispirti dar kartą. Vandenyje greita.
 
-**Pagrindinis puolimas:** Lipnus burbulas, 12,36 žalos kas 0,38 s, iki 17 m (bukas smūgis), iki 33 žalos/s
+**Pagrindinis puolimas:** Lipnus burbulas, 12,83 žalos kas 0,38 s, iki 17 m (bukas smūgis), iki 34 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
@@ -194,7 +194,7 @@ Ateina iš ten, kur sienos nesaugo.
 
 **Judėjimas:** Paviršiuje lėtas, bet išsirausia po sienomis. Telpa į žemas angas.
 
-**Pagrindinis puolimas:** Kastuvai, 26,83 žalos kas 0,34 s, iki 2,5 m (nagai), iki 79 žalos/s
+**Pagrindinis puolimas:** Kastuvai, 26,25 žalos kas 0,34 s, iki 2,5 m (nagai), iki 77 žalos/s
 
 | Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
 |---|---|---|---|
