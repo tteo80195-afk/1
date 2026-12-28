@@ -34,6 +34,19 @@ Automatiniam žaidimui adresas `?testas=1&gyvunas=lion&zemelapis=coast&seed=1&bo
 
 ---
 
+## 013. SKUBU: serveris nukrinta kiekvienose rungtynėse su botais
+- **Būsena:** NEPRADĖTA. **Svarba:** A++, daryk pirmą. Rasta 13:57, commit a24efa8
+- **Kodėl:** žaisti neįmanoma: prasidėjus kovai (195 žingsnis) serverio procesas miršta, visi mato „Ryšys nutrūko“. Atkartojau 20 iš 20 kartų.
+- **Priežastis:** `server/room.ts` botams duoda neigiamus id (`bid = -100`), o `shared/bots.ts` juos naudoja kaip indeksus: `L[(id * 3 + w.round) % L.length]`, `near[(id * 7) % …]`, `posts` ir kt. JavaScript `%` su neigiamu skaičiumi duoda neigiamą, todėl `obj.at` yra `undefined` (`think`, 164 eil.). `tools/match.ts` naudoja id 0–9, todėl simuliacija klaidos nerodo.
+- **Ką padaryti:** (1) teigiama liekana visur (`mod(n, m)` faile `math.ts`), (2) `Room.tick` su `try/catch`: vieno kambario klaida užrašoma į žurnalą ir uždaro tik tą kambarį, ne visą serverį, (3) `tools/match.ts` tegu naudoja tokius pat id kaip serveris.
+- **Kaip tikrinsiu:** pilnos rungtynės naršyklėje iki galo; 20 rungtynių su neigiamais id be klaidų; tyčia mestas `throw` viename kambaryje kito nenutraukia.
+
+## 014. SKUBU: visos dalelės ir žemės žiedai nerodomi
+- **Būsena:** NEPRADĖTA. **Svarba:** A+. Rasta 13:57
+- **Kodėl:** nėra nei pataikymo kibirkščių, nei dulkių, nei gebėjimų zonų vaizdo.
+- **Priežastis:** `client/src/render/fx.ts` 18 ir 34 eil.: `#include <colorspace_fragment>` stovi eilutės viduryje. Three.js jį pakeičia tik eilutės pradžioje, todėl šeideris nesikompiliuoja (`'#' : invalid character`). `scene.ts` jau teisingai: `\n#include`.
+- **Kaip tikrinsiu:** konsolėje nė vienos klaidos meniu ir per visas rungtynes; nuotraukoje matomos dalelės ir zonos.
+
 ## 000. Atsikratyti svetimų skaičių ir svetimo raundo
 - **Būsena:** NEPRADĖTA. **Svarba:** A+, prieš kuriant sąsają. **Kodėl:** užsakovas aiškiai prašė nieko nekopijuoti iš Valorant. Dabar `ECON` ir `SHOP` sutampa skaičius į skaičių: 3000 / 1900 / 200 už nukovimą / 300 už padėjimą / riba 9000 / šarvai 25 už 400 ir 50 už 1000 / raundas 100 s, o tikslas yra bombos padėjimas dviejuose taškuose A ir B. Kol nėra sąsajos ir HUD, tai pakeisti pigu.
 - **Ką padaryti:**
