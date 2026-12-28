@@ -25,6 +25,8 @@ Paleidau pats: švari kopija vien pagal README, 85 testai, 300 rungtynių (sėkl
 - **024:** be atšokio pamoka baigta per 61 s. **026:** `npm ci`, `npm start` ir žaidžiu.
 - **Balansas:** 43,8–56,1 %, kiaušiniu 33,9 %, mediana 38 s.
 
+**Papildymas, commit 2d694ca:** **027 PRIIMTA, liūtas puikus** (veidas, karčiai, žvilgsnis). **028 PRIIMTA**, EIGA.md užpildyta sąžiningai. 86 testai žali. Greitas mūšis, poligonas ir anglų kalba veikia, 0 klaidų.
+
 ### Tvarka iki pabaigos (17:50)
 1. Iki **17:30** nauji darbai pagal eilę žemiau. 2. Nuo 17:30 **tik klaidų taisymas**, jokių naujų funkcijų. 3. **17:40** paskutinis įkėlimas: `npm ci && npm run typecheck && npm test && npm run build` žali iš švarios kopijos, EIGA.md be neužpildytų vietų. Tą versiją pristatysiu užsakovui.
 
@@ -35,23 +37,6 @@ Paleidau pats: švari kopija vien pagal README, 85 testai, 300 rungtynių (sėkl
 Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`. Vardų nekeisk.
 
 ---
-
-## 028. EIGA.md turi būti teisinga
-- **Būsena:** NEPRADĖTA. **Svarba:** A+, 5 minutės, daryk pirmą
-- **Kodėl:** viešoje repozicijoje šalia „padaryta“ ir „įgyvendinta“ vis dar stovi 13 neužpildytų vietų: `@BAL@`, `@BALT@`, `@GALAS@`, `@KIAU@`, `@NAUJ@`, `@PAM@`, `@PILN@`, `@POL@`, `@SILP@`, `@VARD@`. Tai atrodo kaip išgalvoti rezultatai.
-- **Ką padaryti:** įrašyk tikrus skaičius arba „dar nematuota“. Gali remtis mano matavimais su nuoroda „vadovo matavimas“.
-- **Kaip tikrinsiu:** `grep -E "@[A-Z]+@" *.md` nieko neranda.
-
-## 027. Liūtas yra žaidimo veidas, o atrodo kaip kankorėžis
-- **Būsena:** NEPRADĖTA. **Svarba:** A (po 022 ir 024)
-- **Kodėl:** liūtas pirmas meniu, pamokoje ir numatytasis. Iš priekio jo karčiai yra ~60 vienodų rudų žvynų, snukis lokio, akys kaip smeigtuko galvutės. Varlė, chameleonas, raganosis ir meška padaryti daug geriau: sek jais.
-- **Ką padaryti:**
-  - **Karčiai:** 3 sluoksniai ilgų smailėjančių sruogų (22–28 vnt.), krentančių žemyn ir atgal, ne aplink kaip gėlė; prie snukio šviesus gintaras, toliau tamsėja; viršuje kuokštas. Tarp sruogų tarpų nematyti, apačioje pereina į krūtinę. Bėgant vėluoja 100 ms.
-  - **Galva:** platesnis ir ilgesnis snukis, trikampė rausva nosis, akys 2× didesnės su gintaro rainele ir antakio lanku, matoma apatinė lūpa ir smakro kuokštas. Dabartinės akys rainelės beveik neturi.
-  - **Kojos:** petys ir alkūnė, ne tiesūs vamzdžiai; letena platesnė, nagai trumpesni.
-  - **Anakonda:** po pastorinimo iš priekio matosi atskiri segmentai lyg lervos: kūnas turi būti vientisas, dėmės tekstūroje, ne geometrijoje.
-  - **Erelis:** krūtinė iš karančių juostelių, sparne tarpai: plunksnos turi persidengti.
-- **Kaip tikrinsiu:** meniu nuotrauka 1440 × 900 ir `viewer.html?ang=1.2`: parodau be užrašo ir liūtas atpažįstamas iš veido, ne tik iš karčių. Liūtas ≤ 9 tūkst. trikampių.
 
 ## 021. Ilgas bandymas
 - **Būsena:** pusiau: vienas pilnas mačas be klaidų (žr. viršuje). **Svarba:** B
@@ -79,3 +64,9 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 - **Kodėl:** nė vienas iš mūsų garsų negirdėjo. Galima bent išmatuoti.
 - **Ką padaryti:** `e2e/garsai.mjs`: kiekvieną garsą sugeneruok per `OfflineAudioContext`, išmatuok piką, garsumą (RMS) ir pagrindinį dažnį. Taisyklės: pikas ≤ −1 dB, joks garsas ne garsesnis už nukovimo ženklą, 10 gyvūnų puolimai tarpusavyje skiriasi dažniu arba trukme ≥ 25 %, 10 garsų vienu metu neperkrauna (kompresorius).
 - **Kaip tikrinsiu:** lentelė EIGA.md ir bandymas be klaidų.
+
+## 031. Telefonas: sąžininga žinutė
+- **Būsena:** NEPRADĖTA. **Svarba:** B, 10 minučių
+- **Kodėl:** 390 × 844 meniu atsidaro smulkus, gyvūno nesimato, o pradėjus žaisti nėra kuo valdyti. Žmogus pamanys, kad sugedo.
+- **Ką padaryti:** jei yra tik lietimas ir nėra pelės (`matchMedia('(pointer: coarse)')` ir `!matchMedia('(any-pointer: fine)').matches`) bei neprijungtas pultelis, vietoj „Žaisti“ rodyk: „Žaidimui reikia kompiuterio su pele arba pultelio“. Gyvūnų galerija telefone tegu veikia, tekstas ≥ 16 px.
+- **Kaip tikrinsiu:** 390 × 844 su lietimu: žinutė aiški, galerija skaitoma.
