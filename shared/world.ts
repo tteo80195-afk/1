@@ -215,7 +215,7 @@ export class World {
   private up(p: Player) { return !!ANIMALS[p.animal].rear && !p.climb; }
   spheres(p: Player) {
     let tr: Float64Array | null = null;
-    if (p.trail.length) { tr = this.tb; for (let k = 0; k < 3; k++) { tr[k * 3] = p.trail[k].x; tr[k * 3 + 1] = p.trail[k].y; tr[k * 3 + 2] = p.trail[k].z; } }
+    if (p.trail.length && p.hop <= 0) { tr = this.tb; /* atšokdama gyvatė uodegą patraukia: skaičiuojama tik galva ir kaklas */ for (let k = 0; k < 3; k++) { tr[k * 3] = p.trail[k].x; tr[k * 3 + 1] = p.trail[k].y; tr[k * 3 + 2] = p.trail[k].z; } }
     if (p.burrow > 0) { p.sph.length = 0; return p.sph; }
     return this.build(p.sph, p.animal, p.x, p.y, p.z, p.yaw, this.up(p), p.roll > 0, tr);
   }
@@ -223,7 +223,7 @@ export class World {
     const o = (((t % HIST) + HIST) % HIST) * HW, h = p.hist;
     h[o] = p.x; h[o + 1] = p.y; h[o + 2] = p.z; h[o + 3] = p.yaw;
     h[o + 4] = p.burrow > 0 ? 3 : p.roll > 0 ? 2 : this.up(p) ? 1 : 0;
-    for (let k = 0; k < 3 && k < p.trail.length; k++) { h[o + 5 + k * 3] = p.trail[k].x; h[o + 6 + k * 3] = p.trail[k].y; h[o + 7 + k * 3] = p.trail[k].z; }
+    for (let k = 0; k < 3 && k < p.trail.length; k++) { const q = p.hop > 0 ? p : p.trail[k]; h[o + 5 + k * 3] = q.x; h[o + 6 + k * 3] = q.y; h[o + 7 + k * 3] = q.z; }
   }
   private tmp: number[] = [];
   private tb2 = new Float64Array(9);

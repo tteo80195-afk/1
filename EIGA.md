@@ -10,25 +10,28 @@ Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta�
 ## Užsakovo eilė (patikra 14:40)
 | Darbas | Būklė | Kaip tikrinau |
 |---|---|---|
-| Balansas ir žemėlapių pusės | @BAL@ | @BALT@ |
+| Balansas ir žemėlapių pusės | įgyvendinta, po 022 derinama iš naujo | 390 mačų (sėklos 1001–1003) prieš naują atšokį: visi 46,6–54,9 %, kiaušiniu 36,3 %, mediana 39 s. Pusės vienodomis sudėtimis po 120 mačų: vakarai 51,4 / 51,7 / 50,1 % raundų. Po naujo atšokio galutinis skaičius **dar nematuotas** |
 | Kamera ankštumoje, žymeklis su atstumu, takelis pirmus 2 raundus | padaryta | nuotraukos ir automatinis naujokas; takelis grįžta, jei 1,2 s stovi įrėmęs |
-| Bendražygių vardai | padaryta | @VARD@ |
+| Bendražygių vardai | padaryta | `node e2e/vardai.mjs`: keturi bendražygiai krūvoje 4, 9 ir 16 m atstumu, persidengimas 0 px, vardai mažėja; tikslo ženklas vardų nebeuždengia |
 | Smūgio pojūtis | padaryta | `node e2e/smugis.mjs lion <aplankas>` išsaugo 10 kadrų prieš smūgį ir 10 po jo; kiekvieno gyvūno pataikymas turi savo garsą (ausimis **neišbandyta**) |
-| Pradžiamokslis per 90 s | padaryta | `node e2e/pamoka.mjs`: @PAM@ |
-| Poligonas be laukimo, žalos skaitiklis | padaryta | `node e2e/poligonas.mjs`: @POL@ |
+| Pradžiamokslis per 90 s | padaryta | `node e2e/pamoka.mjs`: 57 s, 0 klaidų |
+| Poligonas be laukimo, žalos skaitiklis | padaryta | `node e2e/poligonas.mjs`: visų 10 gyvūnų visi 4 gebėjimai suveikia po du kartus iš eilės, skaitiklis skaičiuoja |
 | Kambarių apsauga | padaryta | `tests/apsauga.test.ts`: vardų ir pokalbio filtras, riba kiekvienai žinučių rūšiai, 4 KB dydžio riba, 40 jungčių iš vieno adreso |
-| Priėmimas: naujokas nuneša kiaušinį per 3 raundus | @NAUJ@ | `node e2e/naujokas.mjs <žemėlapis> <gyvūnas> <sėkla>`: mato tik ekraną, seka rodykles ir žymeklį, nekovoja |
+| Priėmimas: naujokas nuneša kiaušinį per 3 raundus | padaryta | `node e2e/naujokas.mjs <žemėlapis> <gyvūnas> <sėkla>`: mato tik ekraną, seka rodykles ir žymeklį, nekovoja |
 
 ## Užduotys (3 ratas)
 | Nr. | Būklė | Kaip tikrinau | Kas neveikia ar neišbandyta |
 |---|---|---|---|
-| 022 | įgyvendinta | `tests/atsokis.test.ts`: iš 2,7 m reaguodami per 0,2 s visi 8 lengvieji išvengia meškos ir raganosio, per 0,3 s – ne | |
-| 005 | įgyvendinta | išbandžiau po vieną: šilimas 25→20 s, gydymas Lizde (3 ir 4 per s), 17–18 s šilimas, +8 ir +15 % gyvybių. Liko: 20 s, 4 gyvybės per s Lizde, +15 % gyvybių. @KIAU@ | |
-| 001 | @BAL@ | @BALT@ | |
+| 022 | įgyvendinta | atšokis tą pačią akimirką, kai paspaudžiamas Shift; tylus ėjimas – V. `tests/atsokis.test.ts` eina per tikrą klaviatūros kodą (`client/src/input.ts`): iš 2,2 ir 2,7 m, reaguojant per 0,25 s, visi 8 lengvieji išvengia meškos ir raganosio (užmojai 0,34 s), per 0,35 s – ne. Gyvačių uodega atšokio metu nebeskaičiuojama | |
+| 024 | įgyvendinta | `tests/pamoka.test.ts`: be Shift baigiama per < 90 s, nieko nespaudžiant joks žingsnis netrunka > 20 s | |
+| 025 | įgyvendinta | `node e2e/grumtynes.mjs <aplankas>`: 10 nuotraukų centre, peržiūrėtos; užsimojusi meška ar raganosis švyti | |
+| 026 | įgyvendinta | švari kopija pagal README: `npm ci`, `npm start` – veikia | žaidimas dviem tikrais kompiuteriais **neišbandytas** |
+| 005 | įgyvendinta | išbandžiau po vieną: šilimas 25→20 s, gydymas Lizde (3 ir 4 per s), 17–18 s šilimas, +8 ir +15 % gyvybių. Liko: 20 s, 4 gyvybės per s Lizde, +15 % gyvybių. Kiaušiniu 36,3 %, mediana 37,7–39,5 s (390 mačų) | |
+| 001 | įgyvendinta, po 022 derinama iš naujo | 390 mačų (sėklos 1001–1003) prieš naują atšokį: visi 46,6–54,9 %, kiaušiniu 36,3 %, mediana 39 s. Pusės vienodomis sudėtimis po 120 mačų: vakarai 51,4 / 51,7 / 50,1 % raundų. Po naujo atšokio galutinis skaičius **dar nematuotas** | |
 | 010 | ištaisyta | `node e2e/tinklas.mjs`: piešimas išjungtas, kad matuotume tinklą. RTT 123 ms (prašyta 100 ± 20), pataisų p95 0,00 m, didžiausia 0,79 m (pastūmimas). Atgimimas nebelaikomas paklaida | tikras internetas **neišbandyta** |
-| 012 | iš dalies | jei pirmos 5 s mačo lėtos, kokybė sumažėja pati ir tai parašoma. @SILP@ | tikri kadrai su vaizdo plokšte **neišbandyta** |
-| 020 | įgyvendinta | @GALAS@ | |
-| 021 | @PILN@ | `node e2e/pilnos.mjs`: dvi pilnos rungtynės per „Dar kartą“ | |
+| 012 | iš dalies | jei pirmos 5 s mačo lėtos, kokybė sumažėja pati ir tai parašoma. su CDP 4× lėtinimu **dar nematuota**; lėtame bandymų kompiuteryje pranešimas pasirodo (nuotrauka peržiūrėta); 10 min. atmintis **dar nematuota** | tikri kadrai su vaizdo plokšte **neišbandyta** |
+| 020 | įgyvendinta | `node e2e/saugykla.mjs`: pažanga lieka po perkrovimo; išvalyta, sugadinta ir uždrausta saugykla žaidimo nesustabdo. „Dar kartą“ – vienas paspaudimas; ≤ 2 s tikrame kompiuteryje **neišbandyta** (čia be vaizdo plokštės 3 s) | |
+| 021 | įgyvendinta, galutinis bandymas **dar neleistas** | `node e2e/pilnos.mjs`: dvi pilnos rungtynės per „Dar kartą“ | |
 | 023 | įgyvendinta | F laikymas nenutraukiamas puolant; pamokos pradžioje liūtas nebėga; klavišai keičiami nustatymuose; pultelis (`node e2e/pultelis.mjs`, dirbtinis pultelis); priešai pažymėti kita forma, ne tik spalva; kamera prie sienos daro kūną permatomą; kobros gobtas ir storesnė anakonda (`node e2e/siluetai.mjs`) | tikras pultelis rankose **neišbandyta** |
 
 Bandymų metu rasta ir ištaisyta: senas puslapis su atnaujintu serveriu neteisingai suprasdavo būseną ir veikėjas šokinėdavo. Dabar tikrinama protokolo versija ir puslapis persikrauna (`node e2e/versija.mjs`). Kobros galvos pataikymo sfera buvo žemiau matomos galvos; dabar sutampa.
