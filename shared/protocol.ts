@@ -2,8 +2,8 @@ import type { Body } from './movement.ts';
 import type { Player, World } from './world.ts';
 
 /** Laukai, reikalingi savo judėjimo prognozei – tvarka vienoda serveryje ir kliente. */
-export const SELF_KEYS = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'ground', 'climb', 'glide', 'jumped', 'air2', 'fuel', 'mom', 'still', 'prevB', 'dash', 'dvx', 'dvy', 'dvz', 'dashK', 'roll', 'burrow', 'rear', 'atkCd', 'lock', 'ult', 'ultMax', 'ultT', 'slowT', 'slowA', 'stunT', 'rootT', 'hasteT', 'hasteA', 'cdm', 'carry', 'wind'] as const satisfies readonly (keyof Body)[];
-const BOOL = new Set(['ground', 'climb', 'glide', 'jumped', 'air2', 'carry']);
+export const SELF_KEYS = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'ground', 'climb', 'glide', 'jumped', 'tired', 'fuel', 'mom', 'still', 'prevB', 'dash', 'dvx', 'dvy', 'dvz', 'dashK', 'roll', 'burrow', 'rear', 'atkCd', 'lock', 'ult', 'ultMax', 'ultT', 'slowT', 'slowA', 'stunT', 'rootT', 'hasteT', 'hasteA', 'cdm', 'carry', 'wind'] as const satisfies readonly (keyof Body)[];
+const BOOL = new Set(['ground', 'climb', 'glide', 'jumped', 'tired', 'carry']);
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 export function packSelf(p: Player): number[] {
   const o: number[] = SELF_KEYS.map((k) => (typeof p[k] === 'boolean' ? (p[k] ? 1 : 0) : Math.round((p[k] as number) * 1e5) / 1e5));

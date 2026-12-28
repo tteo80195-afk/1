@@ -1,5 +1,5 @@
-import { ANIMALS, ENERGY, type AnimalId } from './animals.ts';
-import { clamp, dirOf, DT, lerp, type V3 } from './math.ts';
+import { ANIMALS, ENERGY, type Animal, type AnimalId } from './animals.ts';
+import { clamp, dirOf, DT, lerp, wrap, type V3 } from './math.ts';
 import { STEP, type Solid, type Space } from './collision.ts';
 import type { MapDef } from './maps/builder.ts';
 
@@ -13,7 +13,7 @@ export interface Body {
   animal: AnimalId;
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
   yaw: number; pitch: number;
-  ground: boolean; climb: boolean; glide: boolean; jumped: boolean; air2: boolean;
+  ground: boolean; climb: boolean; glide: boolean; jumped: boolean; tired: boolean; // tired – liūtas išnaudojo sprintą
   fuel: number; mom: number; still: number;
   prevB: number;
   // priverstinis judėjimas (šuolis, taranas, nėrimas)
@@ -43,7 +43,7 @@ export interface Hooks {
 
 export function newBody(animal: AnimalId): Body {
   return {
-    animal, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, climb: false, glide: false, jumped: false, air2: false,
+    animal, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, climb: false, glide: false, jumped: false, tired: false,
     fuel: 1, mom: 0, still: 0, prevB: 0, dash: 0, dvx: 0, dvy: 0, dvz: 0, dashK: 0, roll: 0, burrow: 0, rear: 0, atkCd: 0, lock: 0,
     cd: [0, 0, 0], ult: 0, ultMax: ENERGY.max, ultT: 0,
     slowT: 0, slowA: 0, stunT: 0, rootT: 0, hasteT: 0, hasteA: 0, cdm: 1, carry: false, wind: 0,
@@ -82,12 +82,12 @@ export function aimOrigin(p: Body, sp: Space): V3 {
 export function moveSpeed(p: Body, env: Env, walk: boolean) {
   const a = ANIMALS[p.animal];
   let s = a.speed * (p.carry ? 0.85 : 1);
-  if (a.momentum) s *= lerp(1, a.momentum, p.mom);
-  if (a.glide && !p.ground) s *= 1.25;
+  if (a.sprint) s *= lerp(1, a.sprint, p.mom);
+  if (a.fly && !p.ground && !p.climb) s = a.fly * (p.carry ? 0.85 : 1);
   if (p.hasteT > 0) s *= 1 + p.hasteA;
   if (p.slowT > 0) s *= 1 - p.slowA;
   if (walk) s *= 0.5;
-  if (inWater(env.map, p)) s *= a.swim ? 1.12 : 0.75;
+  if (inWater(env.map, p)) s *= a.swim ?? 0.75;
   if (p.lock > 0) s *= 0.6;
   if (p.wind > 0) s *= 0.15;
   return s;
@@ -125,6 +125,24 @@ function tryCast(p: Body, slot: number, env: Env, h?: Hooks) {
   }
   h?.cast?.(slot);
 }
+
+/** Bėgimas su svoriu: greitis įgyjamas ir prarandamas pagal gyvūno charakterį, posūkis – lanku. */
+function run(p: Body, a: Animal, wx: number, wz: number, ml: number, speed: number, dt: number) {
+  const full = a.fly && !p.ground ? a.fly : a.speed * (a.sprint ? 1 + (a.sprint - 1) * p.mom : 1), air = !p.ground && !p.climb;
+  const c = air && a.fly ? FLY : a.mv, brake = (full * full) / (2 * c.brake) * dt; let v = Math.hypot(p.vx, p.vz);
+  if (air && !a.fly) { // ore krypties beveik nepakeisi
+    const m = Math.min(12, (0.9 * full) / c.t90 * 0.35) * dt, dx = wx * speed - p.vx, dz = wz * speed - p.vz, dl = Math.hypot(dx, dz); if (ml < 0.05) return; if (dl <= m) { p.vx += dx; p.vz += dz; } else { p.vx += (dx / dl) * m; p.vz += (dz / dl) * m; } return;
+  }
+  if (ml < 0.05) { const k = v <= brake ? 0 : (v - brake) / v; p.vx *= k; p.vz *= k; return; }
+  const want = Math.atan2(wz, wx); let dir = v > 0.5 ? Math.atan2(p.vz, p.vx) : want; const d = wrap(want - dir), tv = speed * ml;
+  if (Math.abs(d) > 1.9 && v > 1) v = Math.max(0, v - brake * 1.4); // priešinga kryptis – pirma stabdo
+  else {
+    const R = Math.max(0.12, c.turn * Math.pow(Math.min(1.3, v / full), 1.5)), w = Math.max(v / R, 2.2) * dt; dir += clamp(d, -w, w);
+    if (v > tv) v = Math.max(tv, v - brake); else { const g = v < 0.45 * full ? (0.45 * full) / (0.2 * c.t90) : (0.45 * full) / (0.8 * c.t90); v = Math.min(tv, v + g * dt * Math.max(0, Math.cos(Math.min(1.5, Math.abs(d))))); }
+  }
+  p.vx = Math.cos(dir) * v; p.vz = Math.sin(dir) * v;
+}
+const FLY = { t90: 0.6, brake: 5, turn: 4 };
 
 export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   const a = ANIMALS[p.animal], sp = env.space;
@@ -170,22 +188,18 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
     p.vx = p.dvx; p.vz = p.dvz;
     if (a.id === 'eagle') p.vy = p.dvy;
     if (p.dash === 0) { p.vx *= 0.45; p.vz *= 0.45; if (a.id === 'eagle') p.vy *= 0.3; }
-  } else {
-    let acc = a.accel;
-    if (!p.ground && !p.climb) acc *= a.glide ? 0.75 : a.hop ? 0.7 : 0.35;
-    // sviestas kūnas (vy>0 po smūgio) stabdomas silpniau
-    const tx = wx * speed, tz = wz * speed;
-    const dx = tx - p.vx, dz = tz - p.vz, dl = Math.hypot(dx, dz);
-    const m = acc * dt;
-    if (dl <= m) { p.vx = tx; p.vz = tz; } else { p.vx += (dx / dl) * m; p.vz += (dz / dl) * m; }
-  }
-  // įsibėgėjimas
-  if (a.momentum) {
-    const hs = Math.hypot(p.vx, p.vz);
-    if (ml > 0.5 && hs > a.speed * 0.7 && p.slowT <= 0) {
-      const al = (p.vx * wx + p.vz * wz) / hs;
-      p.mom = al > 0.97 ? Math.min(1, p.mom + dt * 0.75) : Math.max(0, p.mom - dt * (1 - al) * 12);
-    } else p.mom = Math.max(0, p.mom - dt * 3);
+  } else if (a.hop && p.roll <= 0 && !p.climb) {
+    // varlė juda tik šuoliais: ant žemės sustoja, susispaudžia ir vėl atsispiria
+    if (p.ground) { const br = (a.speed * a.speed) / (2 * a.mv.brake) * dt, sp = Math.hypot(p.vx, p.vz); if (sp <= br) p.vx = p.vz = 0; else { p.vx -= (p.vx / sp) * br; p.vz -= (p.vz / sp) * br; }
+      if (ml > 0.15 && p.fuel >= 0.085 && !((b & B.jump) && !p.jumped)) { const q = b & B.walk ? 0.62 : 1; p.vx = wx * speed; p.vz = wz * speed; p.vy = 4.9 * q; p.ground = false; p.fuel = 0; h?.jump?.(); } }
+    else { const m = 9 * dt, dx = wx * speed - p.vx, dz = wz * speed - p.vz, dl = Math.hypot(dx, dz); if (ml > 0.1) { if (dl <= m) { p.vx += dx; p.vz += dz; } else { p.vx += (dx / dl) * m; p.vz += (dz / dl) * m; } } }
+  } else run(p, a, wx, wz, Math.min(1, ml), speed, dt);
+  // liūto sprintas: 3 s bėga, 2,5 s ilsisi
+  if (a.sprint) {
+    const go = mx > 0.6 && p.ground && !p.tired && !p.carry && p.slowT <= 0 && !(b & (B.walk | B.atk)) && Math.hypot(p.vx, p.vz) > a.speed * 0.6;
+    p.mom = go ? Math.min(1, p.mom + dt * 4) : p.ground ? Math.max(0, p.mom - dt * 4) : p.mom;
+    if (go) p.fuel = Math.max(0, p.fuel - dt / 3); else if (p.ground) p.fuel = Math.min(1, p.fuel + dt / 2.5);
+    if (p.fuel <= 0) p.tired = true; else if (p.fuel >= 1) p.tired = false;
   }
   p.still = Math.hypot(p.vx, p.vz) < 0.4 && p.ground || (p.climb && Math.abs(p.vy) < 0.3) ? p.still + dt : 0;
 
@@ -200,9 +214,9 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
     if (jump && !p.jumped && (p.ground || p.climb) && p.dash <= 0 && p.roll <= 0) {
       p.vy = a.jump * (p.climb ? 0.8 : 1);
       if (p.climb) { p.vx -= wx * 3; p.vz -= wz * 3; }
-      if (a.pounce && ml > 0.1) { p.vx *= a.pounce; p.vz *= a.pounce; }
-      p.ground = false; p.climb = false; p.jumped = true; p.air2 = false; h?.jump?.();
-    } else if (a.hop && jp && !p.ground && !p.air2) { p.vy = a.jump * 0.85; p.air2 = true; h?.jump?.(); }
+      if (a.hop && !p.climb && ml > 0.1) { p.vx = wx * speed; p.vz = wz * speed; }
+      p.ground = false; p.climb = false; p.jumped = true; h?.jump?.();
+    }
     else if (a.glide && jump && !p.ground && p.fuel > 0 && p.slowT <= 0 && p.dash <= 0) {
       p.vy = Math.min(5.2, p.vy + 34 * dt); p.fuel = Math.max(0, p.fuel - dt / 1.1);
     }
@@ -257,9 +271,9 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   }
   const f = sp.floor(p.x, p.z, a.r, Math.max(oy, p.y) + (p.ground ? STEP : 0.12), skip);
   if (p.y <= f + 0.001 && p.vy <= 0.01) {
-    if (!p.ground && p.vy < -4) h?.land?.(-p.vy);
-    p.y = f; p.vy = 0; p.ground = true; p.climb = false; p.glide = false; p.air2 = false;
-    p.fuel = Math.min(1, p.fuel + dt * 1.4);
+    const was = p.ground; if (!was && p.vy < -4) h?.land?.(-p.vy);
+    p.y = f; p.vy = 0; p.ground = true; p.climb = false; p.glide = false;
+    if (a.hop) p.fuel = !was ? 0 : Math.min(1, p.fuel + dt); else if (!a.sprint) p.fuel = Math.min(1, p.fuel + dt * 1.4);
   } else if (p.y > f + 0.02) p.ground = false;
 
   // --- išnirimas

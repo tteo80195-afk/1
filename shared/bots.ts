@@ -224,7 +224,6 @@ export class Bots {
           if (D > fr && leash) { go = q; stop = fr; } else if (D < n) out.mx = -1; else out.mx = D > (n + fr) / 2 && hurt > 0.5 ? 0.4 : 0;
           if (go && w.space.clear(w.centre(p), w.centre(q))) { go = null; out.mx = 0.9; out.mz = b.strafe * 0.5; }
           if (a.glide && t % 180 < 120 && D > 3) out.b |= B.jump;
-          if (a.hop && t > b.hopT && p.ground) { b.hopT = t + 50 + Math.floor(this.rnd() * 80); out.b |= B.jump; }
         }
       }
     }
@@ -259,11 +258,12 @@ export class Bots {
         if (engage && !melee) out.mz += b.strafe * 0.3;
         const near = Math.hypot(wx, wz);
         if (st.up && near < 1.9 && !(a.climb && st.y - p.y > 1.2)) out.b |= B.jump;
-        if (a.hop && st.up && !p.ground && p.vy < 2 && st.y > p.y) out.b |= (t % 2 ? B.jump : 0);
         if (a.glide && st.y > p.y + 0.3) out.b |= B.jump;
         if (st.brk) { if (!q) { wantYaw = my; } if (Math.abs(rel) < 0.6) out.b |= B.atk; }
-        // liūtas šuoliuoja, varlė šokuoja, erelis sklendžia
-        if (!q && a.pounce && p.mom > 0.95 && p.ground && Math.abs(rel) < 0.15 && t > b.hopT && w.space.ray({ x: p.x, y: p.y + 0.7, z: p.z }, dirOf(my, 0), 9) > 8.5) { out.b |= B.jump; b.hopT = t + 120 + this.rnd() * 180; }
+        // sunkieji prieš posūkį pristabdo, varlė sutrumpina šuolį
+        { const v = Math.hypot(p.vx, p.vz), R = a.mv.turn * Math.pow(v / a.speed, 1.5), tn = v > 1 ? Math.abs(wrap(my - Math.atan2(p.vz, p.vx))) : 0; let k = 1; if (R > 1.2 && tn > 0.35 && near < R * 2.2) k = Math.max(0.3, 1 - tn * 0.75); if (a.hop) k = Math.min(1, Math.max(0.3, near / 3.2)); if (dist2(p.x, p.z, go.x, go.z) < a.mv.brake * 0.9) k = Math.min(k, 0.45); if (k < 1) { out.mx *= k; out.mz *= k; } }
+        // liūtas įsibėgėjęs šuoliuoja
+        if (!q && a.sprint && p.mom > 0.95 && p.ground && Math.abs(rel) < 0.15 && t > b.hopT && w.space.ray({ x: p.x, y: p.y + 0.7, z: p.z }, dirOf(my, 0), 9) > 8.5) { out.b |= B.jump; b.hopT = t + 120 + this.rnd() * 180; }
         // įstrigo?
         b.stuckT += DT;
         if (b.stuckT > 0.8) { if (dist2(p.x, p.z, b.px, b.pz) < 0.5 && !p.climb && p.stunT <= 0 && p.rootT <= 0) { b.stuck++; b.unT = 0.4; b.strafe = this.rnd() < 0.5 ? -1 : 1; } else b.stuck = 0; b.px = p.x; b.pz = p.z; b.stuckT = 0; }

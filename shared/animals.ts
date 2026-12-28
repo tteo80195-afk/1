@@ -18,10 +18,12 @@ export interface Ability {
   /** skaičiai, kuriuos naudoja gebėjimo kodas */
   v: Record<string, number>;
 }
+/** Judėjimo charakteris: laikas iki 90 % greičio (s), stabdymo kelias (m), posūkio spindulys visu greičiu (m). */
+export interface Move { t90: number; brake: number; turn: number }
 export interface Animal {
   id: AnimalId; name: string; kind: L; role: L; desc: L; weak: L; move: L;
-  hp: number; speed: number; accel: number; r: number; h: number; eye: number; jump: number;
-  climb?: number; glide?: boolean; hop?: boolean; momentum?: number; pounce?: number; breaker?: number; swim?: boolean;
+  hp: number; speed: number; mv: Move; r: number; h: number; eye: number; jump: number;
+  climb?: number; glide?: boolean; hop?: boolean; sprint?: number; fly?: number; breaker?: number; swim?: number;
   resist: Partial<Record<DmgType, number>>;
   back?: number; front?: number; air?: number; reflect?: number; rear?: number;
   atk: Attack;
@@ -38,9 +40,9 @@ export const ANIMALS: Record<AnimalId, Animal> = {
   lion: {
     id: 'lion', name: 'Rūstas', kind: t('Liūtas', 'Lion'), role: t('Puolėjas', 'Striker'),
     desc: t('Pirmas įšoka, pirmas kanda. Šuoliu prarija atstumą ir baudžia pasimetusius.', 'First in, first to bite. Closes distance with a leap and punishes the isolated.'),
-    move: t('Šuoliuoja: įsibėgėjęs lekia greičiau, pašokęs skrieja toli pirmyn.', 'Bounds: speeds up over distance and long-jumps forward.'),
+    move: t('Bėgdamas pirmyn 3 s sprintuoja, paskui 2,5 s ilsisi. Sprinte šuolis toliausias, bet posūkis platus.', 'Sprints for 3 s when running forward, then rests 2.5 s. Longest jump while sprinting, but wide turns.'),
     weak: t('Neturi tolimos atakos. Dygliai jam skauda 15 % labiau.', 'No ranged attack. Takes 15% more damage from quills.'),
-    hp: 180, speed: 6.9, accel: 42, r: 0.6, h: 1.35, eye: 1.5, jump: 7, momentum: 1.16, pounce: 1.3,
+    hp: 180, speed: 6.4, sprint: 1.45, mv: { t90: 0.42, brake: 1.15, turn: 3.2 }, r: 0.6, h: 1.35, eye: 1.5, jump: 7,
     resist: { quill: 1.15 },
     atk: { kind: 'melee', dmg: 30.0, rate: 0.52, range: 2.7, arc: 0.75, type: 'claw', name: t('Nagų kirtis', 'Claw swipe') },
     ab: [
@@ -57,7 +59,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Šaudo nuodais iš netikėtų kampų ir nyksta plyšiuose.', 'Spits venom from odd angles and vanishes into cracks.'),
     move: t('Šliaužia tyliai, lipa sienomis, telpa į žemas angas. Puldama pakyla ir tampa aukštesnė.', 'Slithers silently, climbs walls, fits low gaps. Rears up while attacking.'),
     weak: t('Mažai gyvybių. Šaltis ją žaloja 30 % labiau.', 'Low health. Takes 30% more damage from cold.'),
-    hp: 125, speed: 5.9, accel: 36, r: 0.36, h: 0.6, eye: 1.15, jump: 5.2, climb: 3.6, rear: 1.1, swim: true,
+    hp: 125, speed: 6, mv: { t90: 0.09, brake: 0.3, turn: 0.3 }, r: 0.36, h: 0.6, eye: 1.15, jump: 3.4, climb: 3.6, rear: 1.1, swim: 1.1,
     resist: { cold: 1.3, venom: 0.5 },
     atk: { kind: 'proj', dmg: 14.8, rate: 0.42, range: 18, speed: 28, grav: 3, radius: 0.16, poison: 6, type: 'venom', name: t('Nuodų spjūvis', 'Venom spit') },
     ab: [
@@ -74,7 +76,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Pagauna vieną priešą ir jo nebepaleidžia.', 'Catches one enemy and does not let go.'),
     move: t('Šliaužia lėtai, bet lipa ir įsiropščia į siauras angas. Vandenyje greita.', 'Slow slither, but climbs and squeezes through low gaps. Fast in water.'),
     weak: t('Lėta atvirame lauke, šaltis žaloja 25 % labiau. Apvijimą nutraukia 55 žalos.', 'Slow in the open; 25% more cold damage. 55 damage breaks her coil.'),
-    hp: 190, speed: 5.6, accel: 30, r: 0.42, h: 0.7, eye: 1.2, jump: 5, climb: 3, swim: true,
+    hp: 190, speed: 5.1, mv: { t90: 0.36, brake: 1.3, turn: 2.2 }, r: 0.42, h: 0.7, eye: 1.2, jump: 2.6, climb: 3, swim: 1.5,
     resist: { cold: 1.25, blunt: 0.85 },
     atk: { kind: 'melee', dmg: 21.4, rate: 0.55, range: 2.9, arc: 0.6, type: 'claw', name: t('Kandis', 'Bite') },
     ab: [
@@ -91,7 +93,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Gyvas taranas: kur nori, ten ir durys.', 'A living battering ram: wherever she wants a door, there is one.'),
     move: t('Lėta ir didelė, bet letena ir smūgiu laužo medines sienas.', 'Slow and huge, but smashes wooden walls.'),
     weak: t('Didelis taikinys, į lindynes netelpa. Nuodai žaloja 25 % labiau.', 'Big target, too large for tunnels. Takes 25% more venom damage.'),
-    hp: 260, speed: 5.5, accel: 24, r: 0.85, h: 1.7, eye: 1.9, jump: 5.4, breaker: 6, swim: true,
+    hp: 260, speed: 7.2, mv: { t90: 1.1, brake: 4, turn: 5 }, r: 0.85, h: 1.7, eye: 1.9, jump: 3.7, breaker: 6, swim: 1.15,
     resist: { cold: 0.4, venom: 1.25 },
     atk: { kind: 'melee', dmg: 35.9, rate: 0.82, range: 3, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
     ab: [
@@ -108,7 +110,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Mato visą lauką ir smogia iš viršaus.', 'Sees the whole field and strikes from above.'),
     move: t('Laikyk šuolį: plasnoja aukštyn, paskui sklando. Ore greitesnis.', 'Hold jump: flaps up, then glides. Faster in the air.'),
     weak: t('Ore gauna 20 % daugiau žalos, o šaltis sparnus kausto.', 'Takes 20% more damage while airborne; cold bites his wings.'),
-    hp: 140, speed: 5.5, accel: 34, r: 0.45, h: 1.1, eye: 1.4, jump: 6.4, glide: true, air: 1.2,
+    hp: 140, speed: 5, fly: 8.6, mv: { t90: 0.25, brake: 0.6, turn: 1 }, r: 0.45, h: 1.1, eye: 1.4, jump: 6.4, glide: true, air: 1.2,
     resist: { cold: 1.2 },
     atk: { kind: 'ray', dmg: 10.5, rate: 0.23, range: 18, pellets: 1, spread: 0.018, falloff: 8, type: 'quill', name: t('Plunksnų ašmenys', 'Feather blades') },
     ab: [
@@ -125,7 +127,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Laiko kampą ir baudžia kiekvieną, kas priartėja.', 'Holds an angle and punishes anyone who comes close.'),
     move: t('Trepsi lėtokai, bet susisukęs į kamuolį rieda greitai.', 'Waddles slowly but rolls fast when curled up.'),
     weak: t('Silpnas toli. Smūgiai buku (raganosis, uodega) žaloja 20 % labiau.', 'Weak at range. Takes 20% more blunt damage.'),
-    hp: 175, speed: 5.2, accel: 32, r: 0.55, h: 1, eye: 1.3, jump: 5.4, reflect: 6,
+    hp: 175, speed: 4.7, mv: { t90: 0.19, brake: 0.9, turn: 1.6 }, r: 0.55, h: 1, eye: 1.3, jump: 4.1, reflect: 6,
     resist: { blunt: 1.2, claw: 0.9 },
     atk: { kind: 'ray', dmg: 6.0, rate: 0.75, range: 12, pellets: 7, spread: 0.055, falloff: 6, type: 'quill', name: t('Dyglių pliūpsnis', 'Quill burst') },
     ab: [
@@ -142,7 +144,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Kuo ilgiau bėga, tuo sunkiau sustabdyti.', 'The longer he runs, the harder he is to stop.'),
     move: t('Įsibėgėja tiesiai, posūkiuose praranda greitį.', 'Builds momentum in a straight line, loses it in turns.'),
     weak: t('Iš nugaros gauna 30 % daugiau žalos, iš priekio – 15 % mažiau.', 'Takes 30% more damage from behind, 15% less from the front.'),
-    hp: 240, speed: 5.4, accel: 20, r: 0.85, h: 1.6, eye: 1.8, jump: 4.8, momentum: 1.65, breaker: 5, back: 1.3, front: 0.85,
+    hp: 240, speed: 9.8, mv: { t90: 2, brake: 9, turn: 8 }, r: 0.85, h: 1.6, eye: 1.8, jump: 3.6, breaker: 5, back: 1.3, front: 0.85,
     resist: { claw: 0.95 },
     atk: { kind: 'melee', dmg: 33.5, rate: 0.75, range: 2.9, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
     ab: [
@@ -159,7 +161,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Stovi vietoje – jo nėra. Paskui liežuvis.', 'Stands still and is not there. Then comes the tongue.'),
     move: t('Lipa bet kuria siena. Sustojęs po 1,2 s susilieja su aplinka.', 'Climbs any wall. Blends in after standing still for 1.2 s.'),
     weak: t('Trapus. Garsas (riaumojimas, drebėjimas) nuplėšia slaptumą ir žaloja 20 % labiau.', 'Fragile. Sonic effects strip the camouflage and hurt 20% more.'),
-    hp: 120, speed: 5.6, accel: 34, r: 0.45, h: 0.95, eye: 1.25, jump: 5.8, climb: 4.2,
+    hp: 120, speed: 5.5, mv: { t90: 0.13, brake: 0.5, turn: 0.6 }, r: 0.45, h: 0.95, eye: 1.25, jump: 5.6, climb: 4.2,
     resist: { sonic: 1.2 },
     atk: { kind: 'ray', dmg: 19.1, rate: 0.55, range: 9, pellets: 1, spread: 0, falloff: 9, type: 'blunt', name: t('Liežuvio pliaukštelėjimas', 'Tongue lash') },
     ab: [
@@ -176,7 +178,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Gydo savus, klampina svetimus ir niekada nestovi vietoje.', 'Heals friends, bogs down foes and never stands still.'),
     move: t('Šokinėja aukštai, ore gali atsispirti dar kartą. Vandenyje greita.', 'Jumps high and can jump again in mid-air. Fast in water.'),
     weak: t('Viena silpna. Nagai ir kandžiai žaloja 15 % labiau.', 'Weak alone. Takes 15% more claw damage.'),
-    hp: 135, speed: 5.6, accel: 38, r: 0.45, h: 0.8, eye: 1.25, jump: 8.2, hop: true, swim: true,
+    hp: 135, speed: 7.6, mv: { t90: 0.05, brake: 1.2, turn: 0.2 }, r: 0.45, h: 0.8, eye: 1.25, jump: 8.4, hop: true, swim: 1.2,
     resist: { claw: 1.15, venom: 0.85 },
     atk: { kind: 'proj', dmg: 15.0, rate: 0.38, range: 17, speed: 24, grav: 7, radius: 0.24, slow: 0.12, type: 'blunt', name: t('Lipnus burbulas', 'Sticky bubble') },
     ab: [
@@ -193,7 +195,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     desc: t('Ateina iš ten, kur sienos nesaugo.', 'Comes from where walls offer no protection.'),
     move: t('Paviršiuje lėtas, bet išsirausia po sienomis. Telpa į žemas angas.', 'Slow above ground, but burrows under walls. Fits low gaps.'),
     weak: t('Prastai mato. Garsas žaloja 25 % labiau.', 'Poor sight. Takes 25% more sonic damage.'),
-    hp: 180, speed: 5.9, accel: 34, r: 0.45, h: 0.75, eye: 1.2, jump: 5,
+    hp: 180, speed: 5.2, mv: { t90: 0.5, brake: 0.35, turn: 1 }, r: 0.45, h: 0.75, eye: 1.2, jump: 2.6,
     resist: { sonic: 1.25, blunt: 0.9 },
     atk: { kind: 'melee', dmg: 18.5, rate: 0.34, range: 2.5, arc: 0.65, type: 'claw', name: t('Kastuvai', 'Digging claws') },
     ab: [
