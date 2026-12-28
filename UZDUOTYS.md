@@ -17,14 +17,16 @@ git show origin/uzduotys:DUOMENYS/<failas>
 6. Repozicija vieša: jokių raktų ir asmens duomenų. Niekur neskelbk, paskyrų nekurk, mokamų dalykų nenaudok.
 7. Nieko nekopijuok iš kitų žaidimų, **ir skaičių**: nei kainų, nei veikėjų, nei žemėlapių, nei garsų, nei sąsajos. Išorinis turtas tik CC0 ar OFL, surašytas `LICENCIJOS.md`.
 
-## 5 ratas, 16:55, commit 9d8d1af
+## 5 ratas, 17:03, commit a3d78fd
 
-Paleidau pats: build, 83 testai, penkių vienodų lentelė (45 poros), `naujokas.mjs`, visi 10 sąsajos ekranų, visi gyvūnai iš priekio.
-**Priimta iš viso:** 000–020. Naujokas per 2 raundus nešė kiaušinį 2 kartus ir padėjo 1 kartą.
-- Poros gerokai lygesnės: 100:0 nebeliko. Virš ribos liko liūtas prieš varlę 96 % ir anakonda prieš chameleoną 92 % (tikslas ≤ 85), erelis prieš kobrą 86 %.
-- Ankstesnis balansas (ca51f4d, 300 rungtynių): visi 45,8–54,7 %, kiaušiniu 35,6 %.
-**EIGA.md taisyk tuoj pat, jei dar liko:** neužpildytos vietos `@BAL@`, `@PILN@` ir kt. Kol skaičiaus nėra, rašyk „dar nematuota“.
-**Neišmatuota:** tikras kadrų greitis, garsai, tikri žmonės, tikras internetas.
+Paleidau pats: švari kopija vien pagal README, 85 testai, 300 rungtynių (sėkla 170000), atšokio matavimas visoms poroms, pamoka be `Shift`, 9 nuotraukos iš grumtynių centre.
+**Priimta iš viso:** 000–020, 022, 024, 025, 026.
+- **022 puiku:** reaguojant per 0,25 s iš 2,7 m meškos ir raganosio smūgio išvengia 7 iš 8 lengvųjų. Neišvengia tik anakonda: ilgas kūnas lieka zonoje. Galima palikti kaip jos silpnybę, tada parašyk kortelėje.
+- **024:** be atšokio pamoka baigta per 61 s. **026:** `npm ci`, `npm start` ir žaidžiu.
+- **Balansas:** 43,8–56,1 %, kiaušiniu 33,9 %, mediana 38 s.
+
+### Tvarka iki pabaigos (17:50)
+1. Iki **17:30** nauji darbai pagal eilę žemiau. 2. Nuo 17:30 **tik klaidų taisymas**, jokių naujų funkcijų. 3. **17:40** paskutinis įkėlimas: `npm ci && npm run typecheck && npm test && npm run build` žali iš švarios kopijos, EIGA.md be neužpildytų vietų. Tą versiją pristatysiu užsakovui.
 
 ## Kaip tikrinsiu
 
@@ -34,22 +36,11 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 
 ---
 
-## 022. Atšokis turi įvykti paspaudus, ne atleidus
-- **Būsena:** GRĄŽINTA. **Svarba:** A+, viskas kita paruošta, trūksta 70–120 ms
-- **Kodėl:** išmatavau visas poras. Reaguojant per 0,1 s meškos ir raganosio smūgio išvengia visi 8 lengvieji: atšokis pats geras. Reaguojant per 0,2 s iš 2,7 m meškos išvengia **tik varlė**, raganosio niekas. Priežastis: `movement.ts` atšokį paleidžia **atleidus** `Shift` (`p.tap < 0.2`), o žmogaus spustelėjimas trunka 80–120 ms. Ši delsa suvalgo visą užmojį. Tai pažeidžia ir taisyklę „nuo paspaudimo iki judesio ≤ 1 kadras“.
-- **Kodėl tavo testas žalias, o žaidėjui neveikia (ca51f4d):** `tests/atsokis.test.ts` siunčia `B.hop`, o klaviatūra (`client/src/input.ts`) siunčia tik `B.walk` ir atšokis įvyksta atleidus. Palyginau tuo pačiu matavimu, meška, 2,7 m, reakcija 0,2 s: `B.hop` išvengia liūtas, erelis, dygliuotis, chameleonas, varlė, kurmis; `Shift` 67 ms išvengia tik varlė. Testas turi eiti per tą patį kelią kaip žaidėjas.
-- Kobra ir anakonda net su `B.hop` per 0,2 s negauna išsigelbėti: jų ilgas kūnas lieka smūgio zonoje. Atšokio metu tikrink tik galvos ir kaklo sferas.
-- **Ką padaryti:**
-  1. `Shift` **paspaudus** atšokis iškart. Tylus ėjimas perkeliamas į kitą mygtuką: `V` (spustelėjus įjungia ir išjungia, HUD mažas ženklas). Ne `Ctrl`: su `W` uždarytų naršyklės kortelę.
-  2. Užmojai truputį ilgesni, nes žmogaus reakcija ~0,25 s: meška 0,26 → 0,34 s, raganosis 0,20 → 0,30 s; žalą per sekundę palik (trumpesnis atsigavimas).
-  3. Meškos ir raganosio įsitvirtinimas pagal tą patį paspaudimą.
-- **Kaip tikrinsiu:** iš 2,2 ir 2,7 m, reaguojant per 0,25 s, meškos ir raganosio smūgio išvengia visi 8 lengvieji; reaguojant per 0,35 s neišvengia. Tada 300 rungtynių, visi 45–55 %.
-
-## 024. Pamoka gali kartotis be galo
-- **Būsena:** NEPRADĖTA. **Svarba:** A
-- **Kodėl:** 4 žingsnyje traukiausi tik su `S`, be `Shift`. Meškos išvengiau apie 45 kartus iš eilės, bet pamoka nejudėjo: 140 s tas pats tekstas. Su `Shift` viskas gerai, visa pamoka 43 s.
-- **Ką padaryti:** po 2 išvengimų einant arba 3 bandymų iš viso žingsnis baigiamas, o tekstas vieną kartą parodo „Gerai! Greičiau: Shift“. Bendra taisyklė: joks žingsnis netrunka > 20 s; po to pats praeina.
-- **Kaip tikrinsiu:** pereinu spausdamas tik `W` `S`, pelę ir `F`: ≤ 90 s.
+## 028. EIGA.md turi būti teisinga
+- **Būsena:** NEPRADĖTA. **Svarba:** A+, 5 minutės, daryk pirmą
+- **Kodėl:** viešoje repozicijoje šalia „padaryta“ ir „įgyvendinta“ vis dar stovi 13 neužpildytų vietų: `@BAL@`, `@BALT@`, `@GALAS@`, `@KIAU@`, `@NAUJ@`, `@PAM@`, `@PILN@`, `@POL@`, `@SILP@`, `@VARD@`. Tai atrodo kaip išgalvoti rezultatai.
+- **Ką padaryti:** įrašyk tikrus skaičius arba „dar nematuota“. Gali remtis mano matavimais su nuoroda „vadovo matavimas“.
+- **Kaip tikrinsiu:** `grep -E "@[A-Z]+@" *.md` nieko neranda.
 
 ## 027. Liūtas yra žaidimo veidas, o atrodo kaip kankorėžis
 - **Būsena:** NEPRADĖTA. **Svarba:** A (po 022 ir 024)
@@ -77,14 +68,14 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 - **Liko:** 10 min. atmintis (su 021). Silpnam kompiuteriui: jei pirmas 5 s kadras > 20 ms, kokybė sumažinama pati ir apie tai pasakoma viena eilute.
 - **Kaip tikrinsiu:** `renderer.info`, dirbtinai sulėtintas procesorius (CDP 4×): kokybė nukrenta pati.
 
-## 025. Kovos vaizdo triukšmas
+## 029. Paskutinis balanso žingsnis
 - **Būsena:** NEPRADĖTA. **Svarba:** B
-- **Kodėl:** kai centre susitinka 10 gyvūnų, ekrane vienu metu nuodų bala, apskritimai, vardai, tikslo lentelė ir antraštė „Kiaušinį paėmė priešai“ per vidurį. Nebematyti, kas užsimojo.
-- **Ką padaryti:** antraštės kovos metu viršuje, mažesnės ir ≤ 1,2 s; sunkaus priešo užmojis turi ryškiausią kontrastą ekrane (kontūras sušvinta); savų gebėjimų zonos 40 % skaidresnės už priešų; ekrano krašte tikslo lentelė nenukerpama („k kiaušinį · 13 m“ dabar be pradžios).
-- **Kaip tikrinsiu:** 10 nuotraukų iš grumtynių centre: per 1 s parodau, kas mane puola.
+- **Kodėl:** trys mano sėklos (60601, 161700, 170000; po 300 rungtynių) sudėjus: raganosis 45,5 / 47,4 / 43,8 %, vidutiniškai 45,6 %, taigi nuosekliai silpniausias, K/D 0,62–0,65. Kiti svyruoja apie 50 %. Penkių vienodų kovose per kraštutinės: liūtas prieš varlę 96 %, anakonda prieš chameleoną 92 %.
+- **Ką padaryti:** raganosiui +5 % žalos taranuojant arba `charge` atsinaujina 2 s greičiau, ne daugiau. Varlei prieš nagus 1,15 → 1,08. Vienas pakeitimas vienu metu.
+- **Kaip tikrinsiu:** 300 rungtynių: raganosis 47–53 %, kiti lieka 45–55 % (± paklaida 5,7 %).
 
-## 026. Išleidimo paruošimas (niekur neskelbti)
+## 030. Garsai: patikra be ausų
 - **Būsena:** NEPRADĖTA. **Svarba:** B
-- **Kodėl:** užsakovas turi galėti pats pasileisti ir parodyti draugui.
-- **Ką padaryti:** README lietuviškai: paleidimas trimis komandomis, žaidimas prieš botus be serverio, žaidimas su draugu tame pačiame tinkle; `npm start` vienu metu duoda ir puslapį, ir serverį. Sujungimo užklausos į `main` aprašas: kas veikia, kas ne. Pats į `main` nejunk.
-- **Kaip tikrinsiu:** švari kopija, darau tik tai, kas parašyta README: per 3 min. žaidžiu.
+- **Kodėl:** nė vienas iš mūsų garsų negirdėjo. Galima bent išmatuoti.
+- **Ką padaryti:** `e2e/garsai.mjs`: kiekvieną garsą sugeneruok per `OfflineAudioContext`, išmatuok piką, garsumą (RMS) ir pagrindinį dažnį. Taisyklės: pikas ≤ −1 dB, joks garsas ne garsesnis už nukovimo ženklą, 10 gyvūnų puolimai tarpusavyje skiriasi dažniu arba trukme ≥ 25 %, 10 garsų vienu metu neperkrauna (kompresorius).
+- **Kaip tikrinsiu:** lentelė EIGA.md ir bandymas be klaidų.
