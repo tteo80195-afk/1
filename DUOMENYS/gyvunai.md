@@ -1,204 +1,206 @@
 # 10 gyvūnų kortelės
 
-> Rašyta prieš pamatant Code rinkinį. Galioja kaip **judėjimo ir pojūčio taikiniai**; kovos skaičių tiesa yra `shared/animals.ts` ir `balansas.md`.
+Sugeneruota iš tikro žaidimo duomenų (`shared/animals.ts`, commit c90be93), todėl sutampa su tuo, kas žaidžiama. Vienetai: metrai, sekundės.
 
-Duomenys: `gyvunai.json`. Vienetai: m, s, ms.
+| Gyvūnas | Vaidmuo | Gyvybės | Dydis (plotis × aukštis) | Greitis | Iki 90 % | Stabdymas | Posūkis | Ypatinga |
+|---|---|---|---|---|---|---|---|---|
+| **Rūstas**, liūtas | Puolėjas | 180 | 1,2 × 1,35 | 6,4 | 0,42 s | 1,15 m | 3,2 m | sprintas × 1,45 |
+| **Šnypštė**, kobra | Medžiotoja | 125 | 0,72 × 0,6 | 6 | 0,09 s | 0,3 m | 0,3 m | laipioja 3,6 m/s, vandenyje × 1,1 |
+| **Vingė**, anakonda | Gaudytoja | 190 | 0,84 × 0,7 | 5,1 | 0,36 s | 1,3 m | 2,2 m | laipioja 3 m/s, vandenyje × 1,5 |
+| **Ledonė**, poliarinė meška | Sargybinė | 260 | 1,7 × 1,7 | 7,2 | 1,1 s | 4 m | 5 m | laužo sienas, vandenyje × 1,15 |
+| **Skliautas**, erelis | Žvalgas | 140 | 0,9 × 1,1 | 5 (ore 8,6) | 0,25 s | 0,6 m | 1 m | skraido |
+| **Adatis**, dygliuotis | Tvirtovė | 175 | 1,1 × 1 | 4,7 | 0,19 s | 0,9 m | 1,6 m | – |
+| **Dundis**, raganosis | Taranas | 240 | 1,7 × 1,6 | 9,8 | 2 s | 9 m | 8 m | laužo sienas |
+| **Mirga**, chameleonas | Apgavikas | 120 | 0,9 × 0,95 | 5,5 | 0,13 s | 0,5 m | 0,6 m | laipioja 4,2 m/s |
+| **Kūdra**, varlė | Gydytoja | 135 | 0,9 × 0,8 | 7,6 | 0,05 s | 1,2 m | 0,2 m | tik šuoliais, vandenyje × 1,2 |
+| **Rausis**, kurmis | Kasėjas | 180 | 0,9 × 0,75 | 5,2 | 0,5 s | 0,35 m | 1 m | – |
 
-| Gyvūnas | Vaidmuo | Gyvybės | Spindulys × aukštis | Greitis (sprintas) | Iki 90 % | Stabdymas | Posūkis | Šuolis aukštyn / tolyn | Laipioja | Telpa siaurai |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **Liūtas** | Puolėjas | 150 | 0,55 × 1,25 | 6,6 (9,5) | 260 ms | 1,6 m | 3,2 m | 1,5 / 6,5 m | ne | ne |
-| **Kobra** | Persekiotojas | 115 | 0,3 × 0,55 | 6,2 | 90 ms | 0,3 m | 0,5 m | 0,5 / 2 m | 4,5 m/s | taip |
-| **Anakonda** | Valdytojas | 205 | 0,45 × 0,65 | 5,2 | 350 ms | 0,8 m | 1,2 m | 0,3 / 1,5 m | 2,5 m/s | ne |
-| **Poliarinė meška** | Sargas | 205 | 0,8 × 1,6 | 5,4 (8,6) | 1100 ms | 4,0 m | 5,5 m | 0,7 / 2,5 m | ne | ne |
-| **Sakalas** | Žvalgas | 95 | 0,3 × 0,6 | 5,6 | 160 ms | 0,5 m | 4,0 m | 2,2 / 7 m | ne | taip |
-| **Kengūra** | Puolėja | 125 | 0,45 × 1,5 | 7,0 (9,4) | 200 ms | 1,0 m | 2,0 m | 3,0 / 9 m | ne | ne |
-| **Gorila** | Globėjas | 190 | 0,65 × 1,7 | 5,8 | 240 ms | 0,9 m | 1,0 m | 1,2 / 4 m | 3,2 m/s | ne |
-| **Skunkas** | Valdytojas | 130 | 0,35 × 0,5 | 6,4 | 150 ms | 0,5 m | 0,8 m | 0,8 / 3 m | ne | taip |
-| **Dygliakiaulė** | Sargė | 170 | 0,45 × 0,65 | 4,9 | 180 ms | 0,4 m | 0,5 m | 0,4 / 1,8 m | 2,0 m/s | ne |
-| **Chameleonas** | Persekiotojas | 105 | 0,3 × 0,5 | 5,6 | 120 ms | 0,3 m | 0,4 m | 0,9 / 3 m | 4,0 m/s | taip |
+## Rūstas · Liūtas · Puolėjas
 
-## Liūtas · Puolėjas
+Pirmas įšoka, pirmas kanda. Šuoliu prarija atstumą ir baudžia pasimetusius.
 
-**Įkvėpimas:** Liūtai puola iš pasalų trumpu spurtu, o ne ilgu vijimusi; medžioja grupe.
+**Kuo realus gyvūnas įkvėpė:** Liūtai puola trumpu spurtu iš arti ir medžioja grupe; todėl sprintas trunka 3 s, o paskui reikia ilsėtis. (Bendros žinios, šaltinio netikrinau.)
 
-**Pagrindinis:** Letena, 21 žalos, ciklas 600 ms (180 užmojis / 80 aktyvu / 340 atsigavimas), 2,4 m, 90°, ≈ 35 žalos/s
+**Judėjimas:** Bėgdamas pirmyn 3 s sprintuoja, paskui 2,5 s ilsisi. Sprinte šuolis toliausias, bet posūkis platus.
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Šuolis | 39 | 320 ms | 9 s | 8 m | Šoka iki 8 m, pataikęs pargriauna 0,5 s. |
-| Riaumojimas | – | 400 ms | 16 s | 9 m | 100° kūgis: nutraukia priešų užmojus, 3 s jų žala −25 %. |
-| Medžioklės įsakas | – | 150 ms | 18 s | 20 m | Pažymi matomą priešą 5 s; bėgdama link jo komanda 15 % greitesnė. |
-| **Karaliaus medžioklė** (ypatingas) | – | 500 ms | 100 energijos | 0 m | 6 s +20 % greičio, kiekvienas pataikymas atnaujina Šuolį. |
+**Pagrindinis puolimas:** Nagų kirtis, 30 žalos kas 0,52 s, iki 2,7 m (nagai), iki 58 žalos/s
 
-**Stiprybės:** pradeda kovą; baudžia vienišus. **Silpnybės:** po 3 s sprinto 2,5 s pavargęs; platus posūkis sprinte: apsuka jį kobra ir skunkas.
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Riaumojimas | 14 s | Kūgiu priešais: priešai 3 s sulėtėja, muša silpniau ir tampa matomi. | nuotolis 13, kampas (rad) 0,7, lėtina 0,3, silpnina 0,25, trunka 3 |
+| Šuolis | 10 s | Šuolis, kur žiūri. Pirmas paliestas priešas gauna žalos ir susvyruoja. | greitis 17, laikas 0,5, aukštyn 3,2, žala 32, svaigina 0,3 |
+| Karčių skydas | 16 s | 2,5 s gauni 40 % mažiau žalos ir bėgi greičiau. | trunka 2,5, mažina žalą 0,4, greitina 0,12 |
+| **Karaliaus medžioklė** (ypatingas) | iš energijos | 8 s: greitis, smūgiai gydo, artimi priešai matomi pro sienas. | trunka 8, greitina 0,22, gydo 0,4, nuotolis 22 |
 
-**Vienas prieš vieną įveikia:** Skunkas 80 %, Anakonda 62 %, Chameleonas 59 %. **Pralaimi:** Poliarinė meška 35 %, Dygliakiaulė 39 %, Gorila 41 %.
+**Silpnybė:** Neturi tolimos atakos. Dygliai jam skauda 15 % labiau. Žalos daugikliai: dygliai +15 %.
 
-## Kobra · Persekiotojas
+## Šnypštė · Kobra · Medžiotoja
 
-**Įkvėpimas:** Spjaudančios kobros taikosi į akis ir numato, kur taikinys bus po ~200 ms.
+Šaudo nuodais iš netikėtų kampų ir nyksta plyšiuose.
 
-**Pagrindinis:** Kirtis, 17 žalos, ciklas 550 ms (130 užmojis / 60 aktyvu / 360 atsigavimas), 2,2 m, 40°, ≈ 31 žalos/s
+**Kuo realus gyvūnas įkvėpė:** Spjaudančios kobros taikosi į akis ir numato, kur taikinys bus po 200 ms: https://www.nationalgeographic.com/science/phenomena/2010/05/14/how-spitting-cobras-shoot-for-the-eyes/
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Nuodų spjūvis | 20 | 250 ms | 8 s | 14 m | Sviedinys 22 m/s; pataikius į galvą 1,2 s aptraukia vaizdą rūku. |
-| Gobtas | – | 120 ms | 14 s | 4 m | 1,5 s žala iš priekio −50 %, artimi priešai 40 % lėtesni. |
-| Išsinėrimas | – | 80 ms | 15 s | 5 m | Nusimeta odą: nuima nuodus ir lėtinimus, 5 m šuolis, lieka 3 s apgaulė. |
-| **Karališka dozė** (ypatingas) | – | 400 ms | 100 energijos | 0 m | 8 s kiekvienas kirtis iškart deda 3 nuodų sluoksnius. |
+**Judėjimas:** Šliaužia tyliai, lipa sienomis, telpa į žemas angas. Puldama pakyla ir tampa aukštesnė.
 
-**Stiprybės:** siauri keliai ir stačios sienos; nuodai veikia ir pasitraukus. **Silpnybės:** mažai gyvybių; ploto žala (trypimas, debesis) ją randa ir nematant.
+**Pagrindinis puolimas:** Nuodų spjūvis, 14,8 žalos kas 0,42 s, iki 18 m (nuodai), iki 35 žalos/s
 
-**Vienas prieš vieną įveikia:** Anakonda 69 %. **Pralaimi:** Gorila 29 %, Chameleonas 31 %, Kengūra 32 %.
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Nuodų bala | 15 s | Išspjauna balą, kuri 6 s nuodija ir lėtina priešus. | greitis 17, spindulys 3, trunka 6, žala/s 14, lėtina 0,2 |
+| Dūris | 9 s | Staigus dūris pirmyn: įkanda ir stipriai apnuodija. | greitis 18, laikas 0,28, aukštyn 0,6, žala 30, nuodai 20 |
+| Gaubto žybsnis | 16 s | Išskleistas gaubtas apakina į kobrą žiūrinčius priešus. | nuotolis 17, trunka 1,7 |
+| **Nuodų lietus** (ypatingas) | iš energijos | Nurodytoje vietoje 5 s lyja nuodais. | nuotolis 34, spindulys 6, trunka 5, žala/s 34, lėtina 0,25 |
 
-## Anakonda · Valdytojas
+**Silpnybė:** Mažai gyvybių. Šaltis ją žaloja 30 % labiau. Žalos daugikliai: šaltis +30 %, nuodai −50 %.
 
-**Įkvėpimas:** Smauglių tyrimas (žiurkės ir smaugliai): arterinis spaudimas per 6 s krito perpus; veikia kraujotaką, ne kvėpavimą.
+## Vingė · Anakonda · Gaudytoja
 
-**Pagrindinis:** Galvos smūgis, 22 žalos, ciklas 700 ms (220 užmojis / 80 aktyvu / 400 atsigavimas), 3,2 m, 35°, ≈ 31 žalos/s
+Pagauna vieną priešą ir jo nebepaleidžia.
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Apsivijimas | 42 | 380 ms | 13 s | 5 m | Laiko 1,6 s ir spaudžia. Nutraukiama, jei anakonda per tą laiką gauna 40 žalos. |
-| Dumblo duobė | – | 250 ms | 17 s | 10 m | 4 m spindulio, 6 s: priešai 35 % lėtesni, anakonda jame beveik nematoma. |
-| Kūnas siena | – | 300 ms | 18 s | 5 m | 3 s užtveria 5 m plotį: stabdo judėjimą ir sviedinius, žala jai −40 %. |
-| **Gilusis glėbys** (ypatingas) | 55 | 600 ms | 100 energijos | 4 m | Visus 4 m spinduliu sutraukia į centrą ir laiko 1,4 s. |
+**Kuo realus gyvūnas įkvėpė:** Smauglio suspausto graužiko kraujospūdis per 6 s krito perpus, veikia kraujotaką, ne kvėpavimą: https://cob.silverchair.com/jeb/article-pdf/218/14/2279/1912498/jeb121384.pdf
 
-**Stiprybės:** vanduo; vienas priešas, atsiskyręs nuo savų. **Silpnybės:** laikydama pati stovi ir yra lengvas taikinys; lėta atvirame plote.
+**Judėjimas:** Šliaužia lėtai, bet lipa ir įsiropščia į siauras angas. Vandenyje greita.
 
-**Vienas prieš vieną įveikia:** Chameleonas 58 %. **Pralaimi:** Gorila 29 %, Kobra 31 %, Poliarinė meška 36 %.
+**Pagrindinis puolimas:** Kandis, 21,4 žalos kas 0,55 s, iki 2,9 m (nagai), iki 39 žalos/s
 
-## Poliarinė meška · Sargas
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Uodegos kirtis | 11 s | Smūgis aplink save: nubloškia ir sužaloja. | spindulys 4,2, žala 28, nustumia 9 |
+| Apsivijimas | 12 s | Puola pirmyn ir apsiveja pirmą priešą: abu nejudate, auka dūsta. | greitis 16, laikas 0,38, aukštyn 0,5, žala/s 34, trunka 1,7, nutraukia 55 |
+| Išnara | 18 s | Nusimeta odą: palieka jauką, pagyja 45 ir nusiplauna kenksmingus poveikius. | gydo 45, trunka 8, gyvybės 60, greitina 0,25, greitina s 1,5 |
+| **Gyvas mazgas** (ypatingas) | iš energijos | Priešus 9 m spinduliu sutraukia prie savęs ir prikausto. | spindulys 9, prikausto 1,6, žala 35 |
 
-**Įkvėpimas:** Lokiai trumpam viršija 45 km/h, bet greitai perkaista: iš čia greitas, bet nevaldomas taranas.
+**Silpnybė:** Lėta atvirame lauke, šaltis žaloja 25 % labiau. Apvijimą nutraukia 55 žalos. Žalos daugikliai: šaltis +25 %, bukas smūgis −15 %.
 
-**Pagrindinis:** Smūgis letena, 26 žalos, ciklas 980 ms (320 užmojis / 100 aktyvu / 560 atsigavimas), 2,8 m, 110°, ≈ 27 žalos/s
+## Ledonė · Poliarinė meška · Sargybinė
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Ledo taranas | 39 | 450 ms | 14 s | 12 m | Bėga tiesiai 12 m, nustumia 5 m, pralaužia laužomas sienas. |
-| Trypimas | 20 | 400 ms | 12 s | 5 m | 5 m spindulys, 1,5 s sulėtina 40 %. |
-| Storas kailis | – | 100 ms | 18 s | 0 m | 3 s žala −35 %, neįmanoma pastumti. |
-| **Pūga** (ypatingas) | – | 700 ms | 100 energijos | 12 m | 12 m spindulys, 7 s: priešai mato 6 m, 20 % lėtesni. |
+Gyvas taranas: kur nori, ten ir durys.
 
-**Stiprybės:** atidaro naujus kelius; stovi ant Lizdo. **Silpnybės:** didelis taikinys; inercija: įsibėgėjusi nespėja sustoti; netelpa į siaurus kelius, nelaipioja.
+**Kuo realus gyvūnas įkvėpė:** Lokiai trumpam viršija 45 km/h, bet tik kelias sekundes: https://phys.org/news/2017-07-size-key-animals.pdf. Todėl greitas, bet sunkiai sustabdomas.
 
-**Vienas prieš vieną įveikia:** Skunkas 81 %, Sakalas 76 %, Chameleonas 73 %. **Pralaimi:** niekam ryškiai.
+**Judėjimas:** Lėta ir didelė, bet letena ir smūgiu laužo medines sienas.
 
-## Sakalas · Žvalgas
+**Pagrindinis puolimas:** Letena, 35,9 žalos kas 0,82 s, iki 3 m (nagai), iki 44 žalos/s
 
-**Įkvėpimas:** Sakalas keleivis smigdamas viršija 300 km/h, o lygiai skrisdamas nėra greičiausias: todėl žala priklauso nuo aukščio.
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Ledo siena | 18 s | Pastato ledo sieną, kuri stovi 9 s arba kol sudaužoma. | nuotolis 9, plotis 6, aukštis 2,8, gyvybės 200, trunka 9 |
+| Taranas | 11 s | Puola pirmyn, išlaužia sienas, pirmą priešą nubloškia ir apsvaigina. | greitis 14, laikas 0,5, aukštyn 0,8, žala 38, svaigina 0,55, nustumia 7 |
+| Speigo kvapas | 13 s | Šaltis kūgiu: žaloja ir 2,5 s stipriai sulėtina. | nuotolis 9, kampas (rad) 0,55, žala 25, lėtina 0,45, trunka 2,5 |
+| **Poliarinė naktis** (ypatingas) | iš energijos | Aplink ją 7 s siaučia pūga: lėtina, žaloja ir slepia nuo tolimų akių. | spindulys 8, trunka 7, žala/s 17, lėtina 0,35 |
 
-**Pagrindinis:** Nagai, 23 žalos, ciklas 500 ms (120 užmojis / 60 aktyvu / 320 atsigavimas), 1,8 m, 60°, ≈ 46 žalos/s
+**Silpnybė:** Didelis taikinys, į lindynes netelpa. Nuodai žaloja 25 % labiau. Žalos daugikliai: šaltis −60 %, nuodai +25 %.
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Smigimas | 20 | 250 ms | 10 s | 18 m | +4 žalos už kiekvieną kritimo metrą, daugiausia 60; po smūgio atšoka 6 m aukštyn. |
-| Plunksnų salvė | 24 | 150 ms | 7 s | 16 m | 3 plunksnos po 8, greitis 30 m/s. |
-| Akis iš aukščio | – | 300 ms | 20 s | 18 m | 2 s komanda mato priešų kontūrus 18 m spinduliu (ne po stogu). |
-| **Audros ratas** (ypatingas) | – | 300 ms | 100 energijos | 0 m | 6 s skrenda be apribojimų, Smigimas atsinaujina po pataikymo. |
+## Skliautas · Erelis · Žvalgas
 
-**Stiprybės:** aukštis; informacija. **Silpnybės:** mažai gyvybių; po stogu ir siaurumoje negali sklęsti; apsivijimas ir liežuvis = beveik mirtis.
+Mato visą lauką ir smogia iš viršaus.
 
-**Vienas prieš vieną įveikia:** Kobra 65 %, Skunkas 59 %. **Pralaimi:** Poliarinė meška 24 %, Gorila 26 %, Dygliakiaulė 32 %.
+**Kuo realus gyvūnas įkvėpė:** Kalninis erelis judantį triušį pastebi iš daugiau nei mylios: https://audubon.org/news/how-golden-eagles-spot-prey-incredible-distances. Todėl jis komandos akys.
 
-## Kengūra · Puolėja
+**Judėjimas:** Laikyk šuolį: plasnoja aukštyn, paskui sklando. Ore greitesnis.
 
-**Įkvėpimas:** Raudonosios kengūros šuolis iki 12,8 m; spiriasi remdamasi uodega.
+**Pagrindinis puolimas:** Plunksnų ašmenys, 10,5 žalos kas 0,23 s, iki 18 m (dygliai), iki 46 žalos/s
 
-**Pagrindinis:** Kumštis, 15 žalos, ciklas 400 ms (110 užmojis / 50 aktyvu / 240 atsigavimas), 2,0 m, 60°, ≈ 38 žalos/s
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Vėjo gūsis | 12 s | Sparnų mostas nubloškia priešus ir nupučia sviedinius. | nuotolis 10, kampas (rad) 0,75, nustumia 11, žala 12 |
+| Nėrimas | 10 s | Neria, kur žiūri; pirmas paliestas gauna stiprų smūgį. | greitis 21, laikas 0,5, aukštyn 0, žala 38, lėtina 0,3 |
+| Akylumas | 20 s | Banga 30 m: visi priešai 2,5 s matomi komandai. | spindulys 30, trunka 2,5 |
+| **Audros sparnai** (ypatingas) | iš energijos | 8 s skraido laisvai, plunksnos sproginėja. | trunka 8, spindulys 2,2, žala 9 |
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Dvigubas spyris | 39 | 280 ms | 10 s | 2,6 m | Nustumia 6 m; atsitrenkus į sieną +20 žalos ir 0,6 s apsvaigimas. |
-| Uodegos atrama | 30 | 60 ms | 12 s | 2,6 m | 0,8 s laukia: pirmas artimas smūgis atremiamas ir atsakoma spyriu 30. |
-| Aukštas šuolis | 21 | 150 ms | 11 s | 8 m | 6 m aukštyn; nusileidžia smūgiu 3 m spinduliu. |
-| **Bokso ringas** (ypatingas) | – | 500 ms | 100 energijos | 6 m | 6 m ringas 6 s: gebėjimais iš jo neišeinama, kengūra puola 30 % greičiau. |
+**Silpnybė:** Ore gauna 20 % daugiau žalos, o šaltis sparnus kausto. Žalos daugikliai: šaltis +20 %.
 
-**Stiprybės:** numeta nuo krašto; laiku atšokdama greitėja iki 9,4 m/s. **Silpnybės:** ore kryptis nuspėjama; žemos lubos atima pusę judrumo.
+## Adatis · Dygliuotis · Tvirtovė
 
-**Vienas prieš vieną įveikia:** Kobra 68 %, Sakalas 66 %, Chameleonas 64 %. **Pralaimi:** Dygliakiaulė 29 %, Poliarinė meška 32 %, Gorila 38 %.
+Laiko kampą ir baudžia kiekvieną, kas priartėja.
 
-## Gorila · Globėjas
+**Kuo realus gyvūnas įkvėpė:** Dyglių kabliukai perpus sumažina įsmigimo jėgą, o ištraukti trukdo: https://pmc.ncbi.nlm.nih.gov/articles/PMC3535670
 
-**Įkvėpimas:** Beždžionės renkasi vaistinius augalus; patinai mušasi į krūtinę, kad parodytų dydį.
+**Judėjimas:** Trepsi lėtokai, bet susisukęs į kamuolį rieda greitai.
 
-**Pagrindinis:** Kumštis, 24 žalos, ciklas 800 ms (240 užmojis / 90 aktyvu / 470 atsigavimas), 2,4 m, 80°, ≈ 30 žalos/s
+**Pagrindinis puolimas:** Dyglių pliūpsnis, 6 × 7 žalos kas 0,75 s, iki 12 m (dygliai), iki 56 žalos/s
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Akmens metimas | 32 | 420 ms | 9 s | 18 m | Lanku, 18 m/s; daro žalą laužomoms sienoms. |
-| Vaistiniai lapai | – | 250 ms | 14 s | 8 m | Draugui +45, sau +24 gyvybių per 3 s; nutrūksta gavus 25 žalos. |
-| Krūtinės mušimas | – | 350 ms | 18 s | 8 m | Draugams 8 m spinduliu 30 skydo, sau 15, 4 s. |
-| **Sidabranugaris** (ypatingas) | – | 500 ms | 100 energijos | 8 m | 8 s perima pusę artimų draugų gaunamos žalos, o jai pačiai ji −40 %. |
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Dyglių spąstai | 14 s | Paslepia spąstus: užlipęs priešas sužalotas, sulėtintas ir matomas. | spindulys 1,6, žala 38, lėtina 0,45, trunka 2,5, laukia 90 |
+| Kamuolys | 11 s | 1,6 s rieda greitai, gauna perpus mažiau žalos ir bado paliestus. | greitis 10,5, laikas 1,6, mažina žalą 0,5, žala 24 |
+| Taiklus dyglys | 10 s | Vienas ilgas dyglys toli ir tiksliai. | nuotolis 26, žala 45 |
+| **Adatų audra** (ypatingas) | iš energijos | 3 s šaudo dygliais į visas puses. | trunka 3, spindulys 9, žala/s 48 |
 
-**Stiprybės:** laiko komandą gyvą; ir laipioja, ir laužo. **Silpnybės:** neturi kuo pasivyti; akmuo lėtas, jį matai atskrendant.
+**Silpnybė:** Silpnas toli. Smūgiai buku (raganosis, uodega) žaloja 20 % labiau. Žalos daugikliai: bukas smūgis +20 %, nagai −10 %.
 
-**Vienas prieš vieną įveikia:** Sakalas 74 %, Kobra 71 %, Anakonda 71 %. **Pralaimi:** niekam ryškiai.
+## Dundis · Raganosis · Taranas
 
-## Skunkas · Valdytojas
+Kuo ilgiau bėga, tuo sunkiau sustabdyti.
 
-**Įkvėpimas:** Skunkas pirma įspėja (trypia, kelia uodegą) ir tik tada purškia.
+**Kuo realus gyvūnas įkvėpė:** Juodasis raganosis bėga iki 55 km/h, o stovinčio toliau nei 30 m žmogaus sunkiai pastebi: https://www.savetherhino.org/rhino-info/rhino-species/black-rhinos/. Todėl puola tiesiai ir akliau už kitus.
 
-**Pagrindinis:** Čiurkšlė, 13 žalos, ciklas 350 ms (100 užmojis / 50 aktyvu / 200 atsigavimas), 7 m, 12°, ≈ 37 žalos/s
+**Judėjimas:** Įsibėgėja tiesiai, posūkiuose praranda greitį.
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Dvokos debesis | – | 200 ms | 12 s | 12 m | 3,5 m spindulys 6 s: 4 + 5 % didžiausių gyvybių žalos/s; nesimato kiaurai (ir saviems). |
-| Įspėjimo šokis | – | 300 ms | 15 s | 4 m | 4 m spinduliu priešai 1,2 s perpus lėtesni. |
-| Urvas | – | 500 ms | 25 s | 15 m | Dvi angos iki 15 m, 20 s; pralenda tik telpantys į siaurus kelius. |
-| **Didysis debesis** (ypatingas) | 12 | 700 ms | 100 energijos | 14 m | 7 m spindulys 6 s: 12 žalos/s, viduje priešai negali naudoti gebėjimų. |
+**Pagrindinis puolimas:** Rago dūris, 33,5 žalos kas 0,75 s, iki 2,9 m (bukas smūgis), iki 45 žalos/s
 
-**Stiprybės:** užima Lizdą nebūdamas jame; vienintelis pagrindinis puolimas iš 7 m. **Silpnybės:** debesis trukdo ir saviems; greitas puolėjas jį pasiveja atvirame plote.
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Trypimas | 12 s | Drebina žemę 5,5 m aplink: žaloja ir lėtina. | spindulys 5,5, žala 28, lėtina 0,4, trunka 2 |
+| Įsiutęs bėgis | 13 s | Trumpai kasa žemę, tada lekia tiesiai: laužo medines sienas ir trenkia visiems. Rėžęsis į mūrą pats apsvaigsta. | užmojis 0,45, į sieną svaigsta 1,2, greitis 14,5, laikas 0,9, aukštyn 0, žala 40, nustumia 9, svaigina 0,35 |
+| Storaodis | 18 s | Sau ir artimiems draugams duoda 35 laikinų šarvų 6 s. | spindulys 8, šarvai 35, trunka 6 |
+| **Banda** (ypatingas) | iš energijos | Priekyje pralekia dulkių banda: trenkia ir nubloškia. | greitis 18, nuotolis 30, spindulys 3, žala 65, nustumia 9, svaigina 0,6 |
 
-**Vienas prieš vieną įveikia:** Dygliakiaulė 67 %, Kobra 61 %. **Pralaimi:** Poliarinė meška 19 %, Liūtas 20 %, Sakalas 41 %.
+**Silpnybė:** Iš nugaros gauna 30 % daugiau žalos, iš priekio – 15 % mažiau. Žalos daugikliai: nagai −5 %.
 
-## Dygliakiaulė · Sargė
+## Mirga · Chameleonas · Apgavikas
 
-**Įkvėpimas:** Šiaurės Amerikos dygliakiaulės spygliai su atgaliniais kabliukais lenda lengviau, o išsitraukia sunkiau.
+Stovi vietoje – jo nėra. Paskui liežuvis.
 
-**Pagrindinis:** Uodegos kirtis, 23 žalos, ciklas 700 ms (200 užmojis / 80 aktyvu / 420 atsigavimas), 2,0 m, 140°, ≈ 33 žalos/s
+**Kuo realus gyvūnas įkvėpė:** Mažų rūšių liežuvis pasiekia 2,5 kūno ilgio, pagreitis iki 264 g: https://pmc.ncbi.nlm.nih.gov/articles/PMC4698635
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Dyglių laukas | – | 250 ms | 13 s | 8 m | 3 m spindulys 12 s: 12 žalos/s tik judantiems, 25 % lėčiau. |
-| Kamuolys | – | 120 ms | 14 s | 0 m | 2 s nejuda, žala −70 %, grąžina 35 % artimos žalos. |
-| Dyglių vėduoklė | 48 | 300 ms | 9 s | 10 m | 8 dygliai po 6, 50° kūgis: arti pataiko visi, toli 2–3. |
-| **Dyglių lietus** (ypatingas) | 18 | 600 ms | 100 energijos | 20 m | 5 m spindulys, 4 s po 18 žalos/s. |
+**Judėjimas:** Lipa bet kuria siena. Sustojęs po 1,2 s susilieja su aplinka.
 
-**Stiprybės:** gina vietą; baudžia artimą kovą. **Silpnybės:** lėčiausia; nuodai ir debesis kamuolio nepaiso.
+**Pagrindinis puolimas:** Liežuvio pliaukštelėjimas, 19,1 žalos kas 0,55 s, iki 9 m (bukas smūgis), iki 35 žalos/s
 
-**Vienas prieš vieną įveikia:** Chameleonas 78 %, Kengūra 71 %, Sakalas 69 %. **Pralaimi:** Skunkas 33 %.
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Spalvų sprogimas | 15 s | Mesta dažų pūslė sprogsta ir apakina. | greitis 20, spindulys 6, trunka 1,6 |
+| Liežuvio kablys | 12 s | Pagauna priešą iki 16 m ir pritraukia. | nuotolis 16, žala 18, traukia 15 |
+| Nematomumas | 18 s | 4 s nematomas net judėdamas. Ataka nutraukia. | trunka 4, greitina 0,15 |
+| **Vaivorykštė** (ypatingas) | iš energijos | Visa komanda 5 s nematoma, o priešai 1 s apakę. | trunka 5, spindulys 25, apakina 1 |
 
-## Chameleonas · Persekiotojas
+**Silpnybė:** Trapus. Garsas (riaumojimas, drebėjimas) nuplėšia slaptumą ir žaloja 20 % labiau. Žalos daugikliai: garsas +20 %.
 
-**Įkvėpimas:** Mažų chameleonų liežuvis pasiekia 2,5 kūno ilgio, pagreitis iki 264 g; akys juda atskirai.
+## Kūdra · Varlė · Gydytoja
 
-**Pagrindinis:** Nagai, 21 žalos, ciklas 550 ms (140 užmojis / 60 aktyvu / 350 atsigavimas), 1,8 m, 60°, ≈ 38 žalos/s
+Gydo savus, klampina svetimus ir niekada nestovi vietoje.
 
-| Gebėjimas | Žala | Užmojis | Atsinaujina | Nuotolis | Ką daro |
-|---|---|---|---|---|---|
-| Liežuvis | 18 | 220 ms | 8 s | 11 m | Lengvą priešą pritraukia 5 m, prie sunkaus ar sienos pritraukia patį. |
-| Slaptaspalvė | 21 | 300 ms | 16 s | 0 m | 5 s beveik nematomas; mirguliuoja arčiau nei 6 m ar greitai judėdamas. Pirmas smūgis +25. |
-| Dvi akys | – | 100 ms | 18 s | 15 m | 4 s mato aplink 360° ir žino, kas į jį žiūri. |
-| **Tuščia vieta** (ypatingas) | – | 600 ms | 100 energijos | 10 m | 5 s visa artima komanda slaptaspalvėje. |
+**Kuo realus gyvūnas įkvėpė:** Varlės šuolį varo kojose sukaupta įtampa. (Bendros žinios, šaltinio netikrinau.)
 
-**Stiprybės:** lubos ir sienos; pirmas smūgis iš nugaros. **Silpnybės:** nuodai, debesis ir žyma jį išduoda; pastebėtas pralaimi beveik visiems.
+**Judėjimas:** Šokinėja aukštai, ore gali atsispirti dar kartą. Vandenyje greita.
 
-**Vienas prieš vieną įveikia:** Kobra 69 %. **Pralaimi:** Dygliakiaulė 22 %, Poliarinė meška 27 %, Gorila 36 %.
+**Pagrindinis puolimas:** Lipnus burbulas, 15 žalos kas 0,38 s, iki 17 m (bukas smūgis), iki 39 žalos/s
 
-## Energija ypatingam
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Pelkės rūkas | 16 s | Mestas rūko kamuolys 9 s užstoja vaizdą. | greitis 19, spindulys 3,6, trunka 9 |
+| Gydanti kūdra | 16 s | Aplink ją 4 s atsiranda kūdra, gydanti draugus. | spindulys 4,5, trunka 4, gydo/s 16 |
+| Klampynė | 14 s | Mestas purvas 5 s prilipdo priešus prie žemės. | greitis 18, spindulys 3,2, trunka 5, lėtina 0,45 |
+| **Didysis kvarksmas** (ypatingas) | iš energijos | Visa komanda pagyja 90 ir 4 s bėga greičiau. | gydo 90, greitina 0,2, trunka 4 |
 
-100 taškų: 1 už 5 padarytos žalos, 15 už nukovimą, 8 už pagalbą, 10 už veiksmą su Širdimi. Išlieka tarp raundų.
+**Silpnybė:** Viena silpna. Nagai ir kandžiai žaloja 15 % labiau. Žalos daugikliai: nagai +15 %, nuodai −15 %.
 
-## Šaltiniai
+## Rausis · Kurmis · Kasėjas
 
-- Lokių trumpas spurtas virš 45 km/h: https://phys.org/news/2017-07-size-key-animals.pdf
-- Smauglių poveikis kraujotakai: Boback ir kt., J. Exp. Biol. 218: https://cob.silverchair.com/jeb/article-pdf/218/14/2279/1912498/jeb121384.pdf
-- Spjaudančios kobros numato taikinio vietą po 200 ms: https://www.nationalgeographic.com/science/phenomena/2010/05/14/how-spitting-cobras-shoot-for-the-eyes/
-- Chameleono liežuvis: Anderson 2016, https://pmc.ncbi.nlm.nih.gov/articles/PMC4698635
-- Dygliakiaulės spygliai: Cho ir kt. 2012, https://pmc.ncbi.nlm.nih.gov/articles/PMC3535670
-- Kengūros šuolis 12,8 m: https://www.australiangeographic.com.au/?p=23328
-- Sakalo smigimas virš 300 km/h: https://livescience.com/fastest-flying-animal
+Ateina iš ten, kur sienos nesaugo.
 
-Liūto, gorilos ir skunko įkvėpimas paremtas bendromis žiniomis, šaltinio netikrinau.
+**Kuo realus gyvūnas įkvėpė:** Žvaigždianosis kurmis beveik aklas, bet nosyje turi per 25 000 lytėjimo jutiklių ir grobį atpažįsta per 120 ms: https://en.wikipedia.org/wiki/Star-nosed_mole
+
+**Judėjimas:** Paviršiuje lėtas, bet išsirausia po sienomis. Telpa į žemas angas.
+
+**Pagrindinis puolimas:** Kastuvai, 18,5 žalos kas 0,34 s, iki 2,5 m (nagai), iki 54 žalos/s
+
+| Gebėjimas | Atsinaujina | Ką daro | Skaičiai |
+|---|---|---|---|
+| Kurmiarausis | 14 s | Paslėptas kauburys išsprogsta po priešu ir išmeta jį aukštyn. | spindulys 1,8, žala 34, aukštyn 8, laukia 90 |
+| Rausimasis | 13 s | 2,2 s neria po žeme: nepažeidžiamas, pralenda po sienomis. Išnirdamas trenkia. | greitis 8,6, laikas 2,2, spindulys 2,6, žala 28 |
+| Virpesių pojūtis | 18 s | 5 s jaučia visus judančius priešus 24 m spinduliu. | spindulys 24, trunka 5 |
+| **Žemės griūtis** (ypatingas) | iš energijos | Žemė prasiveria linija iki 22 m: žaloja ir apsvaigina. | nuotolis 22, plotis 3, žala 55, svaigina 1,1 |
+
+**Silpnybė:** Prastai mato. Garsas žaloja 25 % labiau. Žalos daugikliai: garsas +25 %, bukas smūgis −10 %.
