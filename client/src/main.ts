@@ -167,4 +167,4 @@ function startTest() {
   installTest({ net, ctl, game: () => game, frames, perf });
 }
 const jc = new URLSearchParams(location.search).get('room'); if (jc) { const w = setInterval(() => { if (online && net.id) { clearInterval(w); net.send({ t: 'join', code: jc }); } }, 100); }
-if (test) startTest(); else (window as unknown as Record<string, unknown>).__ui = { ctl, net, settings, get game() { return game; }, get hud() { return hud; } };
+if (test && Q.get('siluetai')) void import('./siluetai.ts').then((m) => m.silhouettes()); else if (test) startTest(); else (window as unknown as Record<string, unknown>).__ui = { ctl, net, settings, get game() { return game; }, get hud() { return hud; } };

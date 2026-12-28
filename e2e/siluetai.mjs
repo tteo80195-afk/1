@@ -1,0 +1,2 @@
+// Siluetų lapas: node e2e/siluetai.mjs <aplankas>
+import { launch, page } from './lib.mjs'; const dir = process.argv[2] ?? '.', b = await launch(), p = await page(b, (process.env.URL0 ?? 'http://localhost:5173/') + '?testas=1&siluetai=1'); await p.waitForSelector('#siluetai'); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/siluetai.png` }); console.log('klaidos', p.errors.length, p.errors[0] ?? ''); await b.close(); if (p.errors.length) process.exit(1);

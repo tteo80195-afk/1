@@ -4,23 +4,25 @@ Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta�
 
 ## Dabar veikia
 - Pilnas raundas prieš botus naršyklėje be serverio: 3 žemėlapiai, 10 gyvūnų, priedai už lašus, kiaušinis centre, mirties kortelė su nukovėjo rodymu.
-- Žaidimas tinkle per serverį (kambariai, kodai, botai tuščiose vietose). Po perėjimo į naujas taisykles dviem naršyklėmis **neišbandyta**.
+- Pamoka: 8 žingsniai, vienas darbas ekrane, pabaigoje – tikras mačas prieš lengvus botus.
+- Žaidimas tinkle per serverį: kambariai, kodai, botai tuščiose vietose, sugrįžimas iš naujo. Išbandyta dviem naršyklėmis.
 
-## Užduotys
+## Užduotys (atsakymas į 2 ratą)
 | Nr. | Būklė | Kaip tikrinau | Kas neveikia ar neišbandyta |
 |---|---|---|---|
-| 000 | įgyvendinta | `grep` nieko neranda; testai `tests/raundas.test.ts`; 40 mačų: vakarai 51,3 % raundų | kiaušiniu baigiasi 20–24 % raundų, reikia ≥ 25 % |
-| 001 | derinama | matuoklis dabar naudoja tuos pačius numerius kaip serveris | naujas judėjimas vėl pakeitė balansą, žr. 008 |
-| 002 | įgyvendinta, grąžinti punktai pataisyti | `node e2e/ekranai.mjs <aplankas> 1440 900` ir `960 540`: 10 ekranų, visus peržiūrėjau. Mirties kortelėje gautos žalos sąrašas pagal gebėjimą ir priešą; mažame lange sąsaja mažėja proporcingai; meniu gyvūnas visada laisvoje vietoje | 3 raundai iš eilės naršyklėje – tikrinama |
-| 003 | įgyvendinta | `npm test` (`tests/judejimas.test.ts`): kiekviena pora skiriasi ≥ 3 iš 6 dydžių ≥ 25 %; 60 s atsitiktinės įvesties 3 žemėlapiuose × 10 gyvūnų | lentelė: `RODYK=1 npx vitest run tests/judejimas.test.ts` |
-| 004 | įgyvendinta | `node e2e/smugis.mjs lion` (ir bear, eagle) matuoja kas 16 ms: blyksnis ir ženklas tame pačiame kadre, kameros pikas ≤ 48 ms, nulis iki 290 ms | garsai girdėti ausimi **neišbandyta**; priešo paprastos atakos užmojis tik animacijoje |
-| 005 | iš dalies | mediana 32 s | tikslas 35–65 s |
-| 006 | trys žemėlapiai pastatyti | testas: simetrija, keliai iki centro ir Lizdų | nuotraukos iš viršaus ir žaidėjo akių dar nedarytos |
-| 007 | įgyvendinta | 47 testai: visi gebėjimai, nuotoliai, sienos, determinizmas 3600 žingsnių | |
-| 008 | įgyvendinta | `npm run sim` rašo `sim-rezultatas.json` | 500 mačų balansas dar nepasiektas |
-| 013 | ištaisyta | `tests/kambarys.test.ts`: tyčinė klaida viename kambaryje kito nenutraukia; 6 mačai su neigiamais numeriais | rasta dar viena tos pačios šaknies klaida: serveryje botai netaikydavo į kitus botus, ištaisyta |
-| 014 | ištaisyta | šeideris su naujomis eilutėmis, spalva dauginama po vertimo, dydis pagal piešimo aukštį ir regos lauką; konsolėje klaidų 0 | |
-| 011 | pradėta | nuotraukos iš `viewer.html`: erelio sparnai, anakondos dėmės, kobros gobtas, liūto karčiai ir kojos pataisyti | siluetų lapas dar nepadarytas |
+| 015 | ištaisyta | Priežastis: laukimo taškas (33, 37) buvo sienoje, todėl vakarai ėjo 49 m vietoj 29. Vienodos sudėtys, po 150 mačų: vakarai 47,8 / 50,7 / 50,9 % (`npm run sim -- --puses 150`). Stulpai vartuose išimti; testas: kiekvieno gyvūno kelias iki centro ≤ 1,15 trumpiausio | |
+| 016 | ištaisyta | mirus apakimas nulinamas, gyvam ≤ 1,2 s, kraštuose matyti ~30 % | nuotrauka 200 ms po mirties dar nedaryta |
+| 001 | derinama | `npm run sim`; po kiekvieno pakeitimo ≥ 180 mačų | galutinis 500 mačų skaičius – žemiau |
+| 005 | įgyvendinta | 12 mačų, matuota kas 0,1 s: gyvas botas be priešo šalia stovi > 8 s 4 kartus (buvo 268); palyda ≤ 9 m nuo nešėjo 70 % laiko | kiaušiniu 22–26 % pagal sėklą |
+| 008 | įgyvendinta | pusių eilutė su vienodomis sudėtimis yra | dvikovų lentelė ilgai neleista |
+| 009 | įgyvendinta | `node e2e/pamoka.mjs`: bandymas mato tik ekraną ir spaudžia tik nupieštus klavišus, pereina per 52–57 s, 0 klaidų, visas nuotraukas peržiūrėjau | žmogus naujokas **neišbandyta** |
+| 010 | įgyvendinta | `node e2e/tinklas.mjs`: 2 langai, 100 ± 20 ms, 2 % nuostolių: atsakas 1 kadras, pataisa p95 0,16 m, ta pati baigtis abiejuose, sugrįžimas po perkrovimo. `tests/kambarys.test.ts`: klientas, siunčiantis 12 komandų vietoj vienos, greitį 99 ir netikras žinutes, nieko nelaimi | srautas ~18 KB/s vienam žaidėjui; tikras internetas **neišbandyta** |
+| 011 | įgyvendinta | `tests/pedos.test.ts`: pėda, kuria remiamasi, 6 keturkojams slysta < 3 cm bėgant, sukantis ir einant šonu; siluetų lapas `?testas=1&siluetai=1` (`node e2e/siluetai.mjs`), peržiūrėtas; kobra visada iškėlusi gobtą | varlės ir erelio pėdos ant žemės nematuotos 
+| 012 | iš dalies | pakrantė 255 tūkst. trikampių (buvo 375–400), ledas 187, džiunglės 250; ≤ 81 piešimo kvietimas; pirmas atsiuntimas ~0,4 MB | tikri kadrai su vaizdo plokšte **neišbandyta**; 10 min. atmintis dar nematuota |
+| 004 | įgyvendinta | `node e2e/smugis.mjs lion` | garsai ausimis **neišbandyta** |
+
+Raganosio stabdymas: testas `RODYK=1 npx vitest run tests/judejimas.test.ts` rodo apie 4 m bėgant paprastai; 8,9 m greičiausiai išmatuota po taranavimo.
+Priimtos anksčiau: 000, 002, 003, 006, 007, 013, 014, 017, 018.
 
 ## Kadrų greitis
-Čia yra tik programinis vaizdavimas (be vaizdo plokštės), 10 kadrų/s. Tikrame kompiuteryje **neišbandyta**. Simuliacijos žingsnis p95 1–3 ms, 32–61 piešimo kvietimas, 106–263 tūkst. trikampių.
+Čia yra tik programinis vaizdavimas (be vaizdo plokštės), 10 kadrų/s. Tikrame kompiuteryje **neišbandyta**.

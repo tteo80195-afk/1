@@ -22,6 +22,7 @@ class Squad {
 class Bot {
   yaw = 0; pitch = 0; tgt = -1; seenAt = 0; errA = 0; errB = 0; strafe = 1; strafeT = 0; thinkAt = 0;
   goal = -1; F: Float32Array | null = null; mask = -1; wp = 0; px = 0; pz = 0; stuck = 0; stuckT = 0; unT = 0;
+  sx = 0; sz = 0; sinceT = 0; shiftT = 0; waitT = 0; shift: V3 | null = null;
   look = 0; lookT = 0; cast = 0; castT = 0; castPitch: number | null = null; dest: V3 | null = null; hold = false; wpDone = false; fleeT = 0; fleeCd = 0; walkT = 0; lastAim = 0; lateT = -9999; hopT = 0;
   constructor(public id: number, public skill: Skill, public nav: Nav) {}
 }
@@ -129,7 +130,7 @@ export class Bots {
       }
       const q = site(s.nest);
       if (k.id === id) return { at: { x: q.x + dir * (((w.round * 3) % 4) - 1.5), y: 0, z: q.z + dir * (((w.round * 5) % 3) - 1) }, r: 0.9, use: true };
-      if (slot % 5 < 2 || dist2(k.x, k.z, q.x, q.z) < 9) { const L = holds(s.nest); return { at: L[(slot * 2 + w.round) % L.length], r: 1.5 }; } // dalis užima Lizdą iš anksto
+      if (slot % 5 < 1 || dist2(k.x, k.z, q.x, q.z) < 9) { const L = holds(s.nest); return { at: L[(slot * 2 + w.round) % L.length], r: 1.5 }; } // dalis užima Lizdą iš anksto
       const dx = q.x - k.x, dz = q.z - k.z, l = hypot(dx, dz) || 1, sd = slot % 2 ? 2.5 : -2.5; return { at: this.pull(p, k, { x: k.x + (dx / l) * 4 - (dz / l) * sd, y: k.y, z: k.z + (dz / l) * 4 + (dx / l) * sd }), r: 1.6 }; // palyda
     }
     if (e.st === 'placed' && e.team === p.team) {
@@ -146,6 +147,14 @@ export class Bots {
     // priešai neša: persekiojame matomą nešėją arba saugome Lizdus
     const m = s.mem.get(e.by); if (m && w.tick - m.t < 3 * TICK) return { at: { x: m.x + m.vx * 0.7, y: m.y, z: m.z + m.vz * 0.7 }, r: 1 };
     const L = w.map.sites[(slot + p.team) % 2] ?? w.map.sites[0], H = holds(L.id); return { at: H[(slot + w.round) % H.length], r: 1.5 };
+  }
+
+  /** Sargybinis nestovi kaip stulpas: kas 3–5 s ramybės pereina kelis metrus aplink savo vietą. */
+  private patrol(p: Player, b: Bot, o: { at: V3; r: number; use?: boolean }): { at: V3; r: number; use?: boolean } {
+    const t = this.w.tick; if (o.use || p.carry || p.useT > 0) { b.sinceT = t; b.shiftT = 0; return o; }
+    if (dist2(p.x, p.z, b.sx, b.sz) > 1) { b.sx = p.x; b.sz = p.z; b.sinceT = t; }
+    if (t - b.sinceT > ticks(3) + b.waitT) { for (let i = 0, k0 = this.rnd() * Math.PI * 2 + (p.team ? Math.PI : 0); i < 6; i++) { const k = k0 + i * 2.4, R = 2.2 + this.rnd() * 1.6; b.shift = this.pull(p, p, { x: p.x + Math.cos(k) * R, y: p.y, z: p.z + Math.sin(k) * R }); if (dist2(b.shift.x, b.shift.z, p.x, p.z) > 1.4 && dist2(b.shift.x, b.shift.z, o.at.x, o.at.z) < 5) break; } b.shiftT = t + ticks(2); b.sinceT = t; b.waitT = Math.floor(this.rnd() * ticks(2)); }
+    return t < b.shiftT && b.shift && dist2(b.shift.x, b.shift.z, o.at.x, o.at.z) < 6 ? { at: b.shift, r: 0.7 } : o;
   }
 
   /** Taškas aplink ką nors neturi atsidurti sienoje ar už jos: traukiamas link centro, kol tarp jų laisva (kitaip botas apeitų visą namą). */
@@ -178,7 +187,7 @@ export class Bots {
     let wantYaw = b.yaw, wantPitch = 0, turn = sk.turn;
     const melee = a.atk.kind === 'melee';
     const D = q ? hypot(q.x - p.x, q.z - p.z) : 99;
-    const obj = this.objective(p, b), od = dist2(p.x, p.z, obj.at.x, obj.at.z);
+    const obj = this.patrol(p, b, this.objective(p, b)), od = dist2(p.x, p.z, obj.at.x, obj.at.z);
     let go: V3 | null = null, stop = 1;
 
     // --- kiaušinio darbai
