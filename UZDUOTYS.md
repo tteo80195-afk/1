@@ -20,13 +20,14 @@ git show origin/uzduotys:DUOMENYS/<failas>
 ## 4 ratas, 16:35, commit 467d392
 
 Paleidau pats: build, 73 testai, 300 mišrių (sėkla 60601) ir 180 veidrodinių rungtynių, tavo tinklo bandymas, žaidžiau kobra ir raganosiu, dukart perėjau pamoką.
-**Priimta iš viso:** 000, 001, 002–018 (visos, be išimčių), 005 ir 010 įskaitytinai.
+**Priimta iš viso:** 000–020 (visos).
 - **005:** kiaušiniu 37 % (buvo 22 %), mediana 38,9 s. Tikslas pagaliau svarbus.
 - **001:** visi 44,1–56,2 %.
 - **010:** pas mane perėjo: tikras RTT 128 ms, p95 0 m, 0 klaidų.
 - Pusės: 333:324, 336:299, 319:328.
 - Takelis, „Palauk čia“, komandų ženklai, savaiminis kokybės mažinimas: puiku.
-**Pastaba:** EIGA.md nėra eilučių apie 022, 020, 021, 023. Papildyk, kitaip nežinau, ką laikai baigtu.
+**Papildymas 16:47, commit ca51f4d:** 83 testai žali; 300 rungtynių (sėkla 161700): visi 45,8–54,7 %, kiaušiniu 35,6 %, mediana 38,3 s. Pilnos rungtynės varle ir „Dar kartą“ veikia, 0 klaidų. **020 PRIIMTA**, pabaigos ekranas geras.
+**EIGA.md taisyk tuoj pat:** įkeltos neužpildytos vietos `@BAL@`, `@BALT@`, `@VARD@`, `@PAM@`, `@POL@`, `@NAUJ@`, `@KIAU@`, `@SILP@`, `@GALAS@`, `@PILN@` šalia žodžių „padaryta“ ir „įgyvendinta“. Kol skaičiaus nėra, rašyk „dar nematuota“.
 **Neišmatuota:** tikras kadrų greitis, garsai, tikri žmonės, tikras internetas.
 
 ## Kaip tikrinsiu
@@ -40,6 +41,8 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 ## 022. Atšokis turi įvykti paspaudus, ne atleidus
 - **Būsena:** GRĄŽINTA. **Svarba:** A+, viskas kita paruošta, trūksta 70–120 ms
 - **Kodėl:** išmatavau visas poras. Reaguojant per 0,1 s meškos ir raganosio smūgio išvengia visi 8 lengvieji: atšokis pats geras. Reaguojant per 0,2 s iš 2,7 m meškos išvengia **tik varlė**, raganosio niekas. Priežastis: `movement.ts` atšokį paleidžia **atleidus** `Shift` (`p.tap < 0.2`), o žmogaus spustelėjimas trunka 80–120 ms. Ši delsa suvalgo visą užmojį. Tai pažeidžia ir taisyklę „nuo paspaudimo iki judesio ≤ 1 kadras“.
+- **Kodėl tavo testas žalias, o žaidėjui neveikia (ca51f4d):** `tests/atsokis.test.ts` siunčia `B.hop`, o klaviatūra (`client/src/input.ts`) siunčia tik `B.walk` ir atšokis įvyksta atleidus. Palyginau tuo pačiu matavimu, meška, 2,7 m, reakcija 0,2 s: `B.hop` išvengia liūtas, erelis, dygliuotis, chameleonas, varlė, kurmis; `Shift` 67 ms išvengia tik varlė. Testas turi eiti per tą patį kelią kaip žaidėjas.
+- Kobra ir anakonda net su `B.hop` per 0,2 s negauna išsigelbėti: jų ilgas kūnas lieka smūgio zonoje. Atšokio metu tikrink tik galvos ir kaklo sferas.
 - **Ką padaryti:**
   1. `Shift` **paspaudus** atšokis iškart. Tylus ėjimas perkeliamas į kitą mygtuką: `V` (spustelėjus įjungia ir išjungia, HUD mažas ženklas). Ne `Ctrl`: su `W` uždarytų naršyklės kortelę.
   2. Užmojai truputį ilgesni, nes žmogaus reakcija ~0,25 s: meška 0,26 → 0,34 s, raganosis 0,20 → 0,30 s; žalą per sekundę palik (trumpesnis atsigavimas).
@@ -51,12 +54,6 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 - **Kodėl:** 4 žingsnyje traukiausi tik su `S`, be `Shift`. Meškos išvengiau apie 45 kartus iš eilės, bet pamoka nejudėjo: 140 s tas pats tekstas. Su `Shift` viskas gerai, visa pamoka 43 s.
 - **Ką padaryti:** po 2 išvengimų einant arba 3 bandymų iš viso žingsnis baigiamas, o tekstas vieną kartą parodo „Gerai! Greičiau: Shift“. Bendra taisyklė: joks žingsnis netrunka > 20 s; po to pats praeina.
 - **Kaip tikrinsiu:** pereinu spausdamas tik `W` `S`, pelę ir `F`: ≤ 90 s.
-
-## 020. Priežastis žaisti dar vieną kartą
-- **Būsena:** NEPRADĖTA. **Svarba:** B. **Po:** 009
-- **Kodėl:** po rungtynių dabar tik rezultatas. Geriausi žaidimai po 10 s jau rodo, ką darysi toliau.
-- **Ką padaryti:** rungtynių pabaiga: geriausias momentas (ilgiausia nukovimų serija ar išgelbėtas kiaušinis), mano 3 skaičiai palyginti su mano vidurkiu, gyvūno meistriškumas (10 lygių, atrakina **tik išvaizdą**, pvz. karčių spalvą), 3 trumpi iššūkiai („Nustumk 3 priešus į bedugnę“), mygtukas „Dar kartą“ paspaudžiamas per ≤ 2 s. Viskas naršyklės atmintyje, be paskyrų. Jokių pirkinių ir dienos spaudimo.
-- **Kaip tikrinsiu:** baigiu rungtynes, per 2 paspaudimus esu kitose; perkrovus puslapį pažanga lieka; išvalius ar užblokavus atmintį žaidimas veikia.
 
 ## 021. Ilgas bandymas
 - **Būsena:** pusiau: vienas pilnas mačas be klaidų (žr. viršuje). **Svarba:** B
