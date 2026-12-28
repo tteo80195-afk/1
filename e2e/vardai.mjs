@@ -1,6 +1,6 @@
 // Keturi bendražygiai krūvoje įvairiais atstumais: vardų stačiakampiai neturi liestis. node e2e/vardai.mjs [aplankas]
 import { launch, page } from './lib.mjs';
-const dir = process.argv[2] ?? '', b = await launch(), p = await page(b, `${process.env.URL0 ?? 'http://localhost:5173/'}?testas=1&gyvunas=lion&zemelapis=coast&seed=2&botai=9&pasirengimas=60`); await p.waitForFunction(() => window.__nasrai?.busena() && __game?.my); await p.waitForTimeout(500);
+const dir = process.argv[2] ?? '', b = await launch(), p = await page(b, `${process.env.URL0 ?? 'http://localhost:5173/'}?testas=1&gyvunas=lion&zemelapis=coast&seed=2&botai=9&pasirengimas=60`); await p.waitForFunction(() => window.__nasrai?.busena() && __game?.my); await p.waitForTimeout(800); if (await p.$('.shop.on')) await p.keyboard.press('KeyB'); await p.waitForTimeout(400);
 let worst = 0; const dyd = [];
 for (const D of [4, 9, 16]) {
   const r = await p.evaluate(async (D) => {

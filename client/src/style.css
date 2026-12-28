@@ -109,3 +109,4 @@ kbd{font:700 .78em/1 var(--body);display:inline-block;min-width:1.9em;padding:.4
 .shopping .banner{opacity:0}
 .np.them .b{border-radius:0;clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%,0 50%)}.team.them .pt{clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px))}
 .padhint{margin:10px 0 0;font-size:14px;line-height:1.45;opacity:.8}
+.skinwrap{width:min-content}.trims{flex-wrap:wrap}.trims>span,.trim{white-space:nowrap}.trims .xp{flex:1 1 6rem}.trims .trim{font-size:.82rem;padding:.3rem .55rem}.trims>span{flex:none}
