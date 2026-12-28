@@ -1,5 +1,7 @@
 # UŽDUOTYS: „Laukinis lizdas“
 
+> **EILĖ UŽDARYTA (2026-12-28, užsakovo sprendimas).** Užduotį, kurią jau pradėjai, ramiai užbaik, patikrink ir įkelk; EIGA.md įrašyk, kas liko nebaigta. **Naujų užduočių iš šio failo nebeimk** ir jų čia nebus. Skyrius „Kitas etapas“ žemiau yra tik idėjų sąrašas ateičiai, ne darbas.
+
 Šį failą rašo projekto vadovas, tik šakoje `uzduotys`. Code jį skaito po kiekvieno baigto darbo:
 
 ```
@@ -22,7 +24,7 @@ git show origin/uzduotys:DUOMENYS/<failas>
 Švari kopija: diegimas, tipai, 87 testai, surinkimas ir `npm start` be klaidų; pamoka 45 s, žaista liūtu, konsolėje 0 klaidų. Tinklas (ca072f2): RTT 124–129 ms, p95 0 m. Balansas (ca072f2, 260 rungtynių, sėkla 173000): visi 45,4–55,0 %, kiaušiniu 34,1 %, mediana 37,8 s.
 **Priimta:** 000–022, 024–031. **Žinomi trūkumai:** erelis per stiprus penkiais vienodais (vidurkis 68 %, silpnos poros neturi), žr. 034.
 **Neišbandyta niekieno:** kadrų greitis su vaizdo plokšte, garsai ausimi, tikri žmonės, tikras internetas, tikras pultelis.
-Toliau dirbk pagal „Kitas etapas“. Kiekvienas įkėlimas turi likti žalias.
+Eilė uždaryta, žr. failo viršų. Paskutinis įkėlimas turi likti žalias.
 
 ## Kaip tikrinsiu
 
@@ -32,32 +34,32 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 
 ---
 
-# Kitas etapas
+# Kitas etapas (idėjos ateičiai, NEPRADĖTI)
 
 ## 032. Našumo matuoklis tikram kompiuteriui
-- **Būsena:** NEPRADĖTA. **Svarba:** A
+- **Būsena:** ATIDĖTA (nepradėk; jei jau pradėjai, baik). **Svarba:** A
 - **Kodėl:** svarbiausias dalykas, kurio nė vienas iš mūsų negali patikrinti: ar tikrame kompiuteryje yra 60 kadrų. Užsakovas gali, jei jam užteks vieno paspaudimo.
 - **Ką padaryti:** nustatymuose mygtukas „Išmatuoti kompiuterį (30 s)“: ta pati scena, 10 gyvūnų grumtynės visuose trijuose kokybės lygiuose po 10 s. Rezultatas lentelėje: vidutiniai ir blogiausi 1 % kadrų, vaizdo plokštės vardas, siūloma kokybė, mygtukas „Kopijuoti“. Niekur nesiunčiama.
 - **Kaip tikrinsiu:** pas mane parodo ~10 kadrų ir siūlo žemą; „Kopijuoti“ duoda tekstą be asmens duomenų.
 
 ## 033. Bandymas su draugu: ko trūksta pirmam kartui
-- **Būsena:** NEPRADĖTA. **Svarba:** A
+- **Būsena:** ATIDĖTA (nepradėk; jei jau pradėjai, baik). **Svarba:** A
 - **Ką padaryti:** kambaryje mygtukas „Kopijuoti nuorodą“ (`?room=KODAS`), atidaręs ją draugas iškart mato gyvūnų rinkimąsi; jei kambario nebėra, aiškus sakinys ir „Sukurti naują“; ryšio kokybė ir delsa matoma prie vardo.
 - **Kaip tikrinsiu:** du langai: nuo nuorodos iki kovos ≤ 3 paspaudimai antram žaidėjui.
 
 ## 034. Penkių vienodų kraštutinės poros
-- **Būsena:** NEPRADĖTA. **Svarba:** B
+- **Būsena:** ATIDĖTA (nepradėk; jei jau pradėjai, baik). **Svarba:** B
 - **Kodėl:** ca072f2 lentelė (`DUOMENYS/kas-ka-iveikia.md`): erelis prieš varlę 89 %, liūtas prieš varlę 86 %, anakonda prieš kobrą 86 %. Erelio vidurkis 68 %, jis laimi prieš 7 iš 9 ir neturi nė vieno, kuris jį aiškiai įveiktų.
 - **Ką padaryti:** erelis turi turėti atsaką: chameleono liežuvis ir varlės burbulas ore nutupdo 1,5 s. Kitas poras taisyk elgesiu ar gebėjimu, ne gyvybėmis.
 - **Kaip tikrinsiu:** ta pati lentelė mano sėklomis: nė viena pora > 85 %, joks vidurkis > 62 %; mišrios rungtynės lieka 45–55 %.
 
 ## 035. Sunkūs botai turi galvoti, ne tik taikytis
-- **Būsena:** NEPRADĖTA. **Svarba:** B
+- **Būsena:** ATIDĖTA (nepradėk; jei jau pradėjai, baik). **Svarba:** B
 - **Ką padaryti:** sunkus lygis naudoja savo gyvūno kelius (kobra siauras angas, meška laužo sieną į Lizdą, erelis stebi iš aukščio), puola dviese tą patį taikinį, atsitraukia prie varlės pasigydyti, taupo ypatingą Lizdui.
 - **Kaip tikrinsiu:** sunkūs prieš vidutinius 100 rungtynių: 70–85 % laimėjimų; reakcijos laikas ir taiklumas tokie patys abiem, kad skirtumas būtų iš sprendimų.
 
 ## 023. Smulkmenos, kurias pajusi per pirmą valandą
-- **Būsena:** NEPRADĖTA. **Svarba:** B
+- **Būsena:** ATIDĖTA (nepradėk; jei jau pradėjai, baik). **Svarba:** B
 - **Ką padaryti:** (1) laikant `F` puolimo mygtukas nenutraukia kiaušinio ėmimo arba parodo „Nepulk, kol imi“: dabar juosta tyliai grįžta į nulį; (2) pamokoje liūto sprintas prabėga pro varlę ir kiaušinį: pirmuose žingsniuose sprinto nejunk; (3) klavišų keitimas ir žaidimų pultelis (Gamepad API); (4) spalvų neskiriantiems: komandų ženklai skiriasi forma, ne tik spalva; (5) kamera prie sienos artėja per kūną: liūto galva užstoja pusę ekrano (mačiau pamokos 5 žingsnyje), arčiau 1,2 m kūną daryk beveik visai permatomą; (6) siluetų lape aštuoni gyvūnai atpažįstami iškart, bet kobra ir anakonda iš šono panašios: kobros gobtą pasuk ar paplatink taip, kad matytųsi ir iš šono, o anakondą daryk bent dvigubai storesnę.
 - **Kaip tikrinsiu:** kiekvieną punktą atskirai naršyklėje.
 
