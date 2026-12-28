@@ -72,7 +72,7 @@ Be `?testas=1` šio objekto nebūna.
 ## 006. Pirmas žemėlapis: siauri, vertikalūs, laužomi keliai
 - **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 002
 - **Kodėl:** gyvūnų skirtumai įgauna prasmę tik tada, kai skirtingi gyvūnai eina skirtingais keliais.
-- **Ką padaryti:** žemėlapis Nr. 1 iš `DUOMENYS/zemelapiai.json` (paaiškinimai `zemelapiai.md`, vaizdas `zemelapiai.png`). 2 ir 3 kol kas juodraščiai, jų nedaryk. Žemėlapis aprašytas duomenimis, ne kodu. Kelių žymos: `siauras` (plotis < 1 m), `vertikalus` (laipiojama siena), `lauzomas` (siena su gyvybėmis, lūžta sunkiam gyvūnui ar nuo žalos), `vanduo`.
+- **Ką padaryti:** žemėlapis Nr. 1 iš `DUOMENYS/zemelapiai.json` (paaiškinimai `zemelapiai.md`, vaizdas `zemelapiai.png`). 2 ir 3 paruošti, bet juos daryk tik priėmus pirmą. Žemėlapis aprašytas duomenimis, ne kodu. Kelių žymos: `siauras` (plotis < 1 m), `vertikalus` (laipiojama siena), `lauzomas` (siena su gyvybėmis, lūžta sunkiam gyvūnui ar nuo žalos), `vanduo`.
 - **Kaip tikrinsiu:** automatinis pasiekiamumo testas: ilgiai sutampa su lentele `zemelapiai.md` (± 5 %); iš kiekvienos bazės pasiekiami abu Lizdai visiems gyvūnams; bent 3 atskiri keliai į kiekvieną; bent po vieną kelią, kuriuo gali tik maži, tik laipiojantys ir tik laužantys. Laikas iki centro abiem komandoms skiriasi < 3 %. Nuotrauka iš viršaus ir iš žaidėjo akių 6 taškuose.
 
 ## 007. Visi 10 gyvūnų
@@ -98,3 +98,15 @@ Be `?testas=1` šio objekto nebūna.
 - **Kodėl:** PvP be tinklo nėra PvP.
 - **Ką padaryti:** pagal `DUOMENYS/tinklas.md`. Node + `ws`, ta pati `src/sim`. Kliento spėjimas ir suderinimas, kitų žaidėjų interpoliacija, serverio atsukimas atgal pataikymams, kambarys pagal kodą, tuščias vietas užpildo botai. Dirbtinės delsos nustatymas bandymams: `?delsa=100&trukdziai=20&nuostoliai=2`.
 - **Kaip tikrinsiu:** du Playwright langai viename kambaryje su 100 ms delsa: savas judėjimas atsiliepia ≤ 1 kadru, abu langai mato tą pačią baigtį, suderinimo šuolis < 0,3 m (p95). Klientas, siunčiantis netikrą greitį ar žalą, nieko nelaimi.
+
+## 011. Gyvūnų išvaizda ir animacija
+- **Būsena:** NEPRADĖTA. **Svarba:** B (pradėti tik kai 002–005 veikia). **Po:** 005
+- **Kodėl:** žaidėjas renkasi akimis. Kubas su vardu „liūtas“ nėra liūtas.
+- **Ką padaryti:** pagal `DUOMENYS/vaizdas.md`, pradedant nuo liūto, kobros, meškos. Kūnai kuriami kodu, pėdos neslysta, gyvatės juda galvos pėdsaku.
+- **Kaip tikrinsiu:** (a) siluetų lapas `?testas=1&siluetai=1`: visi gyvūnai juodi ant balto 64 px; (b) letenos poslinkis pasaulyje, kol ji ant žemės, < 3 cm; (c) nuotraukos ramybėje, bėgant, užsimojus, mirštant: pozą atpažįstu be užrašo; (d) nuotrauką dedu šalia geriausių žanro žaidimų ir rašau, kas prasčiau.
+
+## 012. Kadrų greitis ir svoris
+- **Būsena:** NEPRADĖTA. **Svarba:** B. **Po:** 006
+- **Kodėl:** žaidimas naršyklėje pasileidžia ant silpno nešiojamojo; 60 kadrų kovoje svarbiau už šešėlius.
+- **Ką padaryti:** biudžetai iš `DUOMENYS/vaizdas.md`; trys kokybės lygiai ir automatinis parinkimas pagal pirmas 5 s; pirmas atsiuntimas ≤ 3 MB suglaudinus.
+- **Kaip tikrinsiu:** `kadrai()` 10 gyvūnų kovoje: simuliacija p95 < 2 ms, piešimo kvietimai ≤ 200, trikampiai ≤ 350 tūkst.; `dist` dydis; 10 min. žaidimo atmintis neauga > 10 %. Mano aplinkoje nėra vaizdo plokštės, todėl tikrą 60 kadrų patvirtins tik žmogaus kompiuteris.
