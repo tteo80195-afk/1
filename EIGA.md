@@ -4,6 +4,18 @@
 
 Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta“.
 
+## Neišbandyta
+- Kadrų greitis su tikra vaizdo plokšte, garsai ausimis, tikras internetas, du tikri kompiuteriai, tikras pultelis, gyvi žmonės.
+- Pilnos rungtynės (iki 7) su tikru serveriu, kai žmogaus vietoje ne botas, o netvarkingas žaidėjas (stovi, išeina vidury raundo).
+- Visų 45 vienodų komandų porų lentelė su dabartiniais skaičiais.
+
+## Penki svarbiausi kiti darbai
+1. Išmatuoti kadrus tikrame kompiuteryje (Nustatymai → „Išmatuoti kompiuterį“) ir pagal tai derinti kokybę.
+2. Žaisti dviem tikriems žmonėms per internetą ir surašyti, kur jie sutrinka.
+3. Nelygios poros: liūtas prieš varlę 89 %, anakonda prieš kobrą 82 %; raganosis mišriose rungtynėse silpniausias (44,3 % ±3,2).
+4. Atmintis: tarp rungtynių paaugo 13 % vietoj leistinų 10 %; išsiaiškinti priežastį, ribos nekelti.
+5. Sunkūs botai turi naudoti savo gyvūno kelius (035).
+
 ## Dabar veikia
 - Pilnas raundas prieš botus naršyklėje be serverio: 3 žemėlapiai, 10 gyvūnų, priedai už lašus, kiaušinis centre, mirties kortelė su nukovėjo rodymu.
 - Pamoka: 8 žingsniai, vienas darbas ekrane, pabaigoje – tikras mačas prieš lengvus botus.
