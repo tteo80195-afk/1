@@ -17,35 +17,38 @@ git show origin/uzduotys:DUOMENYS/<failas>
 6. Repozicija vieša: jokių raktų ir asmens duomenų. Niekur neskelbk, paskyrų nekurk, mokamų dalykų nenaudok.
 7. Nieko nekopijuok iš kitų žaidimų, **ir skaičių**: nei kainų, nei veikėjų, nei žemėlapių, nei garsų, nei sąsajos. Išorinis turtas tik CC0 ar OFL, surašytas `LICENCIJOS.md`.
 
-## Kas jau peržiūrėta (13:25, commit b61eb4f)
+## Peržiūra 14:17, commit c90be93
 
-Paleidau 60 botų rungtynių (610 raundų). **Gerai ir lieka:** vardas „Laukinis lizdas“, Saulės kiaušinis, atskira `shared/` simuliacija be Three.js, 10 gyvūnų rinkinys, kurmio rausimasis, 0,09 ms žingsniui, serveris sprendžia viską. Mano ankstesnis `gyvunai.json` buvo rašytas nematant tavo kodo: **tiesa yra `shared/animals.ts`**, mano failas tik idėjų nuoroda.
+Paleidau pats: `npm ci`, `typecheck`, `build` be klaidų, 49 testai žali, 360 botų rungtynių su savo sėklomis, žaidžiau meška ir varle, žiūrėjau nuotraukas.
+**Didžiulis žingsnis pirmyn**, EIGA.md sąžininga, taip ir toliau. Sprendimai per vieną valandą: savas tikslas, sava ekonomika, žaidimas be serverio, trys žemėlapiai, tikrai skirtingas judėjimas.
+**Raundo tempas geras:** kiaušinis 10 s, pirma žala ~10 s, pirmas nukovimas ~13 s, raundo pabaiga ~31 s (mediana).
+**Blogai:** 014 pataisyta tik trečdaliu (ekranas baltas), vienas žemėlapis neteisingas (015), apakimas lieka mirus (016), kobra ir erelis per stiprūs (001).
+**Neišmatuota:** tikras kadrų greitis; čia nėra vaizdo plokštės.
 
-**Blogai:** puolėjai laimi 64 % raundų; 95 % raundų baigiasi išnaikinimu, kiaušinis išsirita 3 kartus iš 610; erelio K/D 1,89, kobros 1,62, o liūto 0,46 ir raganosio 0,32. Ekonomikos skaičiai sutampa su kito žaidimo skaičiais.
-
-## 1 ratas (14:05, commit a24efa8): pats sužaidžiau liūtu ir meška
-
-Kad galėčiau žaisti, savo kopijoje apėjau 013 ir 014. **Labai gerai:** trečio asmens kamera, HUD, meniu, žudymų sąrašas, mirties patarimas apie nukovėjo silpnybę, prognozė su žingsnio dalimi (mano prašymą dėl 60 Hz **atšaukiu**, `TICK = 30` lieka), gyvūnų modeliai atpažįstami, konsolėje po pataisų 0 klaidų. Piešimo kvietimų 20–42, 137–172 tūkst. trikampių, kadro skaičiavimas 2,4–6,3 ms.
-**Blogai:** 013, 014, gyvūnai juda beveik vienodai (003), `npm test` neturi nė vieno testo, EIGA.md nėra, ekonomika vis dar svetima (000).
-**Neišmatuota:** tikras kadrų greitis. Čia nėra vaizdo plokštės, 10 kadrų/s nieko nereiškia.
+| Nr. | Būsena |
+|---|---|
+| 000 | **PRIIMTA** (kiaušiniu 25,7–29,7 %; pusių skirtumas perkeltas į 015) |
+| 002 | **PRIIMTA** su papildymu 017 |
+| 003 | **PRIIMTA**: meška 1,05 s ir 3,9 m, kobra 0,03 s ir 0,25 m. Pastaba: raganosis stabdo 8,9 m, tai per daug, tikslas 4–5 m |
+| 006 | **PRIIMTA** kaip išdėstymas; pusių skirtumas 015, išvaizda 018 |
+| 007 | **PRIIMTA** (49 testai). Naujiems radiniams pridėk testus |
+| 013 | beveik: 20 iš 20 rungtynių su neigiamais id baigėsi. **Liko** `try/catch` kiekvienam kambariui: dabar viena klaida vis dar nužudo visus |
 
 ## Kaip tikrinsiu
 
 `npm ci && npm run typecheck && npm run build && npm test`, `npm run dev`, `npm run sim -- --maciai 200 --seed 1` (rašo `sim-rezultatas.json`).
 
-Naudoju tavo `window.__ui`, `__game`, `__perf`: nekeisk jų vardų. Mano anksčiau prašyto `__nasrai` nereikia.
+Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`. Vardų nekeisk.
 
 ---
 
-## 013. SKUBU: serveris nukrinta kiekvienose rungtynėse su botais
-- **Būsena:** NEPRADĖTA. **Svarba:** A++, daryk pirmą. Rasta 13:57, commit a24efa8
-- **Kodėl:** žaisti neįmanoma: prasidėjus kovai (195 žingsnis) serverio procesas miršta, visi mato „Ryšys nutrūko“. Atkartojau 20 iš 20 kartų.
-- **Priežastis:** `server/room.ts` botams duoda neigiamus id (`bid = -100`), o `shared/bots.ts` juos naudoja kaip indeksus: `L[(id * 3 + w.round) % L.length]`, `near[(id * 7) % …]`, `posts` ir kt. JavaScript `%` su neigiamu skaičiumi duoda neigiamą, todėl `obj.at` yra `undefined` (`think`, 164 eil.). `tools/match.ts` naudoja id 0–9, todėl simuliacija klaidos nerodo.
-- **Ką padaryti:** (1) teigiama liekana visur (`mod(n, m)` faile `math.ts`), (2) `Room.tick` su `try/catch`: vieno kambario klaida užrašoma į žurnalą ir uždaro tik tą kambarį, ne visą serverį, (3) `tools/match.ts` tegu naudoja tokius pat id kaip serveris.
-- **Kaip tikrinsiu:** pilnos rungtynės naršyklėje iki galo; 20 rungtynių su neigiamais id be klaidų; tyčia mestas `throw` viename kambaryje kito nenutraukia.
+## 013. Vieno kambario klaida neturi nužudyti serverio
+- **Būsena:** GRĄŽINTA (id pataisyta, apsauga ne). **Svarba:** A
+- **Ką padaryti:** `Room.tick` kvietimas su `try/catch`: klaida į žurnalą, tas kambarys gauna žinutę ir uždaromas, kiti žaidžia toliau.
+- **Kaip tikrinsiu:** tyčia mestas `throw` viename kambaryje; kitas kambarys baigia rungtynes.
 
-## 014. SKUBU: visos dalelės ir žemės žiedai nerodomi, o pataisius apakina
-- **Būsena:** NEPRADĖTA. **Svarba:** A+. Rasta 13:57, sprendimas išbandytas 14:05
+## 014. SKUBU: dulkės apakina, gyvūno nesimato
+- **Būsena:** GRĄŽINTA 14:17. **Svarba:** A+. Pataisyta tik 1 priežastis iš 3, todėl dabar blogiau nei prieš: meškos ir varlės kojos dingsta baltame sprogime kas antrą žingsnį. Punktus 2 ir 3 išbandžiau savo kopijoje, veikia
 - **Kodėl:** nėra nei kibirkščių, nei dulkių, nei gebėjimų zonų. Pataisius vien pirmą klaidą, dulkės po letenomis tampa balta liepsna per pusę ekrano.
 - **Trys priežastys faile `client/src/render/fx.ts`:**
   1. 18 ir 34 eil. `#include <colorspace_fragment>` stovi eilutės viduryje; Three.js jį pakeičia tik eilutės pradžioje. Reikia `\n#include <colorspace_fragment>\n`.
@@ -53,45 +56,24 @@ Naudoju tavo `window.__ui`, `__game`, `__perf`: nekeisk jų vardų. Mano anksči
   3. Dydžio `h` visada 900, nors piešiama mažesne raiška (`scale 0.55`), todėl dalelės iki 3 kartų per didelės. `onBeforeRender` metu `h = piešimo aukštis / (2 * tan(fov / 2))`.
 - **Kaip tikrinsiu:** konsolėje 0 klaidų meniu ir per visas rungtynes; bėgant dulkės neuždengia gyvūno; dalelių dydis nesikeičia keičiant kokybę.
 
-## 000. Atsikratyti svetimų skaičių ir svetimo raundo
-- **Būsena:** NEPRADĖTA. **Svarba:** A+, prieš kuriant sąsają. **Kodėl:** užsakovas aiškiai prašė nieko nekopijuoti iš Valorant. Dabar `ECON` ir `SHOP` sutampa skaičius į skaičių: 3000 / 1900 / 200 už nukovimą / 300 už padėjimą / riba 9000 / šarvai 25 už 400 ir 50 už 1000 / raundas 100 s, o tikslas yra bombos padėjimas dviejuose taškuose A ir B. Kol nėra sąsajos ir HUD, tai pakeisti pigu.
-- **Ką padaryti:**
-  1. **Ekonomika** pagal `DUOMENYS/ekonomika.md`: gintaro lašai (pradžia 4, laimėjus +3, pralaimėjus +4/+5/+6, riba 12), priedai po 2 ir 4, trys vietos. Už nukovimą lašų nėra. Gebėjimai **neperkami**: visi trys prieinami visada ir atsinaujina laiku; skiriasi tik priedai.
-  2. **Tikslas simetriškas:** Saulės kiaušinis atsiranda žemėlapio **centre** po 10 s. Paima **bet kuri** komanda (1 s) ir neša į **bet kurį** iš dviejų Lizdų (2 s įdėti). Ten šildomas 25 s; laikas komandai kaupiasi ir išlieka. Priešai gali išplėšti (3 s, žala pertraukia) ir neštis patys. Raundas 90 s; laimi išnaikinusi arba išritinusi; laikui pasibaigus laimi ilgiau šildžiusi, lygiosios: 20 s pratęsimas, visų gyvybės senka 3 %/s. Puolėjų ir gynėjų nebėra, pusės nesikeičia.
-  3. Lizdai turi vardus, ne raides A ir B (pvz. „Kopų lizdas“, „Molo lizdas“).
-- **Kaip tikrinsiu:** `grep -nE "3000|1900|9000|attacker|defus" shared/` nieko neranda; 200 botų rungtynių: vakarų ir rytų komandų skirtumas < 3 %, bent 25 % raundų baigiasi kiaušiniu.
+## 015. „Gintaro įlanka“ neteisinga: vakarai laimi tik 32 % rungtynių
+- **Būsena:** NEPRADĖTA. **Svarba:** A+
+- **Kodėl:** 200 rungtynių `coast` (sėklos 901 ir 902): vakarai 33 % ir 31 %. `ice` ir `jungle` maždaug lygu. Tavo 40 rungtynių imties neužteko tam pamatyti.
+- **Kas jau atmesta:** siena, bazės, Lizdai ir laukimo taškai pasukus sutampa. **Vienodos** sudėtys abiejose pusėse duoda 140:265 raundus; rytai kiaušinį paima 249 kartus, vakarai 146. Raganosis iš rytų iki centro ateina ~0,5 s greičiau.
+- **Kur ieškoti:** (1) `nav.ts` vienodo atstumo kelių parinkimas priklauso nuo tinklelio eilės, todėl pusės eina skirtingai; (2) `bots.ts` `around()` ir `side` poslinkiai: rytams pridedamas `+0.4`, vakarams 0, o `((slot * 5) % 3) * 3 - 3` pasukus neapsiverčia; (3) žaidėjų apdorojimo eilė žingsnyje: komanda 0 visada pirma.
+- **Kaip tikrinsiu:** vienodos sudėtys, 200 rungtynių kiekviename žemėlapyje: vakarai 45–55 % raundų. Įdėk į `npm run sim` atskirą eilutę ir testą.
 
-## 001. Artimi gyvūnai neturi mirti pirmi
-- **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 000
-- **Kodėl:** 80 rungtynių: liūtas laimi 40 %, K/D 0,46, raganosis 0,32, o erelis 61 % ir 1,87. *(Pataisymas: anksčiau rašiau, kad žudoma iš 45 m. Išmatavau: nukovimo nuotolio mediana 3,6 m. Liūtas ir raganosis 55–61 % raundų žūsta pirmi savo komandoje, nes į įlekiantį susitelkia visa ugnis.)*
-- **Ką padaryti:** perkelk skaičius iš `DUOMENYS/balansas.json` (laukai tokie patys kaip `animals.ts`; tavo variklyje davė visiems 45–55 %). Papildomai: judėjimo gebėjimų metu (šuolis, taranas, kandis) gaunama žala −40 %; raganosiui 450 ms užmojis ir 1,2 s apsvaigimas trenkus į sieną; varlės `venom` 0,85; vietoj galvos daugiklio 1,25 iš nugaros visiems. Kodėl: `DUOMENYS/balansas.md` ir `kas-ka-iveikia.md`.
-- **Kaip tikrinsiu:** 300 rungtynių: kiekvienas gyvūnas 43–57 %; liūto ir raganosio K/D ≥ 0,75, o pirmi komandoje žūsta ne dažniau kaip 35 % raundų; penkių vienodų lentelėje nė viena pora ne kraštutinesnė nei 85/15.
+## 016. Apakimas lieka ekrane mirus
+- **Būsena:** NEPRADĖTA. **Svarba:** A
+- **Kodėl:** žuvau apakintas; mirties kortelė ir stebimas draugas dar 4+ s matomi per baltą rūką. Negali suprasti, kas nutiko.
+- **Ką padaryti:** mirus ir stebint `blind` nulinamas. Gyvam apakimas ne ilgesnis nei 1,2 s ir ne 97 % baltumo: palik ~25 % matomumo ekrano kraštuose, kad galėtum trauktis.
+- **Kaip tikrinsiu:** nuotrauka 200 ms po mirties apakintam: kortelė ir pasaulis aiškūs.
 
-## 002. Klientas: pilnas raundas naršyklėje prieš botus
-- **Būsena:** GRĄŽINTA (14:05): pagrindas puikus, bet dėl 013 raundo sužaisti neįmanoma. Dar trūksta: mirties ekrane kiek žalos ir kokiais gebėjimais gavau; rinkimosi langas 960 × 540 uždengia mygtuką „Į lauką“ gebėjimų juosta; meniu dešinėje tuščia vieta vietoj gyvūno. **Svarba:** A
-- **Kodėl:** kol nėra ką paspausti, žaidimo nėra. Tai svarbiau už bet kokį balansą.
-- **Ką padaryti:** Three.js klientas, veikiantis ir **be serverio** (simuliacija toje pačioje naršyklėje prieš botus). **Trečio asmens kamera**: žaidėjas turi matyti savo gyvūną; kiekvienam savas atstumas, aukštis ir regos laukas; kamera neįlenda į sienas ir žemas lubas. HUD: gyvybės, gebėjimai su laiku, kiaušinio būsena, komandos, žemėlapis. Mirus: kas, kuo ir kiek žalos, 3 s žvilgsnis į nukovėją.
-- **Kaip tikrinsiu:** `npm run dev`, atidarau, per ≤ 2 paspaudimus esu raunde; su Playwright sužaidžiu 3 raundus be klaidų konsolėje; iš mirties ekrano nuotraukos per 2 s suprantu, kas mane nukovė.
-
-## 003. Judėjimas: gyvūnai, kuriuos atpažintum užsimerkęs
-- **Būsena:** NEPRADĖTA. **Svarba:** A (iškart po 013, 014, 000)
-- **Kodėl:** išmatavau `stepBody` tiesiogiai. Meška didžiausią greitį pasiekia per 0,20 s ir sustoja per 0,48 m, kobra per 0,17 s ir 0,39 m. **26 iš 45 porų skiriasi mažiau nei 3 iš 6 dydžių**; kobra, dygliuotis, chameleonas ir kurmis žemėje juda vienodai. Tik raganosis (1,20 s, 1,50 m) tikrai kitoks. Vaizdas skirtingas, rankose tas pats.
-- **Ką padaryti:** kiekvienam gyvūnui savas įsibėgėjimas, stabdymas ir apsisukimas, ne bendra trintis. Taikiniai:
-
-| Gyvūnas | Iki 90 % (s) | Greitis (m/s) | Stabdymas (m) | Apsisukti 180° (s) | Kas dar |
-|---|---|---|---|---|---|
-| Liūtas | 0,45 | 6,6, sprinte 8,8 | 1,4 | 0,45 | sprintas 3 s, tada 2 s 5,2 |
-| Kobra | 0,10 | 6,0 | 0,2 | 0,12 | greičiausiai apsisuka |
-| Anakonda | 0,55 | 5,0 | 0,9 | 0,60 | vandenyje 8 |
-| Meška | 1,00 | 7,4 | 3,0 | 1,00 | pirmą pusę sekundės lėčiausia iš visų |
-| Erelis | 0,20 | 4,6 žemėje, 9 ore | 0,4 | 0,25 | greitis iš aukščio |
-| Dygliuotis | 0,25 | 4,6 | 0,25 | 0,20 | kamuoliu 10,5 |
-| Raganosis | 1,30 | 8,8 | 4,0 | 1,50 | posūkiuose praranda greitį |
-| Chameleonas | 0,12 | 5,2 | 0,15 | 0,15 | sienomis tokiu pat greičiu |
-| Varlė | šuolis | 7,0 šuoliuose | 0,3 | tarp šuolių | bėgti negali, tik šokuoja 4,5 m |
-| Kurmis | 0,15 | 5,0 | 0,2 | 0,20 | po žeme 8,6 |
-
-- **Kaip tikrinsiu:** tas pats matavimas: kiekvienai porai bent 3 iš 6 dydžių (įsibėgėjimas, greitis, stabdymas, apsisukimas, šuolio aukštis ir ilgis) skiriasi ≥ 25 %. Įtrauk jį kaip `npm test` testą. Po to balansą matuoti iš naujo.
+## 001. Balansas: kobra ir erelis per stiprūs, liūtas ir raganosis žūsta pirmi
+- **Būsena:** GRĄŽINTA. **Svarba:** A. Daryk po 015, nes šališkas žemėlapis iškreipia skaičius
+- **Kodėl:** mano 160 rungtynių (sėkla 500): kobra laimi 63,7 % (K/D 1,8), erelis 61,4 % (1,48); anakonda 39,3 %, kurmis 39,6 %; liūtas pirmas žūsta 35,7 % raundų (buvo 55 %, gerėja), jo K/D 0,57.
+- **Ką padaryti:** kobrai ir ereliui mažinti ne gyvybes, o saugų atstumą: pagrindinio puolimo žala ties riba ≤ 40 %, erelis ore ne ilgiau 3 s be nusileidimo. Anakondai ir kurmiui didinti pataikymo tikimybę: `coil` 69,6 %, `burrow` 55,7 %, `mound` 21,5 %. Varlės `mud` pataiko tik 3,4 %: botas mėto netaikliai arba gebėjimas neveikia, patikrink.
+- **Kaip tikrinsiu:** 300 rungtynių trijuose žemėlapiuose: kiekvienas gyvūnas 43–57 %, liūto ir raganosio K/D ≥ 0,75, pirma auka ≤ 35 % raundų.
 
 ## 004. Smūgio pojūtis
 - **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 002
@@ -100,25 +82,25 @@ Naudoju tavo `window.__ui`, `__game`, `__perf`: nekeisk jų vardų. Mano anksči
 - **Kaip tikrinsiu:** vaizdai kas 16 ms aplink pataikymą: blyksnis ir ženklas per ≤ 2 kadrus; garsas tame pačiame kadre.
 
 ## 005. Botai žaidžia dėl kiaušinio, ne tik mušasi
-- **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 000
+- **Būsena:** beveik PRIIMTA (kiaušiniu 25,7–29,7 %, raundo mediana 34–36 s). **Svarba:** B. Liko: joks botas nestovi > 8 s be priežasties, palyda eina kartu su nešėju
 - **Kodėl:** 610 raundų: 579 išnaikinimai, 28 atšaldymai, 3 išritinimai; raundas vidutiniškai 27 s. Tikslas botams nesvarbus, todėl žaidėjui atrodys kaip muštynės be prasmės.
 - **Ką padaryti:** vaidmenys (nešėjas, palyda, gynėjas, šoninis), traukimasis kai < 30 % gyvybių, sprendimas apleisti Lizdą, gebėjimai pagal progą. Lygiai skiriasi reakcija 450 / 300 / 200 ms ir taiklumu, ne gyvybėmis.
 - **Kaip tikrinsiu:** ≥ 25 % raundų baigiasi kiaušiniu; joks gyvas botas nestovi > 8 s be priežasties; raundo mediana 35–65 s.
 
-## 006. Simetriškas žemėlapis su ypatingais keliais
-- **Būsena:** NEPRADĖTA. **Svarba:** A. **Po:** 000
-- **Kodėl:** naujam tikslui „Gintaro įlanka“ netinka: abu lizdai arčiau rytų. Tavo tuneliai, laužomos sienos ir laipiojimas geri, juos išlaikyk.
-- **Ką padaryti:** statyk vakarų pusę, rytus gauk pasukęs 180° apie centrą. Išdėstymas iš `DUOMENYS/zemelapiai.json` nr. 1, langelis 2 × 2 m, tema tavo „Gintaro įlanka“. Kiti du po to.
-- **Kaip tikrinsiu:** pasiekiamumo testas: visi gyvūnai pasiekia abu Lizdus, bent 3 atskiri keliai, siauras, laipiojamas ir laužomas kelias trumpesni už paprastą; abiejų komandų laikas iki centro skiriasi < 1 %. Nuotraukos iš viršaus ir iš žaidėjo akių 6 taškuose.
+## 017. Mirties kortelė ir pirmi kadrai
+- **Būsena:** NEPRADĖTA. **Svarba:** B
+- **Kodėl:** kortelė puiki, bet rodo tik nukovėjo žalą („90 žalos iš 260“): iš ko gavau kitas 170, nežinau. Pirmas kovos kadras juodas (matosi tik HUD), nes šeideriai kompiliuojami jau prasidėjus.
+- **Ką padaryti:** eilutė kiekvienam priešui: portretas, gebėjimas, žala. Šeiderius sukompiliuoti (`renderer.compile`) per pasirengimą, kol rodomas priedų langas.
+- **Kaip tikrinsiu:** eilučių suma = mano gyvybės ± 1; nuotrauka 100 ms nuo kovos pradžios ne juoda.
 
-## 007. Testai
-- **Būsena:** NEPRADĖTA. **Svarba:** A (daryk kartu su kiekviena užduotimi)
-- **Kodėl:** `npm test` ir `npm run sim` nurodyti `package.json`, bet failų nėra (`tools/sim.ts`, `e2e/run.mjs`).
-- **Ką padaryti:** testas kiekvienam gebėjimui (pataiko, nepataiko už ribos, siena sustabdo), determinizmo testas (ta pati sėkla, 3600 žingsnių, ta pati maiša), raundo taisyklių testai.
-- **Kaip tikrinsiu:** `npm test` baigiasi 0; tyčia sugadinu vieną gebėjimą, testas turi nukristi.
+## 018. Žemėlapiai turi turėti veidą
+- **Būsena:** NEPRADĖTA. **Svarba:** B. **Po:** 014, 015
+- **Kodėl:** „Šerkšno uostas“ ir „Samanų šventykla“ dabar yra vienodi didžiuliai blokai: stovėdamas prie sienos nežinau, kurioje vietoje esu. „Gintaro įlanka“ (namai, laivas, vėliavos) daug geresnė, sek ja.
+- **Ką padaryti:** kiekviename žemėlapyje 4 skirtingi orientyrai, matomi iš bet kur (bokštas, laivas, statula, medis); kiekvienas kambarys savo spalvos akcento; Lizdai šviečia ir matosi iš 40 m; laužoma, laipiojama ir siaura vieta pažymėta visur vienodai.
+- **Kaip tikrinsiu:** 6 nuotraukos iš žaidėjo akių kiekviename žemėlapyje be HUD: pasakau, kur esu. Kvietimų ≤ 200.
 
 ## 008. Balanso matuoklis
-- **Būsena:** NEPRADĖTA. **Svarba:** B. **Po:** 001, 005
+- **Būsena:** beveik PRIIMTA: `npm run sim` veikia ir aiškus. Trūksta pusių eilutės su vienodomis sudėtimis (015). **Svarba:** B. **Po:** 001, 005
 - **Kodėl:** 10 gyvūnų rankomis nesubalansuosi.
 - **Ką padaryti:** `npm run sim` rašo `sim-rezultatas.json`: kiekvieno gyvūno laimėjimų %, nukovimai ir mirtys, žala, gyvenimo trukmė, kiekvieno gebėjimo pataikymo %, 10×10 dvikovų lentelė, raundų trukmės, pabaigos būdai, laimėjimų % pagal pusę. Atsitiktinės sudėtys, keičiamos pusės.
 - **Kaip tikrinsiu:** pats paleidžiu 500 rungtynių. Tikslas: kiekvieno gyvūno laimėjimų dalis 45–55 %, nė viena dvikova ne kraštutinesnė nei 75/25, pusių skirtumas < 3 %. Du paleidimai su ta pačia sėkla sutampa.
