@@ -1,5 +1,7 @@
 # Eiga
 
+**Pristatoma versija: 9b056f4** (17:32). Iš švarios kopijos `npm ci`, `npm run typecheck`, `npm test` (87 testai) ir `npm run build` žali.
+
 Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta“.
 
 ## Dabar veikia
