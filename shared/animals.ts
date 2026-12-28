@@ -101,7 +101,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Didelis taikinys, į lindynes netelpa. Nuodai žaloja 25 % labiau.', 'Big target, too large for tunnels. Takes 25% more venom damage.'),
     hp: 320, speed: 7.4, mv: { t90: 1, brake: 3, turn: 4.5 }, r: 0.85, h: 1.7, eye: 1.9, jump: 3.7, breaker: 6, swim: 1.15,
     resist: { cold: 0.4, venom: 1.25, quill: 0.92, blunt: 0.93 },
-    atk: { kind: 'melee', dmg: 40.78, push: 5, rate: 0.82, range: 3, wind: 0.28, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
+    atk: { kind: 'melee', dmg: 40.78, push: 5, rate: 0.82, range: 3, wind: 0.34, arc: 0.85, type: 'claw', name: t('Letena', 'Paw slam') },
     ab: [
       { id: 'icewall', name: t('Ledo siena', 'Ice wall'), desc: t('Pastato ledo sieną, kuri stovi 9 s arba kol sudaužoma.', 'Raises an ice wall for 9 s or until smashed.'), cd: 18, cast: 0.3, v: { range: 9, w: 6, h: 2.8, hp: 200, dur: 9 } },
       { id: 'smash', name: t('Taranas', 'Smash'), desc: t('Puola pirmyn, išlaužia sienas, pirmą priešą nubloškia ir apsvaigina.', 'Rush forward through wooden walls; the first enemy is thrown and stunned.'), cd: 11, v: { speed: 14, time: 0.5, up: 0.8, dmg: 38, stun: 0.55, push: 7 } },
@@ -152,7 +152,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     weak: t('Iš nugaros gauna 30 % daugiau žalos, iš priekio – 15 % mažiau. Nuodai žaloja 20 % labiau.', 'Takes 30% more damage from behind, 15% less from the front. Takes 20% more venom damage.'),
     hp: 293, speed: 8.8, mv: { t90: 1.4, brake: 4.2, turn: 8 }, r: 0.85, h: 1.6, eye: 1.8, jump: 3.6, breaker: 5, back: 1.3, front: 0.85,
     resist: { claw: 0.95, venom: 1.2, quill: 0.8 },
-    atk: { kind: 'melee', dmg: 33.78, push: 5, rate: 0.75, range: 2.9, wind: 0.26, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
+    atk: { kind: 'melee', dmg: 33.78, push: 5, rate: 0.75, range: 2.9, wind: 0.34, arc: 0.55, type: 'blunt', name: t('Rago dūris', 'Horn jab') },
     ab: [
       { id: 'stomp', name: t('Trypimas', 'Stomp'), desc: t('Drebina žemę 5,5 m aplink: žaloja ir lėtina.', 'Shakes the ground 5.5 m around: damages and slows.'), cd: 12, cast: 0.35, v: { r: 5.5, dmg: 28, slow: 0.4, dur: 2 } },
       { id: 'charge', name: t('Įsiutęs bėgis', 'Charge'), desc: t('Trumpai kasa žemę, tada lekia tiesiai: laužo medines sienas ir trenkia visiems. Rėžęsis į mūrą pats apsvaigsta.', 'Paws the ground, then runs straight: breaks wooden walls and hits everyone. Hitting stone stuns him instead.'), cd: 13, v: { wind: 0.45, wall: 1.2, speed: 14.5, time: 0.9, up: 0, dmg: 40, push: 9, stun: 0.35 } },

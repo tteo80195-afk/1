@@ -14,15 +14,16 @@ it('atšokio atstumas, atsistatymas ir draudimas pulti', () => {
     const y = p.x; go(1, B.hop); go(30); expect(Math.abs(p.x - y), a).toBeLessThan(0.3); expect(p.hopCd).toBeGreaterThan(HOP_CD - 1.2);
   }
 });
-it('trumpai spustelėtas tylaus ėjimo klavišas atšoka, laikomas – tyliai eina; su kiaušiniu atšokio nėra', () => {
+it('atšoka paspaudus, ne atleidus; laikomas klavišas nekartoja; tylus ėjimas atskiras; su kiaušiniu atšokio nėra', () => {
   const { w, p } = mk('lion', 'mole'), go = (n: number, b = 0, mx = 0) => { for (let i = 0; i < n; i++) { w.input(p, { ...noInput(0), b, mx }); w.step(); } }; let x = p.x;
-  go(5, B.walk); go(16); expect(x - p.x).toBeGreaterThan(2.3); p.hopCd = 0; x = p.x; go(70, B.walk, 1); go(20); expect(p.hopCd).toBe(0); expect(p.x).toBeGreaterThan(x + 0.5); x = p.x; w.egg = { ...w.egg, st: 'carried', by: 1, team: 0 }; p.carry = true; w.input(p, { ...noInput(0), b: B.hop }); w.step(); go(10); expect(Math.abs(p.x - x)).toBeLessThan(0.2);
+  go(1, B.hop); expect(x - p.x).toBeGreaterThan(0.1); go(20, B.hop); expect(x - p.x).toBeGreaterThan(2.3); expect(x - p.x).toBeLessThan(3); p.hopCd = 0; x = p.x; go(10, B.hop); expect(Math.abs(p.x - x)).toBeLessThan(0.1); go(70, B.walk, 1); expect(p.hopCd).toBe(0); expect(p.x).toBeGreaterThan(x + 0.5);
+  go(20); x = p.x; w.egg = { ...w.egg, st: 'carried', by: 1, team: 0 }; p.carry = true; go(1, B.hop); go(10); expect(Math.abs(p.x - x)).toBeLessThan(0.2);
 });
-it('iš 2,7 m per 0,2 s sureagavęs atšokis išgelbsti nuo meškos ir raganosio, per 0,3 s – nebe', () => {
+it('iš 2,2 ir 2,7 m per 0,25 s sureagavęs atšokis išgelbsti nuo meškos ir raganosio, per 0,35 s – nebe', () => {
   const T: string[] = [];
-  for (const foe of ['bear', 'rhino'] as const) for (const a of LIGHT) for (const late of [0.2, 0.3]) {
-    const { w, p, q } = mk(foe, a, 2.7), A = aim(w, p, q), hp = q.hp; let k = 0; for (; k < 60; k++) { w.input(p, { ...noInput(A.yaw, A.pitch), b: k < 2 ? B.atk : 0 }); w.input(q, { ...noInput(Math.PI), b: k === Math.round(late * TICK) ? B.hop : 0 }); w.step(); }
-    const safe = q.hp >= hp; if (safe !== (late < 0.25)) T.push(`${foe} prieš ${a} ${late}: ${safe ? 'išvengė' : 'gavo'}`);
+  for (const foe of ['bear', 'rhino'] as const) for (const a of LIGHT) for (const D of [2.2, 2.7]) for (const late of [0.25, 0.35]) {
+    const { w, p, q } = mk(foe, a, D), A = aim(w, p, q), hp = q.hp; let k = 0; for (; k < 60; k++) { w.input(p, { ...noInput(A.yaw, A.pitch), b: k < 2 ? B.atk : 0 }); w.input(q, { ...noInput(Math.PI), b: k === Math.round(late * TICK) ? B.hop : 0 }); w.step(); }
+    const safe = q.hp >= hp; if (safe !== (late < 0.3)) T.push(`${foe} prieš ${a} ${D} m ${late}: ${safe ? 'išvengė' : 'gavo'}`);
   }
   expect(T).toEqual([]);
 });

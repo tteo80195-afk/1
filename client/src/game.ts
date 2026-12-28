@@ -40,7 +40,7 @@ export class Game {
     this.map = MAPS[m.map as string](); this.space = new Space(this.map.solids, this.map.sx, this.map.sz, this.map.pits); this.env = { space: this.space, map: this.map, freeze: true };
     this.view = new MapView(this.map, this.space, quality); this.scene.add(this.view.group); this.scene.fog = new THREE.Fog(this.view.theme.fog, ...this.view.theme.fogD); this.fx = new Fx([0.45, 0.8, 1][quality]); this.scene.add(this.fx.g);
     for (const id of m.broken as number[]) this.breakWall(id, true); for (const s of m.ice as Solid[]) this.addIce(s);
-    this.pred = newBody('lion'); this.roster(m.p as Info[]);
+    ctl.quiet = false; this.pred = newBody('lion'); this.roster(m.p as Info[]);
     const e = this.eggMesh = new THREE.Group(), g = new THREE.SphereGeometry(0.42, 18, 14); g.scale(1, 1.28, 1); e.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xffc04a, emissive: 0xff8a1a, emissiveIntensity: 0.9, roughness: 0.3 }))); const h = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false })); e.add(h); this.scene.add(e); this.guide = new Guide(this);
   }
   dispose() { this.view.dispose(); free(this.scene); this.scene.clear(); clearAnimals(); }
@@ -59,7 +59,7 @@ export class Game {
     for (const a of s.p) { const e = this.ents.get(a[0]); if (!e) continue; const was = e.f & F.alive; e.f = a[1]; if (a.length > 2) { e.buf.push({ k: s.k, a }); if (e.buf.length > 24) e.buf.shift(); e.seen = true; e.cur = a; } else { e.seen = false; e.buf.length = 0; } if (!was && a[1] & F.alive) { e.deadT = -1; e.buf.splice(0, Math.max(0, e.buf.length - 1)); } }
     const g = s.g, h = this.hud, ph = h.phase; h.phase = g[0] as Phase; h.timer = g[1] as number; h.score = [g[2] as number, g[3] as number]; h.over = !!g[4]; h.round = g[5] as number; h.egg = { st: g[6] as string, by: g[7] as number, x: g[8] as number, y: g[9] as number, z: g[10] as number, t: g[11] as number, site: g[12] as string, team: g[15] as number, warm: [g[16] as number, g[17] as number] }; h.cap = { own: g[13] as number, prog: g[14] as number };
     this.env.calm = !!this.lesson && this.lesson[0] < 4; this.env.freeze = h.phase === 'end' || (this.mode === 'classic' && h.phase === 'buy'); this.space.barriers = this.mode === 'classic' && h.phase === 'buy'; this.view.barriers.visible = this.space.barriers;
-    if (ph !== 'buy' && h.phase === 'buy') this.resetWalls();
+    if (ph !== 'buy' && h.phase === 'buy') { this.resetWalls(); this.ctl.quiet = false; }
     if (s.x) { const x = s.x; h.blind = x[0]; h.drops = x[1]; h.it = x.slice(2, 5); h.prev = x.slice(5, 8); h.respawn = x[8]; h.poison = x[9]; }
     const sc = (s as unknown as { sc?: number[][] }).sc; if (sc) for (const q of sc) if (Math.random() < 0.85) this.fx.p.add({ x: q[0], y: 0.12, z: q[1], vy: 0.25, size: 0.34, grow: 0.3, color: 0xc77dff, a: 0.85 * (1 - q[2] / 6.5), kind: K.dot, add: 0.6, life: 0.6 });
     { const ls = (s as unknown as { ls?: number[] }).ls; if (ls) this.lesson = ls; }

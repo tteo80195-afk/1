@@ -27,7 +27,7 @@ export interface Body {
   slowT: number; slowA: number; stunT: number; rootT: number; hasteT: number; hasteA: number;
   cdm: number;     // gebėjimų atsistatymo daugiklis (priedas)
   carry: boolean;  // neša Saulės kiaušinį
-  hop: number; hopCd: number; brace: number; tap: number; // atšokis, jo atsistatymas, įsitvirtinimas, kiek laikomas tylus ėjimas
+  hop: number; hopCd: number; brace: number; // atšokis, jo atsistatymas, įsitvirtinimas, kiek laikomas tylus ėjimas
   swing: number;   // likęs smūgio užmojis
   wind: number;    // užsimojimas prieš taraną
 }
@@ -51,7 +51,7 @@ export function newBody(animal: AnimalId): Body {
     animal, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, climb: false, glide: false, jumped: false, tired: false,
     fuel: 1, mom: 0, still: 0, prevB: 0, dash: 0, dvx: 0, dvy: 0, dvz: 0, dashK: 0, roll: 0, burrow: 0, rear: 0, atkCd: 0, lock: 0,
     cd: [0, 0, 0], ult: 0, ultMax: ENERGY.max, ultT: 0,
-    slowT: 0, slowA: 0, stunT: 0, rootT: 0, hasteT: 0, hasteA: 0, cdm: 1, carry: false, wind: 0, swing: 0, hop: 0, hopCd: 0, brace: 0, tap: 0,
+    slowT: 0, slowA: 0, stunT: 0, rootT: 0, hasteT: 0, hasteA: 0, cdm: 1, carry: false, wind: 0, swing: 0, hop: 0, hopCd: 0, brace: 0,
   };
 }
 export const bodyHeight = (p: Body) => {
@@ -171,10 +171,8 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   p.slowT = dec(p.slowT); p.hasteT = dec(p.hasteT); p.rootT = dec(p.rootT); p.ultT = dec(p.ultT);
   const stunned = p.stunT > 0; p.stunT = dec(p.stunT);
   let b = stunned ? 0 : i.b, mx = stunned ? 0 : i.mx, mz = stunned ? 0 : i.mz;
-  let hop = false; // trumpai spustelėtas tylaus ėjimo klavišas – atšokis
-  if (b & B.walk) p.tap += dt; else { hop = p.tap > 0 && p.tap < 0.2 && !stunned; p.tap = 0; }
   if (b & B.use) b &= ~B.atk; // imant ar dedant kiaušinį netyčinis spustelėjimas nieko nenutraukia
-  const press = b & ~p.prevB; hop ||= !!(press & B.hop);
+  const press = b & ~p.prevB, hop = !!(press & B.hop); // atšokis – tą pačią akimirką, kai paspausta
   p.prevB = b;
   if (p.rootT > 0) { mx = mz = 0; b &= ~B.jump; }
 
@@ -211,7 +209,7 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
     if (a.id === 'eagle') p.vy = p.dvy;
     if (p.dash === 0) { p.vx *= 0.45; p.vz *= 0.45; if (a.id === 'eagle') p.vy *= 0.3; }
   } else if (p.hop > 0) {
-    const e = 0.5 + p.hop / HOP[p.animal].t; p.hop = dec(p.hop); p.vx = p.dvx * e; p.vz = p.dvz * e; /* staigi pradžia, minkšta pabaiga */ if (a.fly && !p.ground) p.vy = 0.4;
+    const e = 0.2 + (1.6 * p.hop) / HOP[p.animal].t; p.hop = dec(p.hop); p.vx = p.dvx * e; p.vz = p.dvz * e; /* staigi pradžia, minkšta pabaiga */ if (a.fly && !p.ground) p.vy = 0.4;
     if (p.hop === 0) { p.vx *= 0.1; p.vz *= 0.1; }
   } else if (a.hop && p.roll <= 0 && !p.climb) {
     // varlė juda tik šuoliais: ant žemės sustoja, susispaudžia ir vėl atsispiria
@@ -232,7 +230,7 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   const jump = !!(b & B.jump), jp = !!(press & B.jump);
   if (p.burrow > 0) { p.vy = 0; }
   else if (free) { // audros sparnai
-    const ty = jump ? 6 : (b & B.walk) ? -6 : 0;
+    const ty = jump ? 6 : (b & (B.walk | B.hop)) ? -6 : 0;
     p.vy += clamp(ty - p.vy, -30 * dt, 30 * dt);
     p.ground = false;
   } else {
