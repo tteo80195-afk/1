@@ -1,9 +1,9 @@
-import { ANIMALS, ECON, SHOP, type AnimalId, type DmgType } from './animals.ts';
+import { ANIMALS, DROPS, ENERGY, ITEMS, type AnimalId, type DmgType } from './animals.ts';
 import { Space, type Solid } from './collision.ts';
 import { MAPS, type MapDef } from './maps/index.ts';
 import type { Rect, Site } from './maps/builder.ts';
-import { clamp, d3, dirOf, dist2, DT, raySphere, rng, TICK, wrap, type Rng, type V3 } from './math.ts';
-import { aimOrigin, bodyHeight, newBody, pawsBonus, stepBody, type Body, type Env, type Hooks, type Input } from './movement.ts';
+import { clamp, d3, dirOf, dist2, DT, raySphere, rng, TICK, ticks, wrap, type Rng, type V3 } from './math.ts';
+import { aimOrigin, bodyHeight, newBody, stepBody, type Body, type Env, type Hooks, type Input } from './movement.ts';
 
 export type Mode = 'classic' | 'quick' | 'range';
 export type Phase = 'buy' | 'live' | 'post' | 'end';
@@ -13,19 +13,21 @@ export interface Player extends Body {
   blindT: number; revealT: number; poisonT: number; poisonDps: number; poisonBy: number;
   invisT: number; redT: number; redA: number; weakT: number; weakA: number;
   coilBy: number; coilTo: number; coilT: number; coilDmg: number;
-  money: number; armorLvl: number; fangs: number; bought: string[];
-  k: number; d: number; a: number; dmgDone: number; plants: number; defuses: number;
+  drops: number; it: [number, number, number]; prev: [number, number, number]; maxHp: number; hurtT: number; // hurtT – laikas nuo paskutinės žalos
+  k: number; d: number; a: number; dmgDone: number; plants: number; steals: number;
   useT: number; respawn: number; shotT: number; noise: number;
-  dashHit: number[]; sph: number[]; trail: V3[]; hist: Float32Array; hurt: Map<number, number>;
+  dashHit: number[]; sph: number[]; trail: V3[]; hist: Float32Array; hurt: Map<number, number>; hurtBy: Map<number, number>;
   rt: number; // kurią serverio akimirką matė žaidėjas (delsos kompensacija)
   tookTotal: number;
 }
 export interface Proj { id: number; kind: string; by: number; team: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; grav: number; r: number; life: number; dmg: number; hit?: number[] }
 export interface Zone { id: number; kind: string; by: number; team: number; x: number; y: number; z: number; r: number; t: number; dur: number; yaw: number; hp: number; arm?: number; solid?: Solid; hit?: number[] }
-export interface Egg { st: 'carried' | 'ground' | 'placed' | 'done'; by: number; x: number; y: number; z: number; t: number; site: string }
+/** none – dar neatsirado. warm – kiek sekundžių kiekviena komanda jau šildė. */
+export interface Egg { st: 'none' | 'carried' | 'ground' | 'placed' | 'done'; by: number; team: number; warm: [number, number]; x: number; y: number; z: number; t: number; site: string }
 export type Ev = { k: string; [x: string]: unknown };
 
-export const RULES = { buy: 18, firstBuy: 25, live: 100, hatch: 38, post: 5, plant: 3, defuse: 5.5, win: 7, half: 6, quickTime: 420, quickRespawn: 4 };
+export const RULES = { prep: 15, firstPrep: 20, live: 90, eggAt: 10, pick: 1, place: 2, loot: 3, warm: 25, over: 20, drain: 0.03, post: 5, win: 7, quickTime: 420, quickRespawn: 4 };
+export const REWIND = 0.15; // delsos kompensacijos riba (s)
 const HIST = 40, HW = 14;
 
 export interface WorldOpts { map: string; mode?: Mode; seed?: number; win?: number; buyTime?: number; history?: boolean }
@@ -34,9 +36,9 @@ export class World {
   map: MapDef; space: Space; env: Env; mode: Mode; rnd: Rng;
   tick = 0; players: Player[] = []; byId = new Map<number, Player>();
   proj: Proj[] = []; zones: Zone[] = []; ev: Ev[] = [];
-  egg: Egg = { st: 'done', by: -1, x: 0, y: 0, z: 0, t: 0, site: '' };
-  phase: Phase = 'buy'; timer = 0; round = 0; score: [number, number] = [0, 0]; attacker: 0 | 1 = 0;
-  lossStreak: [number, number] = [0, 0]; winner = -1; win: number; half: number;
+  egg: Egg = { st: 'none', by: -1, team: -1, warm: [0, 0], x: 0, y: 0, z: 0, t: 0, site: '' }; over = false;
+  phase: Phase = 'buy'; timer = 0; round = 0; score: [number, number] = [0, 0]; 
+  lossStreak: [number, number] = [0, 0]; winner = -1; win: number;
   cap: { own: number; prog: number; pts: [number, number] } = { own: -1, prog: 0, pts: [0, 0] };
   broken = 0; nextId = 1; buyTime: number; history: boolean;
   seen = new Uint8Array(0); teamSees: [Set<number>, Set<number>] = [new Set(), new Set()];
@@ -45,10 +47,10 @@ export class World {
 
   constructor(o: WorldOpts) {
     this.map = MAPS[o.map]();
-    this.space = new Space(this.map.solids, this.map.sx, this.map.sz);
+    this.space = new Space(this.map.solids, this.map.sx, this.map.sz, this.map.pits);
     this.mode = o.mode ?? 'classic';
     this.rnd = rng(o.seed ?? 1);
-    this.win = o.win ?? RULES.win; this.half = this.win - 1;
+    this.win = o.win ?? RULES.win;
     this.buyTime = o.buyTime ?? -1;
     this.history = o.history ?? true;
     this.env = { space: this.space, map: this.map, freeze: true };
@@ -61,11 +63,10 @@ export class World {
     const p: Player = {
       ...newBody(animal), id, name, team, bot, skin, on: true, alive: false, hp: 0, armor: 0, tmpArmor: 0, tmpT: 0,
       blindT: 0, revealT: 0, poisonT: 0, poisonDps: 0, poisonBy: -1, invisT: 0, redT: 0, redA: 0, weakT: 0, weakA: 0,
-      coilBy: -1, coilTo: -1, coilT: 0, coilDmg: 0, money: ECON.start, armorLvl: 0, fangs: 0, bought: [],
-      k: 0, d: 0, a: 0, dmgDone: 0, plants: 0, defuses: 0, useT: 0, respawn: 0, shotT: 0, noise: 0,
-      dashHit: [], sph: [], trail: [], hist: this.history ? new Float32Array(HIST * HW) : new Float32Array(0), hurt: new Map(), rt: 0, tookTotal: 0,
+      coilBy: -1, coilTo: -1, coilT: 0, coilDmg: 0, drops: DROPS.start, it: [0, 0, 0], prev: [0, 0, 0], maxHp: 0, hurtT: 99,
+      k: 0, d: 0, a: 0, dmgDone: 0, plants: 0, steals: 0, useT: 0, respawn: 0, shotT: 0, noise: 0,
+      dashHit: [], sph: [], trail: [], hist: this.history ? new Float32Array(HIST * HW) : new Float32Array(0), hurt: new Map(), hurtBy: new Map(), rt: 0, tookTotal: 0,
     };
-    p.classic = this.mode === 'classic';
     this.players.push(p); this.byId.set(id, p);
     this.seen = new Uint8Array(4096);
     return p;
@@ -88,46 +89,37 @@ export class World {
 
   private newRound(first = false) {
     this.round++;
-    if (this.round === this.half + 1 && !first) {
-      this.attacker = (1 - this.attacker) as 0 | 1;
-      this.lossStreak = [0, 0];
-      for (const p of this.players) { p.money = ECON.start; p.alive = false; }
-      this.ev.push({ k: 'half' });
-    }
-    this.phase = 'buy';
-    this.timer = this.buyTime >= 0 ? this.buyTime : first ? RULES.firstBuy : RULES.buy;
+    this.phase = 'buy'; this.over = false;
+    this.timer = this.buyTime >= 0 ? this.buyTime : first ? RULES.firstPrep : RULES.prep;
     this.env.freeze = true; this.space.barriers = true;
     this.proj = []; for (const z of this.zones) this.endZone(z); this.zones = []; this.space.dyn = [];
     for (const s of this.map.solids) if (s.kind === 'break') { s.dead = false; s.hp = s.maxHp; }
-    this.broken = 0;
+    this.broken = 0; this.scent = [];
+    const c = this.map.centre; this.egg = { st: 'none', by: -1, team: -1, warm: [0, 0], x: c.x, y: c.y, z: c.z, t: RULES.eggAt, site: '' };
     for (const p of this.players) this.spawn(p);
-    const att = this.players.filter((p) => p.team === this.attacker);
-    if (att.length) {
-      const c = att[Math.floor(this.rnd() * att.length)];
-      this.egg = { st: 'carried', by: c.id, x: c.x, y: c.y, z: c.z, t: 0, site: '' };
-    }
-    this.ev.push({ k: 'round', n: this.round, att: this.attacker });
+    this.ev.push({ k: 'round', n: this.round });
+  }
+  /** Priedų poveikis kūnui. */
+  private equip(p: Player) {
+    const m = ANIMALS[p.animal].hp * (p.it[0] === 1 ? 1.12 : 1), f = p.maxHp ? p.hp / p.maxHp : 1;
+    p.maxHp = m; p.hp = m * f; p.armor = p.it[0] === 2 ? 25 : 0; p.cdm = p.it[2] === 1 ? 0.9 : 1;
   }
 
   spawn(p: Player) {
     const a = ANIMALS[p.animal], keep = p.alive && this.mode === 'classic';
-    const side = this.mode === 'classic' ? (p.team === this.attacker ? 0 : 1) : p.team;
+    const side = p.team;
     const s: Rect = this.map.spawns[side];
     const mates = this.players.filter((q) => q.team === p.team), i = mates.indexOf(p);
-    const fresh = newBody(p.animal);
-    const old = { ch: p.ch, ult: p.ult, paws: p.paws };
+    const fresh = newBody(p.animal), ult = p.ult;
     Object.assign(p, fresh);
-    p.ult = old.ult; p.classic = this.mode === 'classic';
-    p.x = s.x0 + 1 + ((s.x1 - s.x0 - 2) * (i % 2 ? 0.8 : 0.2)); p.z = s.z0 + 1 + ((s.z1 - s.z0 - 2) * (i + 0.5)) / Math.max(1, mates.length);
+    p.ult = ult;
+    const fr = i % 2 ? 0.92 : 0.6; p.x = s.x0 + 1 + (s.x1 - s.x0 - 2) * (side === 0 ? fr : 1 - fr); p.z = s.z0 + 1 + ((s.z1 - s.z0 - 2) * (i + 0.5)) / Math.max(1, mates.length);
     if (this.mode !== 'classic') { p.x += (this.rnd() - 0.5) * 2; p.z += (this.rnd() - 0.5) * 2; }
     p.y = 0; p.yaw = side === 0 ? 0 : Math.PI; p.ground = true;
-    if (keep) { p.ch = old.ch; p.paws = old.paws; p.ch[1] = 1; }
-    else {
-      p.ch = [0, 1, 0]; p.armor = 0; p.armorLvl = 0; p.fangs = 0; p.paws = 0;
-      if (this.mode !== 'classic') { p.ch = [a.ab[0].charges, 1, a.ab[2].charges]; p.armor = 25; p.armorLvl = 1; }
-    }
-    p.alive = true; p.hp = a.hp; p.tmpArmor = p.tmpT = p.blindT = p.revealT = p.poisonT = p.invisT = p.redT = p.weakT = 0;
-    p.coilBy = p.coilTo = -1; p.coilT = 0; p.useT = 0; p.bought = []; p.hurt.clear(); p.shotT = 0; p.noise = 0; p.dashHit = [];
+    if (!keep) p.it = [0, 0, 0];
+    p.prev = [...p.it]; p.maxHp = 0; p.alive = true; p.hp = a.hp; this.equip(p); p.hp = p.maxHp; if (this.mode === 'quick') p.armor = 25;
+    p.hurtT = 99; p.tmpArmor = p.tmpT = p.blindT = p.revealT = p.poisonT = p.invisT = p.redT = p.weakT = 0;
+    p.coilBy = p.coilTo = -1; p.coilT = 0; p.useT = 0; p.hurt.clear(); p.hurtBy.clear(); p.shotT = 0; p.noise = 0; p.dashHit = [];
     p.trail = [];
     if (a.snake) for (let k = 0; k < 4; k++) p.trail.push({ x: p.x - Math.cos(p.yaw) * (k + 1) * a.snake * 0.22, y: p.y, z: p.z - Math.sin(p.yaw) * (k + 1) * a.snake * 0.22 });
     this.spheres(p);
@@ -135,52 +127,49 @@ export class World {
     this.ev.push({ k: 'spawn', id: p.id });
   }
 
-  // ------------------------------------------------------------ parduotuvė
-  priceOf(p: Player, item: string) {
-    const a = ANIMALS[p.animal];
-    if (item === 'q') return a.ab[0].price;
-    if (item === 'c') return a.ab[2].price;
-    for (const g of [SHOP.armor, SHOP.fangs, SHOP.paws]) { const f = g.find((i) => i.id === item); if (f) return f.price; }
-    return -1;
+  // ------------------------------------------------------------ priedai
+  /** Kiek lašų kainuotų priedas dabar (atgautas šio raundo pirkinys įskaitomas). */
+  costOf(p: Player, id: string) {
+    const i = ITEMS.find((q) => q.id === id); if (!i) return NaN;
+    const now = p.it[i.slot], refund = now && now !== p.prev[i.slot] ? ITEMS.find((q) => q.slot === i.slot && q.lvl === now)!.cost : 0;
+    return i.cost - refund;
   }
-  canBuy(p: Player, item: string) {
-    const c = this.priceOf(p, item), a = ANIMALS[p.animal];
-    if (c < 0 || this.phase !== 'buy' || this.mode !== 'classic' || !p.alive || p.money < c) return false;
-    if (item === 'q') return p.ch[0] < a.ab[0].charges;
-    if (item === 'c') return p.ch[2] < a.ab[2].charges;
-    if (item === 'a1') return p.armor < 25;
-    if (item === 'a2') return p.armor < 50;
-    if (item === 'f1') return p.fangs < 1;
-    if (item === 'f2') return p.fangs < 2;
-    return p.paws === 0;
+  canBuy(p: Player, id: string) {
+    const i = ITEMS.find((q) => q.id === id);
+    return !!i && this.phase === 'buy' && this.mode === 'classic' && p.alive && p.it[i.slot] !== i.lvl && p.drops >= this.costOf(p, id);
   }
-  private undo = new Map<string, number[]>();
-  buy(p: Player, item: string) {
-    if (!this.canBuy(p, item)) return false;
-    p.money -= this.priceOf(p, item);
-    this.undo.set(p.id + ':' + p.bought.length, [p.armor, p.armorLvl, p.fangs, p.paws, p.ch[0], p.ch[2]]);
-    p.bought.push(item);
-    if (item === 'q') p.ch[0]++; else if (item === 'c') p.ch[2]++;
-    else if (item === 'a1') { p.armor = 25; p.armorLvl = 1; } else if (item === 'a2') { p.armor = 50; p.armorLvl = 2; }
-    else if (item === 'f1') p.fangs = 1; else if (item === 'f2') p.fangs = 2; else p.paws = pawsBonus(1);
-    return true;
+  buy(p: Player, id: string) {
+    if (!this.canBuy(p, id)) return false;
+    const i = ITEMS.find((q) => q.id === id)!; p.drops -= this.costOf(p, id); p.it[i.slot] = i.lvl; this.equip(p); return true;
   }
-  /** Grąžina paskutinį šio raundo pirkinį. */
-  sell(p: Player) {
-    if (this.phase !== 'buy' || !p.bought.length) return false;
-    const item = p.bought.pop()!; p.money += this.priceOf(p, item);
-    const u = this.undo.get(p.id + ':' + p.bought.length)!;
-    [p.armor, p.armorLvl, p.fangs, p.paws, p.ch[0], p.ch[2]] = u;
-    return true;
+  /** Grąžina šio raundo pirkinį. */
+  sell(p: Player, id: string) {
+    const i = ITEMS.find((q) => q.id === id);
+    if (!i || this.phase !== 'buy' || p.it[i.slot] !== i.lvl || p.prev[i.slot] === i.lvl) return false;
+    p.drops += i.cost; p.it[i.slot] = p.prev[i.slot]; this.equip(p); return true;
   }
+  /** Dovana komandos draugui: priedas iš savo lašų. */
+  gift(p: Player, to: Player, id: string) {
+    const i = ITEMS.find((q) => q.id === id);
+    if (!i || p === to || p.team !== to.team || !to.alive || this.phase !== 'buy' || this.mode !== 'classic' || p.drops < i.cost || to.it[i.slot] >= i.lvl) return false;
+    p.drops -= i.cost; to.it[i.slot] = i.lvl; to.prev[i.slot] = i.lvl; this.equip(to); this.ev.push({ k: 'gift', id: p.id, to: to.id, it: id }); return true;
+  }
+  /** „Pirk už mane“: protingas rinkinys pagal gyvūną. */
+  autoBuy(p: Player) {
+    const a = ANIMALS[p.animal], front = a.ai.far < 4;
+    const want = front ? ['sarvas', 'nagai', 'kraujas', 'oda'] : ['kraujas', 'nagai', 'sarvas', 'oda'];
+    let n = 0; for (const id of want) { const i = ITEMS.find((q) => q.id === id)!; if (p.it[i.slot] < i.lvl && !(p.it[i.slot] && i.lvl === 1) && this.buy(p, id)) n++; }
+    return n;
+  }
+  private gain(p: Player, n: number) { p.ult = Math.min(p.ultMax, p.ult + n); }
 
   // ------------------------------------------------------------ įvestis
   input(p: Player, i: Input) {
     if (!p.alive || this.phase === 'end') { p.yaw = i.yaw; p.pitch = i.pitch; return; }
     p.rt = i.rt ?? this.tick;
-    // delsos kompensacijos riba – 300 ms
-    p.rt = clamp(p.rt, this.tick - 0.3 * TICK, this.tick);
-    const h: Hooks = { attack: () => this.attack(p), cast: (s) => this.cast(p, s), land: (v) => { if (v > 5) this.sound(p, 'land', 12); }, jump: () => this.sound(p, 'jump', 10) };
+    p.rt = clamp(p.rt, this.tick - REWIND * TICK, this.tick);
+    const h: Hooks = { attack: () => this.attack(p), cast: (s) => this.cast(p, s), land: (v) => { if (v > 5) this.sound(p, 'land', 12); }, jump: () => this.sound(p, 'jump', 10), crash: () => { this.ev.push({ k: 'fx', s: 'crash', id: p.id, x: p.x, y: p.y, z: p.z }); this.sound(p, 'boom', 24); } };
+    p.carry = this.egg.st === 'carried' && this.egg.by === p.id;
     const od = p.dash;
     stepBody(p, i, this.env, DT, h);
     const sp = Math.hypot(p.vx, p.vz);
@@ -239,8 +228,8 @@ export class World {
     return this.build(this.tmp, p.animal, L(0), L(1), L(2), yaw, st === 1, st === 2, tr);
   }
   /** Artimiausias priešas, kurį kerta spindulys. */
-  rayHitPlayers(by: Player, o: V3, d: V3, L: number, rad = 0): { p: Player; t: number; head: boolean } | null {
-    type H = { p: Player; t: number; head: boolean };
+  rayHitPlayers(by: Player, o: V3, d: V3, L: number, rad = 0): { p: Player; t: number } | null {
+    type H = { p: Player; t: number };
     let best = L, res = null as H | null;
     for (const q of this.players) {
       if (!q.alive || q.team === by.team) continue;
@@ -249,7 +238,7 @@ export class World {
       const s = this.spheresAt(q, by.rt);
       for (let i = 0; i < s.length; i += 5) {
         const t = raySphere(o, d, best, s[i], s[i + 1], s[i + 2], s[i + 3] + rad);
-        if (t >= 0 && (t < best || (res?.p === q && s[i + 4] && t < best + 0.3))) { best = Math.min(best, t); res = { p: q, t, head: !!s[i + 4] }; }
+        if (t >= 0 && t < best) { best = t; res = { p: q, t }; }
       }
     }
     return res;
@@ -258,59 +247,59 @@ export class World {
   // ------------------------------------------------------------ žala
   sound(p: { x: number; y: number; z: number; id?: number }, s: string, r: number) { this.ev.push({ k: 'snd', s, id: p.id ?? -1, x: p.x, y: p.y, z: p.z, r }); }
 
-  damage(q: Player, n: number, type: DmgType, by: Player | null, o: { head?: boolean; melee?: boolean; quiet?: boolean; how?: string } = {}) {
+  damage(q: Player, n: number, type: DmgType, by: Player | null, o: { melee?: boolean; atk?: boolean; quiet?: boolean; how?: string } = {}) {
     if (!q.alive || q.burrow > 0 || this.phase === 'end' || (this.phase === 'buy' && this.mode === 'classic')) return 0;
     const a = ANIMALS[q.animal];
-    let m = a.resist[type] ?? 1;
+    let m = a.resist[type] ?? 1, back = false;
     if (by) {
-      if (by.fangs) m *= 1 + SHOP.fangs[by.fangs - 1].v;
+      if (o.atk && by.it[1] === 1) m *= 1.08;
       if (by.weakT > 0) m *= 1 - by.weakA;
-      if ((a.back || a.front) && by !== q) {
+      if (by !== q && !o.quiet) { // iš nugaros skauda labiau visiems
         const al = wrap(Math.atan2(by.z - q.z, by.x - q.x) - q.yaw);
-        if (Math.abs(al) > 2.1) m *= a.back ?? 1; else if (Math.abs(al) < 1.1) m *= a.front ?? 1;
+        if (Math.abs(al) > 2.1) { m *= a.back ?? 1.25; back = true; } else if (Math.abs(al) < 1.1) m *= a.front ?? 1;
       }
     }
     if (a.air && !q.ground && !q.climb) m *= a.air;
     if (q.redT > 0) m *= 1 - q.redA;
+    if (q.dash > 0) m *= 0.6; // šuolio ar tarano metu sunkiau sužeisti
     if (q.roll > 0) m *= 1 - a.ab[1].v.red;
-    n *= m;
+    n *= m; q.hurtT = 0; if (n > 0 && q.useT > 0 && this.egg.st === 'placed') q.useT = 0; // žala pertraukia plėšimą
     let left = n;
     if (q.tmpArmor > 0) { const c = Math.min(q.tmpArmor, left); q.tmpArmor -= c; left -= c; }
-    if (q.armor > 0 && left > 0) { const c = Math.min(q.armor, left * 0.6); q.armor -= c; left -= c; }
+    if (q.armor > 0 && left > 0) { const c = Math.min(q.armor, left); q.armor -= c; left -= c; }
     const real = Math.min(q.hp, left);
     q.hp -= left; q.tookTotal += n;
     if (q.coilTo >= 0) { q.coilDmg += n; if (q.coilDmg >= a.ab[1].v.brk) this.uncoil(q); }
     if (by && by !== q) {
-      by.dmgDone += real; q.hurt.set(by.id, this.tick);
-      if (o.melee && by.animal === 'lion' && by.ultT > 0) by.hp = Math.min(ANIMALS.lion.hp, by.hp + n * ANIMALS.lion.ab[3].v.heal);
+      by.dmgDone += real; this.gain(by, n * ENERGY.dmg); q.hurt.set(by.id, this.tick); q.hurtBy.set(by.id, (q.hurtBy.get(by.id) ?? 0) + real);
+      if (o.melee && by.animal === 'lion' && by.ultT > 0) by.hp = Math.min(by.maxHp, by.hp + n * ANIMALS.lion.ab[3].v.heal);
       if (o.melee && a.reflect && q.hp > 0) this.damage(by, a.reflect, 'quill', q, { how: 'reflect' });
-      if (this.mode !== 'classic') by.ult = Math.min(by.ultMax, by.ult + n / 160);
     }
-    this.ev.push({ k: 'dmg', to: q.id, by: by?.id ?? -1, n: Math.round(n * 10) / 10, head: o.head ? 1 : 0, x: q.x, y: q.y + bodyHeight(q), z: q.z, t: type, dot: o.quiet ? 1 : 0, w: m > 1.12 ? 1 : 0 });
-    if (q.hp <= 0.01) this.kill(q, by, o.how ?? 'atk', !!o.head);
+    this.ev.push({ k: 'dmg', to: q.id, by: by?.id ?? -1, n: Math.round(n * 10) / 10, head: back ? 1 : 0, x: q.x, y: q.y + bodyHeight(q), z: q.z, t: type, how: o.how ?? 'atk', dot: o.quiet ? 1 : 0, w: m > 1.12 ? 1 : 0 });
+    if (q.hp <= 0.01) this.kill(q, by, o.how ?? 'atk', back);
     return n;
   }
   heal(q: Player, n: number) {
-    const m = ANIMALS[q.animal].hp; if (!q.alive || q.hp >= m) return 0;
+    const m = q.maxHp; if (!q.alive || q.hp >= m) return 0;
     const g = Math.min(n, m - q.hp); q.hp += g; return g;
   }
   private kill(q: Player, by: Player | null, how: string, head: boolean) {
     q.alive = false; q.hp = 0; q.d++; q.useT = 0;
     if (q.coilTo >= 0) this.uncoil(q);
     if (q.coilBy >= 0) { const c = this.get(q.coilBy); if (c) this.uncoil(c); }
-    q.ult = Math.min(q.ultMax, q.ult + 1);
     const as: number[] = [];
     if (by && by !== q) {
-      by.k++; by.money = Math.min(ECON.cap, by.money + ECON.kill); by.ult = Math.min(by.ultMax, by.ult + 1);
+      by.k++; this.gain(by, ENERGY.kill);
     }
-    for (const [id, t] of q.hurt) if (id !== by?.id && this.tick - t < 8 * TICK) { const h = this.get(id); if (h && h.team !== q.team) { h.a++; as.push(id); } }
+    for (const [id, t] of q.hurt) if (id !== by?.id && this.tick - t < 8 * TICK) { const h = this.get(id); if (h && h.team !== q.team) { h.a++; this.gain(h, ENERGY.assist); as.push(id); } }
     if (this.egg.st === 'carried' && this.egg.by === q.id) this.dropEgg(q);
     q.respawn = this.mode === 'range' ? 2 : RULES.quickRespawn;
-    this.ev.push({ k: 'kill', id: q.id, by: by?.id ?? -1, how, head: head ? 1 : 0, as, x: q.x, y: q.y, z: q.z });
+    const tot = [...q.hurtBy.values()].reduce((s, v) => s + v, 0);
+    this.ev.push({ k: 'kill', id: q.id, by: by?.id ?? -1, how, n: Math.round(by ? q.hurtBy.get(by.id) ?? 0 : 0), tot: Math.round(tot), left: by ? Math.ceil(by.hp) : 0, head: head ? 1 : 0, as, x: q.x, y: q.y, z: q.z });
   }
   dropEgg(p: Player) {
-    this.egg = { st: 'ground', by: -1, x: p.x, y: this.space.floor(p.x, p.z, 0.3, p.y + 0.3), z: p.z, t: 0, site: '' };
-    p.useT = TICK; // trumpa pauzė prieš pakeliant
+    this.egg = { st: 'ground', by: -1, team: -1, warm: this.egg.warm, x: p.x, y: this.space.floor(p.x, p.z, 0.3, p.y + 0.3), z: p.z, t: 0, site: '' };
+    p.useT = 0; p.carry = false;
     this.ev.push({ k: 'egg', s: 'drop', x: p.x, y: p.y, z: p.z });
   }
   slow(q: Player, amt: number, dur: number) { if (q.slowT <= 0 || amt >= q.slowA) { q.slowA = amt; q.slowT = Math.max(dur, 0); } }
@@ -351,12 +340,13 @@ export class World {
   }
   private hitSolid(p: Player, s: Solid | null, dmg: number) {
     if (!s || s.dead || (s.kind !== 'break' && s.kind !== 'ice')) return;
+    if (s.kind === 'break') { const k = ANIMALS[p.animal].breaker ?? (p.it[1] === 2 ? 3 : 0); if (!k) { this.ev.push({ k: 'thud', id: s.id, x: p.x, y: p.y + 1, z: p.z }); return; } dmg *= k; } // laužia tik stiprieji arba su Lūžio nagais
     s.hp = (s.hp ?? 100) - dmg;
     this.ev.push({ k: 'crack', id: s.id, f: Math.max(0, s.hp / (s.maxHp ?? 200)) });
     if (s.hp <= 0) this.breakSolid(s);
   }
   breakSolid(s: Solid) {
-    if (s.kind === 'break') { s.dead = true; this.broken |= 1 << (this.breakIdx.get(s.id) ?? 0); this.ev.push({ k: 'break', id: s.id, x: (s.x0 + s.x1) / 2, y: 1.5, z: (s.z0 + s.z1) / 2 }); }
+    if (s.kind === 'break') { if (s.dead) return; s.dead = true; this.broken |= 1 << (this.breakIdx.get(s.id) ?? 0); this.ev.push({ k: 'break', id: s.id, x: (s.x0 + s.x1) / 2, y: 1.5, z: (s.z0 + s.z1) / 2 }); }
     else { const z = this.zones.find((q) => q.solid === s); if (z) z.t = z.dur; }
   }
 
@@ -367,13 +357,13 @@ export class World {
     const o = aimOrigin(p, this.space), d = dirOf(p.yaw, p.pitch);
     if (a.kind === 'melee') {
       const hits = this.inCone(p, a.range - 0.3, a.arc!, true);
-      hits.forEach((h, i) => { if (i < 3) this.damage(h.q, a.dmg * (i ? 0.6 : 1), a.type, p, { melee: true }); });
-      const t = this.space.ray(o, d, a.range + 1); if (t < a.range + 1) this.hitSolid(p, this.space.rayHit, a.dmg * (an.breaker ?? 1));
+      hits.forEach((h, i) => { if (i < 3) this.damage(h.q, a.dmg * (i ? 0.6 : 1), a.type, p, { melee: true, atk: true }); });
+      const t = this.space.ray(o, d, a.range + 1); if (t < a.range + 1) this.hitSolid(p, this.space.rayHit, a.dmg);
       this.hitDecoys(p, o, d, a.range + 0.5, a.dmg, 0.6);
       this.ev.push({ k: 'atk', id: p.id, n: hits.length });
     } else if (a.kind === 'ray') {
       const ends: number[] = [];
-      const sum = new Map<Player, { n: number; head: boolean }>();
+      const sum = new Map<Player, number>();
       for (let i = 0; i < a.pellets!; i++) {
         const sx = (this.rnd() + this.rnd() - 1) * a.spread! * 1.4, sy = (this.rnd() + this.rnd() - 1) * a.spread! * 1.4;
         const e = dirOf(p.yaw + sx, p.pitch + sy);
@@ -383,12 +373,12 @@ export class World {
         ends.push(+(o.x + e.x * t).toFixed(2), +(o.y + e.y * t).toFixed(2), +(o.z + e.z * t).toFixed(2));
         if (h) {
           const fo = t <= a.falloff! ? 1 : Math.max(0.35, 1 - (t - a.falloff!) / (a.range - a.falloff! + 1) * 0.75);
-          const c = sum.get(h.p) ?? { n: 0, head: false }; c.n += a.dmg * fo * (h.head ? a.head : 1); c.head ||= h.head; sum.set(h.p, c);
+          sum.set(h.p, (sum.get(h.p) ?? 0) + a.dmg * fo);
         } else if (L < a.range) this.hitSolid(p, s, a.dmg * 0.7);
         this.hitDecoys(p, o, e, t, a.dmg, 0);
         if (p.animal === 'eagle' && p.ultT > 0) this.blast(p, { x: o.x + e.x * t, y: o.y + e.y * t, z: o.z + e.z * t }, an.ab[3].v.r, an.ab[3].v.dmg, 'quill');
       }
-      for (const [q, c] of sum) this.damage(q, c.n, a.type, p, { head: c.head });
+      for (const [q, n] of sum) this.damage(q, n, a.type, p, { atk: true });
       this.ev.push({ k: 'atk', id: p.id, e: ends, n: sum.size });
     } else {
       this.shoot(p, 'atk:' + p.animal, a.speed!, a.grav!, a.radius!, a.dmg, a.range / a.speed!);
@@ -478,10 +468,10 @@ export class World {
       }
       case 'keen': for (const q of this.enemies(p.team)) if (dist2(p.x, p.z, q.x, q.z) < v.r) q.revealT = Math.max(q.revealT, v.dur); break;
       case 'storm': break;
-      case 'trap': case 'mound': { const g = this.space.floor(p.x, p.z, 0.3, p.y + 0.2); this.zone(p, ab.id, p.x, g, p.z, v.r, v.life, { arm: 0.9 }); break; }
+      case 'trap': case 'mound': { const g = this.space.floor(p.x, p.z, 0.3, p.y + 0.2); for (const z of this.zones.filter((z) => z.by === p.id && z.kind === ab.id).slice(0, -1)) z.t = z.dur; this.zone(p, ab.id, p.x, g, p.z, v.r, v.life, { arm: 0.9 }); break; } // daugiausia du vienu metu
       case 'snipe': {
         const o = aimOrigin(p, this.space), d = dirOf(p.yaw, p.pitch), L = this.space.ray(o, d, v.range), s = this.space.rayHit, h = this.rayHitPlayers(p, o, d, L, 0.05), t = h ? h.t : L;
-        if (h) this.damage(h.p, v.dmg * (h.head ? 1.5 : 1), 'quill', p, { head: h.head, how: 'snipe' }); else this.hitSolid(p, s, v.dmg);
+        if (h) this.damage(h.p, v.dmg, 'quill', p, { how: 'snipe' }); else this.hitSolid(p, s, v.dmg);
         this.ev.push({ k: 'ray', s: 'snipe', id: p.id, e: [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t] }); break;
       }
       case 'needles': this.zone(p, 'needles', p.x, p.y, p.z, v.r, v.dur); break;
@@ -539,42 +529,38 @@ export class World {
 
   // ------------------------------------------------------------ kiaušinis
   siteAt(x: number, z: number): Site | null { for (const s of this.map.sites) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return s; return null; }
+  /** Kiaušinio darbai: pakelti (1 s), padėti į Lizdą (2 s), išplėšti iš priešų Lizdo (3 s). */
   private use(p: Player, i: Input) {
     if (this.mode !== 'classic' || this.phase !== 'live') return;
-    const e = this.egg, hold = !!(i.b & 64) && p.stunT <= 0 && p.coilBy < 0;
-    if (e.st === 'ground' && p.team === this.attacker && dist2(p.x, p.z, e.x, e.z) < 1.6 && Math.abs(p.y - e.y) < 1.8 && p.burrow <= 0) {
-      if (p.useT <= 0 || hold) { e.st = 'carried'; e.by = p.id; p.useT = 0; this.ev.push({ k: 'egg', s: 'pick', id: p.id }); }
-      else p.useT -= 1;
-      return;
+    const e = this.egg, hold = !!(i.b & 64) && p.stunT <= 0 && p.coilBy < 0 && p.burrow <= 0;
+    const calm = Math.hypot(p.vx, p.vz) < 0.8 && p.ground, near = (r: number) => dist2(p.x, p.z, e.x, e.z) < r && Math.abs(p.y - e.y) < 1.8;
+    let need = 0, what = '';
+    if (hold && !this.over) {
+      if (e.st === 'ground' && near(1.8)) { need = RULES.pick; what = 'picking'; }
+      else if (e.st === 'carried' && e.by === p.id && calm && this.siteAt(p.x, p.z)) { need = RULES.place; what = 'placing'; }
+      else if (e.st === 'placed' && e.team !== p.team && near(2.1) && calm) { need = RULES.loot; what = 'looting'; }
     }
-    const still = Math.hypot(p.vx, p.vz) < 0.8 && p.ground;
-    if (e.st === 'carried' && e.by === p.id) {
-      const s = this.siteAt(p.x, p.z);
-      if (hold && s && still) {
-        if (p.useT === 0) this.ev.push({ k: 'egg', s: 'planting', id: p.id, x: p.x, y: p.y, z: p.z });
-        p.useT += DT; p.rootT = Math.max(p.rootT, 0.08);
-        if (p.useT >= RULES.plant) {
-          this.egg = { st: 'placed', by: -1, x: p.x + Math.cos(p.yaw) * 0.6, y: p.y, z: p.z + Math.sin(p.yaw) * 0.6, t: RULES.hatch, site: s.id };
-          p.plants++; p.useT = 0; p.ult = Math.min(p.ultMax, p.ult + 1);
-          for (const q of this.players) if (q.team === this.attacker) q.money = Math.min(ECON.cap, q.money + ECON.plant);
-          this.ev.push({ k: 'egg', s: 'placed', id: p.id, site: s.id });
-        }
-      } else p.useT = 0;
-    } else if (e.st === 'placed' && p.team !== this.attacker) {
-      if (hold && dist2(p.x, p.z, e.x, e.z) < 2.1 && Math.abs(p.y - e.y) < 1.6 && still) {
-        if (p.useT === 0) this.ev.push({ k: 'egg', s: 'cooling', id: p.id, x: p.x, y: p.y, z: p.z });
-        p.useT += DT; p.rootT = Math.max(p.rootT, 0.08);
-        if (p.useT >= RULES.defuse) {
-          e.st = 'done'; p.defuses++; p.useT = 0; p.ult = Math.min(p.ultMax, p.ult + 1);
-          this.ev.push({ k: 'egg', s: 'cooled', id: p.id }); this.endRound((1 - this.attacker) as 0 | 1, 'cooled');
-        }
-      } else p.useT = 0;
-    } else if (e.st !== 'ground') p.useT = 0;
+    if (!need) { p.useT = 0; return; }
+    if (p.useT === 0) this.ev.push({ k: 'egg', s: what, id: p.id, x: p.x, y: p.y, z: p.z });
+    p.useT += DT; if (what !== 'picking') p.rootT = Math.max(p.rootT, 0.06);
+    if (p.useT < need) return;
+    p.useT = 0; this.gain(p, ENERGY.egg);
+    if (what === 'placing') {
+      const s = this.siteAt(p.x, p.z)!;
+      this.egg = { ...e, st: 'placed', by: -1, team: p.team, x: p.x + Math.cos(p.yaw) * 0.6, y: p.y, z: p.z + Math.sin(p.yaw) * 0.6, site: s.id };
+      p.plants++; p.carry = false; this.ev.push({ k: 'egg', s: 'placed', id: p.id, team: p.team, site: s.id });
+    } else {
+      if (what === 'looting') p.steals++;
+      this.egg = { ...e, st: 'carried', by: p.id, team: p.team, site: '' }; this.ev.push({ k: 'egg', s: what === 'looting' ? 'loot' : 'pick', id: p.id, team: p.team });
+    }
   }
 
   // ------------------------------------------------------------ pasaulio žingsnis
+  /** Pėdsakai uoslei: kas 0,5 s kiekvieno gyvūno vieta, galioja 6 s. */
+  scent: { x: number; z: number; team: number; t: number }[] = [];
   step() {
     this.tick++;
+    if (this.tick % ticks(0.5) === 0 && this.players.some((p) => p.it[2] === 2)) { const old = this.tick - ticks(6); this.scent = this.scent.filter((s) => s.t > old); for (const p of this.players) if (p.alive && p.ground && p.burrow <= 0) this.scent.push({ x: p.x, z: p.z, team: p.team, t: this.tick }); }
     for (const p of this.players) {
       if (p.alive) this.status(p);
       else if (this.mode !== 'classic' && this.phase === 'live') { p.respawn -= DT; if (p.respawn <= 0) this.spawn(p); }
@@ -584,22 +570,25 @@ export class World {
     for (const z of this.zones) this.stepZone(z);
     if (this.zones.some((z) => z.t >= z.dur)) { for (const z of this.zones) if (z.t >= z.dur) this.endZone(z); this.zones = this.zones.filter((z) => z.t < z.dur); }
     if (this.history) for (const p of this.players) if (p.alive) this.record(p, this.tick);
-    if (this.tick % 3 === 0) this.vision();
+    if (this.tick % ticks(0.1) === 0) this.vision();
     this.rounds();
   }
   private status(p: Player) {
     const dec = (v: number) => (v > DT ? v - DT : 0);
     p.blindT = dec(p.blindT); p.revealT = dec(p.revealT); p.invisT = dec(p.invisT); p.redT = dec(p.redT); p.weakT = dec(p.weakT); p.shotT = dec(p.shotT);
     if (p.tmpT > 0) { p.tmpT = dec(p.tmpT); if (p.tmpT === 0) p.tmpArmor = 0; }
-    if (this.mode !== 'classic') p.ult = Math.min(p.ultMax, p.ult + DT / 14);
+    if (p.y < -9) { let by: Player | null = null, bt = this.tick - ticks(3); for (const [id, t] of p.hurt) if (t > bt) { bt = t; by = this.get(id) ?? null; } this.kill(p, by, 'pit', false); return; } // įkrito į bedugnę – nukovimas tam, kas pastūmė
+    p.hurtT += DT; if (p.it[0] === 2 && p.hurtT > 8 && p.armor < 25) p.armor = 25;
+    if (this.over && this.phase === 'live') { p.hp -= p.maxHp * RULES.drain * DT; if (p.hp <= 0.01) { this.kill(p, null, 'over', false); return; } }
+    if (this.mode !== 'classic') this.gain(p, DT);
     if (p.poisonT > 0) {
       p.poisonT = dec(p.poisonT);
-      if (this.tick % 10 === 0) this.damage(p, p.poisonDps / 3, 'venom', this.get(p.poisonBy) ?? null, { quiet: true, how: 'poison' });
+      if (this.tick % ticks(1 / 3) === 0) this.damage(p, p.poisonDps / 3, 'venom', this.get(p.poisonBy) ?? null, { quiet: true, how: 'poison' });
     }
     if (p.coilTo >= 0) {
       const q = this.get(p.coilTo), v = ANIMALS.anaconda.ab[1].v; p.coilT = dec(p.coilT);
       if (!q || !q.alive || p.coilT === 0 || p.stunT > 0 || dist2(p.x, p.z, q.x, q.z) > 3.5) this.uncoil(p);
-      else if (this.tick % 6 === 0) this.damage(q, v.dps / 5, 'blunt', p, { how: 'coil', quiet: true });
+      else if (this.tick % ticks(0.2) === 0) this.damage(q, v.dps / 5, 'blunt', p, { how: 'coil', quiet: true });
     }
     if (p.animal === 'lion' && p.ultT > 0) for (const q of this.players) if (q.team !== p.team && q.alive && dist2(p.x, p.z, q.x, q.z) < ANIMALS.lion.ab[3].v.range) q.revealT = Math.max(q.revealT, 0.3);
   }
@@ -617,11 +606,11 @@ export class World {
     const L = Math.hypot(b.vx, b.vy, b.vz) * DT, d = { x: b.vx * DT / L, y: b.vy * DT / L, z: b.vz * DT / L }, o = { x: b.x, y: b.y, z: b.z };
     const t = this.space.ray(o, d, L), s = this.space.rayHit, wallHit = t < L - 1e-6;
     const atk = b.kind.startsWith('atk:');
-    let end = wallHit ? t : L, hitP: Player | null = null, head = false;
+    let end = wallHit ? t : L, hitP: Player | null = null;
     for (const q of this.players) {
       if (!q.alive || q.team === b.team || Math.abs(q.x - b.x) > 9 || Math.abs(q.z - b.z) > 9) continue;
       const sph = rewindTo >= 0 ? this.spheresAt(q, rewindTo) : q.sph;
-      for (let i = 0; i < sph.length; i += 5) { const u = raySphere(o, d, end, sph[i], sph[i + 1], sph[i + 2], sph[i + 3] + b.r); if (u >= 0 && (u < end || !hitP)) { end = u; hitP = q; head = !!sph[i + 4]; } }
+      for (let i = 0; i < sph.length; i += 5) { const u = raySphere(o, d, end, sph[i], sph[i + 1], sph[i + 2], sph[i + 3] + b.r); if (u >= 0 && (u < end || !hitP)) { end = u; hitP = q; } }
     }
     b.x += d.x * end; b.y += d.y * end; b.z += d.z * end;
     if (hitP || wallHit || (b.kind === 'burst' && b.life <= 0)) {
@@ -629,7 +618,7 @@ export class World {
       if (atk) {
         const a = ANIMALS[by.animal].atk;
         if (hitP) {
-          this.damage(hitP, b.dmg * (head ? a.head : 1), a.type, by, { head });
+          this.damage(hitP, b.dmg, a.type, by, { atk: true });
           if (hitP.alive) { if (a.poison) this.poison(hitP, a.poison, by); if (a.slow) this.slow(hitP, a.slow, 1); }
         } else { this.hitSolid(by, s, b.dmg * 0.7); this.hitDecoys(by, o, d, end + 0.1, b.dmg, 0.1); }
         this.ev.push({ k: 'pop', s: by.animal, x: b.x, y: b.y, z: b.z });
@@ -657,7 +646,7 @@ export class World {
     z.t += DT; if (z.arm) z.arm = Math.max(0, z.arm - DT);
     const by = this.get(z.by); if (!by) { z.t = z.dur; return; }
     const v = (i: number) => ANIMALS[by.animal].ab[i].v;
-    const every = this.tick % 6 === 0;
+    const every = this.tick % ticks(0.2) === 0;
     const near = (q: Player, dy = 1.8) => q.alive && q.burrow <= 0 && dist2(z.x, z.z, q.x, q.z) < z.r + ANIMALS[q.animal].r * 0.4 && Math.abs(q.y - z.y) < dy;
     switch (z.kind) {
       case 'pool': if (every) for (const q of this.players) if (q.team !== z.team && near(q)) { this.damage(q, v(0).dps / 5, 'venom', by, { quiet: true, how: 'pool' }); this.slow(q, v(0).slow, 0.5); } break;
@@ -722,10 +711,10 @@ export class World {
   // ------------------------------------------------------------ raundai
   endRound(w: 0 | 1, why: string) {
     if (this.phase !== 'live') return;
-    this.phase = 'post'; this.timer = this.buyTime >= 0 ? Math.min(this.buyTime, RULES.post) : RULES.post; this.score[w]++; const l = (1 - w) as 0 | 1;
-    this.lossStreak[w] = 0; this.lossStreak[l]++;
+    this.phase = 'post'; this.timer = this.buyTime >= 0 && !this.history ? Math.min(this.buyTime, RULES.post) : RULES.post; this.score[w]++; const l = (1 - w) as 0 | 1;
+    this.lossStreak[w] = 0; const n = Math.min(DROPS.loss.length - 1, this.lossStreak[l]++);
     this.roundLog.push({ win: w, why });
-    for (const p of this.players) p.money = Math.min(ECON.cap, p.money + (p.team === w ? ECON.win : Math.min(ECON.maxLoss, ECON.loss + ECON.streak * (this.lossStreak[l] - 1))));
+    for (const p of this.players) p.drops = Math.min(DROPS.cap, p.drops + (p.team === w ? DROPS.win + (why === 'hatched' ? DROPS.hatch : 0) : DROPS.loss[n]));
     this.ev.push({ k: 'roundEnd', w, why, score: [...this.score] });
   }
   private rounds() {
@@ -745,14 +734,24 @@ export class World {
       if (k.pts[0] >= 100 || k.pts[1] >= 100 || this.timer <= 0) this.finish(k.pts[0] > k.pts[1] ? 0 : 1);
       return;
     }
-    const A = this.attacker, D = (1 - A) as 0 | 1;
     if (this.phase === 'buy' && this.timer <= 0) { this.phase = 'live'; this.timer = RULES.live; this.env.freeze = false; this.space.barriers = false; this.ev.push({ k: 'live' }); }
     else if (this.phase === 'live') {
-      const e = this.egg; if (e.st === 'carried') { const c = this.get(e.by); if (c) { e.x = c.x; e.y = c.y; e.z = c.z; } }
+      const e = this.egg;
+      if (e.st === 'none') { e.t -= DT; if (e.t <= 0) { e.st = 'ground'; e.t = 0; this.ev.push({ k: 'egg', s: 'appear', x: e.x, y: e.y, z: e.z }); } }
+      if (e.st === 'carried') { const c = this.get(e.by); if (c) { e.x = c.x; e.y = c.y; e.z = c.z; if (this.tick % ticks(1) === 0) this.sound(c, 'beat', 20); } }
+      if (e.st === 'placed') {
+        e.warm[e.team] += DT;
+        if (e.warm[e.team] >= RULES.warm) { this.ev.push({ k: 'egg', s: 'hatched', x: e.x, y: e.y, z: e.z }); e.st = 'done'; return this.endRound(e.team as 0 | 1, 'hatched'); }
+      }
       const al = [0, 0]; for (const p of this.players) if (p.alive) al[p.team]++;
-      if (e.st === 'placed') { e.t -= DT; if (e.t <= 0) { this.ev.push({ k: 'egg', s: 'hatched', x: e.x, y: e.y, z: e.z }); e.st = 'done'; return this.endRound(A, 'hatched'); } }
-      if (!al[D]) return this.endRound(A, 'wipe');
-      if (e.st !== 'placed') { if (!al[A]) return this.endRound(D, 'wipe'); if (this.timer <= 0) return this.endRound(D, 'time'); }
+      const [a, b] = e.warm;
+      if (!al[0] && !al[1]) return this.endRound(a !== b ? (a > b ? 0 : 1) : this.rnd() < 0.5 ? 0 : 1, 'wipe');
+      if (!al[1]) return this.endRound(0, 'wipe'); if (!al[0]) return this.endRound(1, 'wipe');
+      if (this.timer <= 0) {
+        if (this.over) { const h = [0, 0]; for (const p of this.players) if (p.alive) h[p.team] += p.hp / p.maxHp; return this.endRound(h[0] >= h[1] ? 0 : 1, 'time'); }
+        if (Math.abs(a - b) > 0.05) return this.endRound(a > b ? 0 : 1, 'warmer');
+        this.over = true; this.timer = RULES.over; if (e.st === 'carried') { const c = this.get(e.by); if (c) this.dropEgg(c); } this.ev.push({ k: 'over' });
+      }
     } else if (this.phase === 'post' && this.timer <= 0) {
       if (Math.max(...this.score) >= this.win) return this.finish(this.score[0] > this.score[1] ? 0 : 1);
       this.newRound();

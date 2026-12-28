@@ -1,6 +1,10 @@
-export const TICK = 30;
+/** Simuliacijos dažnis; tinklu siunčiama kas NET žingsnių. */
+export const TICK = 60;
+export const NET = 2;
 export const DT = 1 / TICK;
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+/** Trukmė žingsniais. */
+export const ticks = (s: number) => Math.round(s * TICK);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const wrap = (a: number) => {
   while (a > Math.PI) a -= Math.PI * 2;

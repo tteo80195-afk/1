@@ -1,4 +1,4 @@
-import { ANIMALS, SHOP, type AnimalId } from './animals.ts';
+import { ANIMALS, ENERGY, type AnimalId } from './animals.ts';
 import { clamp, dirOf, DT, lerp, type V3 } from './math.ts';
 import { STEP, type Solid, type Space } from './collision.ts';
 import type { MapDef } from './maps/builder.ts';
@@ -21,12 +21,13 @@ export interface Body {
   roll: number; burrow: number; rear: number;
   // kovos laikmačiai
   atkCd: number; lock: number;
-  ch: number[]; cd: number[]; // Q E C
+  cd: number[]; // Q E C
   ult: number; ultMax: number; ultT: number;
   // poveikiai
   slowT: number; slowA: number; stunT: number; rootT: number; hasteT: number; hasteA: number;
-  paws: number;
-  classic: boolean;
+  cdm: number;     // gebėjimų atsistatymo daugiklis (priedas)
+  carry: boolean;  // neša Saulės kiaušinį
+  wind: number;    // užsimojimas prieš taraną
 }
 export interface Env {
   space: Space; map: MapDef;
@@ -37,14 +38,15 @@ export interface Hooks {
   cast?(slot: number): void;
   land?(v: number): void;
   jump?(): void;
+  crash?(): void;
 }
 
 export function newBody(animal: AnimalId): Body {
   return {
     animal, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, climb: false, glide: false, jumped: false, air2: false,
     fuel: 1, mom: 0, still: 0, prevB: 0, dash: 0, dvx: 0, dvy: 0, dvz: 0, dashK: 0, roll: 0, burrow: 0, rear: 0, atkCd: 0, lock: 0,
-    ch: [0, 1, 0], cd: [0, 0, 0], ult: 0, ultMax: ANIMALS[animal].ab[3].price, ultT: 0,
-    slowT: 0, slowA: 0, stunT: 0, rootT: 0, hasteT: 0, hasteA: 0, paws: 0, classic: true,
+    cd: [0, 0, 0], ult: 0, ultMax: ENERGY.max, ultT: 0,
+    slowT: 0, slowA: 0, stunT: 0, rootT: 0, hasteT: 0, hasteA: 0, cdm: 1, carry: false, wind: 0,
   };
 }
 export const bodyHeight = (p: Body) => {
@@ -57,6 +59,7 @@ const inWater = (m: MapDef, p: Body) => {
   for (const w of m.water) if (p.x > w.x0 && p.x < w.x1 && p.z > w.z0 && p.z < w.z1) return true;
   return false;
 };
+const SOFT = new Set(['break', 'ice', 'barrier']);
 const passBurrow = (s: Solid) => s.kind !== 'barrier' && s.ramp === undefined;
 
 /** Taikymosi taškas: ant kameros spindulio, šalia peties. Taiklinukas visada sutampa su šūviu. */
@@ -78,7 +81,7 @@ export function aimOrigin(p: Body, sp: Space): V3 {
 
 export function moveSpeed(p: Body, env: Env, walk: boolean) {
   const a = ANIMALS[p.animal];
-  let s = a.speed * (1 + p.paws);
+  let s = a.speed * (p.carry ? 0.85 : 1);
   if (a.momentum) s *= lerp(1, a.momentum, p.mom);
   if (a.glide && !p.ground) s *= 1.25;
   if (p.hasteT > 0) s *= 1 + p.hasteA;
@@ -86,18 +89,27 @@ export function moveSpeed(p: Body, env: Env, walk: boolean) {
   if (walk) s *= 0.5;
   if (inWater(env.map, p)) s *= a.swim ? 1.12 : 0.75;
   if (p.lock > 0) s *= 0.6;
+  if (p.wind > 0) s *= 0.15;
   return s;
+}
+
+function launch(p: Body) {
+  const ab = ANIMALS[p.animal].ab[1], v = ab.v, d = dirOf(p.yaw, clamp(p.pitch, -1.1, ab.id === 'dive' ? 0.6 : 0.45));
+  p.dash = v.time; p.dashK = 2; p.ground = false; p.climb = false;
+  p.dvx = d.x * v.speed; p.dvz = d.z * v.speed;
+  p.dvy = ab.id === 'charge' || ab.id === 'smash' ? 0 : d.y * v.speed * 0.8 + v.up;
+  p.vx = p.dvx; p.vz = p.dvz; p.vy = p.dvy;
 }
 
 function tryCast(p: Body, slot: number, env: Env, h?: Hooks) {
   const a = ANIMALS[p.animal], ab = a.ab[slot];
   if (slot === 3) {
-    if (p.ult < p.ultMax || p.ultT > 0) return;
+    if (p.ult < p.ultMax || p.ultT > 0 || p.carry) return; // nešėjas ypatingojo nenaudoja
     p.ult = 0; p.ultT = ab.v.dur ?? 0.1;
   } else {
-    if (p.cd[slot] > 0 || p.ch[slot] <= 0) return;
+    if (p.cd[slot] > 0) return;
     if (p.rootT > 0 && (ab.v.time ?? 0) > 0 && ab.v.speed) return; // prikaustytas nešoka
-    if (ab.price > 0 && p.classic) { p.ch[slot]--; p.cd[slot] = 1; } else p.cd[slot] = ab.cd;
+    p.cd[slot] = ab.cd * p.cdm;
   }
   p.lock = Math.max(p.lock, ab.cast ?? 0.1);
   p.atkCd = Math.max(p.atkCd, ab.cast ?? 0.1);
@@ -106,14 +118,9 @@ function tryCast(p: Body, slot: number, env: Env, h?: Hooks) {
   // gebėjimai, kurie patys judina kūną – čia, kad klientas juos matytų iškart
   if (slot === 1 && v.time) {
     if (ab.id === 'roll') p.roll = v.time;
-    else if (ab.id === 'burrow') { p.burrow = v.time; p.y = env.space.floor(p.x, p.z, 0.3, p.y + 0.1); }
-    else {
-      const d = dirOf(p.yaw, clamp(p.pitch, -1.1, ab.id === 'dive' ? 0.6 : 0.45));
-      p.dash = v.time; p.dashK = 2; p.ground = false; p.climb = false;
-      p.dvx = d.x * v.speed; p.dvz = d.z * v.speed;
-      p.dvy = ab.id === 'charge' || ab.id === 'smash' ? 0 : d.y * v.speed * 0.8 + v.up;
-      p.vx = p.dvx; p.vz = p.dvz; p.vy = p.dvy;
-    }
+    else if (ab.id === 'burrow') { p.burrow = v.time; p.y = Math.max(0, env.space.floor(p.x, p.z, 0.3, p.y + 0.1)); }
+    else if (v.wind) p.wind = v.wind;
+    else launch(p);
     p.lock = 0;
   }
   h?.cast?.(slot);
@@ -125,7 +132,6 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   const dec = (v: number) => (v > dt ? v - dt : 0);
   p.atkCd = dec(p.atkCd); p.lock = dec(p.lock); p.rear = dec(p.rear);
   for (let k = 0; k < 3; k++) p.cd[k] = dec(p.cd[k]);
-  if (!p.classic) for (let k = 0; k < 3; k++) if (p.cd[k] === 0) p.ch[k] = a.ab[k].charges;
   p.slowT = dec(p.slowT); p.hasteT = dec(p.hasteT); p.rootT = dec(p.rootT); p.ultT = dec(p.ultT);
   const stunned = p.stunT > 0; p.stunT = dec(p.stunT);
   let b = stunned ? 0 : i.b, mx = stunned ? 0 : i.mx, mz = stunned ? 0 : i.mz;
@@ -133,13 +139,14 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   p.prevB = b;
   if (p.rootT > 0) { mx = mz = 0; b &= ~B.jump; }
 
-  if (!env.freeze && p.lock <= 0 && p.dash <= 0 && p.burrow <= 0) {
+  if (p.wind > 0) { p.wind = stunned ? 0 : dec(p.wind); if (p.wind === 0 && !stunned && p.rootT <= 0) launch(p); }
+  if (!env.freeze && p.lock <= 0 && p.dash <= 0 && p.burrow <= 0 && p.wind <= 0) {
     if (press & B.q) tryCast(p, 0, env, h);
     else if (press & B.e) tryCast(p, 1, env, h);
     else if (press & B.c) tryCast(p, 2, env, h);
     else if (press & B.x) tryCast(p, 3, env, h);
   }
-  if (!env.freeze && (b & B.atk) && p.atkCd <= 0 && p.lock <= 0 && p.roll <= 0 && p.burrow <= 0 && !stunned) {
+  if (!env.freeze && (b & B.atk) && p.atkCd <= 0 && p.lock <= 0 && p.roll <= 0 && p.burrow <= 0 && p.wind <= 0 && !stunned) {
     p.atkCd = a.atk.rate;
     if (a.rear) p.rear = 0.9;
     h?.attack?.();
@@ -210,12 +217,13 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   const hgt = bodyHeight(p);
   const dist = Math.hypot(p.vx, p.vz) * dt;
   const n = Math.max(1, Math.ceil(dist / (a.r * 0.6)));
-  let wall = false;
+  let wall = false, crash = false;
   for (let k = 0; k < n; k++) {
     p.x += (p.vx * dt) / n; p.z += (p.vz * dt) / n;
     if (sp.push(p, a.r, p.y, hgt, skip)) {
       wall = true;
       const dn = p.vx * sp.hit.x + p.vz * sp.hit.z;
+      if (dn < -6 && sp.hit.s && !SOFT.has(sp.hit.s.kind)) crash = true;
       if (dn < 0) { p.vx -= sp.hit.x * dn; p.vz -= sp.hit.z * dn; }
     }
     if (p.ground) { // sekame rampas ir laiptelius
@@ -223,6 +231,8 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
       if (f > p.y - 0.35) p.y = f;
     }
   }
+  // taranas, atsitrenkęs į mūrą, pats apsvaigsta
+  if (crash && p.dash > 0 && a.ab[1].v.wall) { p.dash = 0; p.stunT = a.ab[1].v.wall; p.vx = p.vz = 0; h?.crash?.(); }
   p.x = clamp(p.x, 1, env.map.sx - 1); p.z = clamp(p.z, 1, env.map.sz - 1);
 
   // --- lipimas
@@ -265,7 +275,7 @@ export function surface(p: Body, env: Env) {
   const a = ANIMALS[p.animal], m = env.map;
   const ok = (x: number, z: number) => {
     const ix = Math.floor(x), iz = Math.floor(z);
-    if (ix < 1 || iz < 1 || ix >= m.sx - 1 || iz >= m.sz - 1 || !m.open[iz * m.sx + ix]) return false;
+    if (ix < 1 || iz < 1 || ix >= m.sx - 1 || iz >= m.sz - 1 || !m.open[iz * m.sx + ix] || env.space.pit(x, z)) return false;
     const q = { x, z };
     return !env.space.push(q, a.r, 0, a.h) || Math.hypot(q.x - x, q.z - z) < 0.3;
   };
@@ -280,4 +290,3 @@ export function surface(p: Body, env: Env) {
   env.space.push(p, a.r, p.y, a.h);
   p.vy = 3; p.ground = false;
 }
-export const pawsBonus = (lvl: number) => (lvl > 0 ? SHOP.paws[0].v : 0);

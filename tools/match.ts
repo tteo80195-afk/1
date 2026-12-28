@@ -3,7 +3,7 @@ import { Bots, SKILLS } from '../shared/bots.ts';
 import { rng, TICK } from '../shared/math.ts';
 import { World, type Mode } from '../shared/world.ts';
 
-export interface Result { win: number; score: [number, number]; teams: [AnimalId[], AnimalId[]]; rounds: { win: number; why: string; att: number }[]; ticks: number; plants: number; map: string; stats: { a: AnimalId; k: number; d: number; dmg: number }[]; time: number }
+export interface Result { win: number; score: [number, number]; teams: [AnimalId[], AnimalId[]]; rounds: { win: number; why: string; t: number; warm: [number, number] }[]; ticks: number; plants: number; map: string; stats: { a: AnimalId; k: number; d: number; as: number; dmg: number; life: number; first: number; ab: Record<string, [number, number]> }[]; time: number }
 /** Vienas pilnas botų mačas be tinklo. */
 export function playMatch(seed: number, pool: AnimalId[] = ANIMAL_IDS, map = 'coast', win = 7, mode: Mode = 'classic', teams?: [AnimalId[], AnimalId[]]): Result {
   const r = rng(seed * 7919 + 13);
@@ -12,12 +12,17 @@ export function playMatch(seed: number, pool: AnimalId[] = ANIMAL_IDS, map = 'co
   const w = new World({ map, seed, win, buyTime: 0.1, history: false, mode });
   const bots = new Bots(w, seed + 5);
   T.forEach((t, k) => t.forEach((a, i) => bots.addBot(w.add(k * 5 + i, a + k, k as 0 | 1, a, 0, true), SKILLS[1])));
-  w.attacker = (seed % 2) as 0 | 1;
-  w.start(); let plants = 0; const rounds: Result['rounds'] = []; const t0 = performance.now();
+  w.start(); let plants = 0; const rounds: Result['rounds'] = []; let liveAt = 0, firstDone = [false, false];
+  const X = new Map(w.players.map((p) => [p.id, { life: 0, first: 0, ab: {} as Record<string, [number, number]>, last: '', lastT: -1 }])); const t0 = performance.now();
   while (w.phase !== 'end' && w.tick < TICK * 3600) {
     bots.update(); w.step();
-    for (const e of w.ev) { if (e.k === 'egg' && e.s === 'placed') plants++; if (e.k === 'roundEnd') rounds.push({ win: e.w as number, why: e.why as string, att: w.attacker }); }
+    for (const e of w.ev) { if (e.k === 'egg' && e.s === 'placed') plants++; if (e.k === 'live') { liveAt = w.tick; firstDone = [false, false]; }
+      if (e.k === 'cast') { const x = X.get(e.id as number)!; (x.ab[e.ab as string] ??= [0, 0])[0]++; x.last = e.ab as string; x.lastT = w.tick; }
+      // pataikė – jei gebėjimas per 3 s ką nors sužeidė, sulėtino ar pagydė (skaičiuojama kartą)
+      if (e.k === 'dmg' || e.k === 'heal') { const x = X.get(e.by as number); if (x && x.lastT >= 0 && w.tick - x.lastT < TICK * 3 && (e.k === 'heal' || e.how !== 'atk')) { x.ab[x.last][1]++; x.lastT = -1; } }
+      if (e.k === 'kill') { const q = w.get(e.id as number)!, x = X.get(q.id)!; x.life += (w.tick - liveAt) / TICK; if (!firstDone[q.team]) { firstDone[q.team] = true; x.first++; } }
+      if (e.k === 'roundEnd') rounds.push({ win: e.w as number, why: e.why as string, t: (w.tick - liveAt) / TICK, warm: [...w.egg.warm] }), w.players.forEach((p) => { if (p.alive) X.get(p.id)!.life += (w.tick - liveAt) / TICK; }); }
     w.ev.length = 0;
   }
-  return { win: w.winner, score: w.score, teams: T, rounds, ticks: w.tick, plants, map, stats: w.players.map((p) => ({ a: p.animal, k: p.k, d: p.d, dmg: p.dmgDone })), time: performance.now() - t0 };
+  return { win: w.winner, score: w.score, teams: T, rounds, ticks: w.tick, plants, map, stats: w.players.map((p) => ({ a: p.animal, k: p.k, d: p.d, as: p.a, dmg: p.dmgDone, life: X.get(p.id)!.life, first: X.get(p.id)!.first, ab: X.get(p.id)!.ab })), time: performance.now() - t0 };
 }

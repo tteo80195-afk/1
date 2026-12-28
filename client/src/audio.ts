@@ -47,6 +47,13 @@ export class Audio {
       case 'crack': this.noise(o, t, 0.09, 1100 * r, 350, 1.6, 0.6); break;
       case 'ice': for (let i = 0; i < 6; i++) this.tone(o, t + i * 0.035, 0.24, 1700 + Math.random() * 1900, 900, 0.13, 'triangle'); this.noise(o, t, 0.4, 5200, 2300, 1.5, 0.35); break;
       case 'splat': this.noise(o, t, 0.2, 820, 190, 0.8, 0.8); this.tone(o, t, 0.13, 260, 80, 0.4); break;
+      case 'crash': this.tone(o, t, 0.35, 90, 34, 1); this.noise(o, t, 0.3, 900, 120, 0.7, 1, 'lowpass'); for (let i = 0; i < 4; i++) this.noise(o, t + 0.05 + i * 0.05, 0.05, 1600 * r, 600, 2, 0.35); break;
+      case 'thud': this.tone(o, t, 0.1, 180 * r, 90, 0.6, 'triangle'); this.noise(o, t, 0.06, 500, 200, 1, 0.5); break;
+      case 'beat': for (const [d, v] of [[0, 1], [0.19, 0.7]]) this.tone(o, t + d, 0.16, 82, 46, v, 'sine', 0.01); break;
+      case 'appear': [294, 440, 587, 880].forEach((f, i) => this.tone(o, t + i * 0.07, 0.8, f, f, 0.16, 'triangle')); break;
+      case 'pick': [440, 660].forEach((f, i) => this.tone(o, t + i * 0.08, 0.25, f, f, 0.24, 'triangle')); break; case 'pickBad': [330, 247].forEach((f, i) => this.tone(o, t + i * 0.1, 0.28, f, f, 0.24, 'triangle')); break;
+      case 'placedBad': [392, 311, 233].forEach((f, i) => this.tone(o, t + i * 0.12, 0.5, f, f, 0.22, 'sawtooth')); break;
+      case 'over': [220, 220, 330].forEach((f, i) => this.tone(o, t + i * 0.16, 0.3, f, f, 0.26, 'square')); break;
       case 'magic': [523, 659, 784].forEach((f, i) => this.tone(o, t + i * 0.055, 0.32, f, f, 0.17, 'triangle')); break;
       case 'heal': [659, 880, 1175].forEach((f, i) => this.tone(o, t + i * 0.07, 0.35, f, f, 0.14)); break;
       case 'ult': this.tone(o, t, 0.9, 98, 392, 0.4, 'sawtooth', 0.1); [392, 494, 587, 784].forEach((f, i) => this.tone(o, t + 0.25 + i * 0.07, 0.6, f, f, 0.18, 'triangle')); this.noise(o, t, 0.8, 300, 4200, 0.7, 0.35, 'bandpass', 0.3); break;

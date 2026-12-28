@@ -1,36 +1,44 @@
-import type { WebSocket } from 'ws';
-import { ANIMAL_IDS, ANIMALS, type AnimalId } from '../shared/animals.ts';
-import { Bots, SKILLS } from '../shared/bots.ts';
-import { MAPS } from '../shared/maps/index.ts';
-import { dirOf, dist2, DT, TICK } from '../shared/math.ts';
-import { noInput, type Input } from '../shared/movement.ts';
-import { packPlayer, packSelf } from '../shared/protocol.ts';
-import { World, type Mode, type Player } from '../shared/world.ts';
+import { ANIMAL_IDS, ANIMALS, ENERGY, type AnimalId } from './animals.ts';
+import { Bots, SKILLS } from './bots.ts';
+import { CAM } from './camera.ts';
+import { MAPS } from './maps/index.ts';
+import { dirOf, dist2, DT, NET, rng, TICK, ticks, type Rng } from './math.ts';
+import { noInput, type Input } from './movement.ts';
+import { packPlayer, packSelf } from './protocol.ts';
+import { World, type Mode, type Player } from './world.ts';
+
+/** Ryšys su žaidėju: tikras WebSocket serveryje arba tiesioginis kvietimas naršyklėje. */
+export interface Conn { up(): boolean; send(m: unknown): void }
+type Timer = ReturnType<typeof setTimeout>;
+/** Vietinio ar bandomojo žaidimo parinktys. */
+export interface RoomOpts { seed?: number; bots?: number; buyTime?: number; local?: boolean }
 
 export interface Client {
-  ws: WebSocket | null; id: number; token: string; name: string; room: Room | null; team: 0 | 1; animal: AnimalId | null; skin: number; ready: boolean;
+  ws: Conn | null; id: number; token: string; name: string; room: Room | null; team: 0 | 1; animal: AnimalId | null; skin: number; ready: boolean;
   queue: Input[]; ack: number; credit: number; lost: number; rate: number; alive: boolean; empty: number; spect: number;
 }
-export const send = (c: Client, m: unknown) => { if (c.ws && c.ws.readyState === 1 && c.ws.bufferedAmount < 1 << 20) c.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
+export const send = (c: Client, m: unknown) => { if (c.ws?.up()) c.ws.send(m); };
 const BOT_NAMES = ['Ąžuolas', 'Beržė', 'Kadagys', 'Smilga', 'Žiemys', 'Rūta', 'Gintė', 'Vėtra', 'Audra', 'Perlis', 'Uosis', 'Migla', 'Skroblas', 'Liepa', 'Viksva', 'Šermukšnis'];
 const code = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVZ'[Math.floor(Math.random() * 20)]).join('');
 
 export class Room {
-  code = code(); clients: Client[] = []; w: World | null = null; bots: Bots | null = null; timer: NodeJS.Timeout | null = null;
+  code = code(); clients: Client[] = []; w: World | null = null; bots: Bots | null = null; timer: Timer | null = null;
   state: 'lobby' | 'play' = 'lobby'; startIn = -1; host = -1; private next = 0; private lastSeen = new Map<number, number>(); private overAt = 0; closed = false;
-  private visCache = new Map<string, boolean>(); stepMs = 0; private cd: NodeJS.Timeout;
-  constructor(public mode: Mode, public map: string, public diff: number, public open: boolean, private onEmpty: (r: Room) => void) {
+  private visCache = new Map<string, boolean>(); stepMs = 0; private cd: Timer; private evq: Record<string, unknown>[] = []; private rnd: Rng = rng(1); paused = false; stepLog: number[] = []; log: Record<string, unknown>[] = [];
+  /** Kas ką nukovė – 3 s aukai rodoma, kur nukovėjas. */
+  private slain = new Map<number, { by: number; t: number }>();
+  constructor(public mode: Mode, public map: string, public diff: number, public open: boolean, private onEmpty: (r: Room) => void, public opts: RoomOpts = {}) {
     this.cd = setInterval(() => this.countdown(), 1000);
   }
   // ------------------------------------------------------------ laukiamasis
-  join(c: Client) {
+  join(c: Client, quiet = false) {
     if (this.clients.length >= 10) return false;
     c.room = this; c.ready = false; c.queue = []; c.ack = 0; c.credit = 0; c.lost = 0; c.spect = -1;
     const n = [0, 1].map((t) => this.clients.filter((q) => q.team === t).length); c.team = n[0] <= n[1] ? 0 : 1;
     if (this.host < 0) this.host = c.id;
     this.clients.push(c);
     if (c.animal && this.taken(c, c.animal)) c.animal = null;
-    if (this.state === 'play') this.midJoin(c); else this.lobby();
+    if (this.state === 'play') this.midJoin(c); else if (!quiet) this.lobby();
     return true;
   }
   private taken(c: Client, a: AnimalId) { return this.mode === 'classic' || this.mode === 'quick' ? this.clients.some((q) => q !== c && q.team === c.team && q.animal === a) : false; }
@@ -49,7 +57,7 @@ export class Room {
     if (this.state === 'play') { // poligone galima keisti gyvūną bet kada; greitame režime – atgimstant
       const p = this.w!.get(c.id); if (!p || this.mode === 'classic' || (this.mode === 'quick' && this.w!.players.some((q) => q !== p && q.team === p.team && q.animal === a))) return;
       c.animal = a; c.skin = skin; p.skin = skin;
-      if (p.animal !== a) { p.animal = a; p.ultMax = ANIMALS[a].ab[3].price; p.ult = 0; if (this.mode === 'range') p.ult = p.ultMax; this.w!.spawn(p); }
+      if (p.animal !== a) { p.animal = a; p.ultMax = ENERGY.max; p.ult = 0; if (this.mode === 'range') p.ult = p.ultMax; this.w!.spawn(p); }
       this.roster(); return;
     }
     if (this.taken(c, a)) return send(c, { t: 'err', m: 'taken' });
@@ -68,16 +76,17 @@ export class Room {
   // ------------------------------------------------------------ mačas
   start() {
     if (this.state === 'play') return; this.state = 'play'; this.startIn = -1; this.overAt = 0;
-    const w = this.w = new World({ map: this.map, mode: this.mode, seed: Math.floor(Math.random() * 1e9) });
-    const b = this.bots = new Bots(w, Math.floor(Math.random() * 1e9));
-    w.attacker = Math.random() < 0.5 ? 0 : 1;
-    const names = [...BOT_NAMES].sort(() => Math.random() - 0.5); let bid = -100;
+    const w = this.w = new World({ map: this.map, mode: this.mode, seed: this.opts.seed ?? Math.floor(Math.random() * 1e9), buyTime: this.opts.buyTime });
+    const R = this.rnd = rng(this.opts.seed ?? Math.floor(Math.random() * 1e9)); this.evq = []; this.log = []; this.slain.clear(); this.lastSeen.clear();
+    const mix = <T>(L: T[]) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+    const b = this.bots = new Bots(w, Math.floor(R() * 1e9)), total = Math.min(10, this.clients.length + (this.opts.bots ?? 10));
+    const names = mix([...BOT_NAMES]); let bid = -100;
     for (const t of [0, 1] as const) {
       const mine = this.clients.filter((c) => c.team === t), used = new Set(mine.map((c) => c.animal).filter(Boolean));
-      const free = ANIMAL_IDS.filter((a) => !used.has(a)).sort(() => Math.random() - 0.5);
+      const free = mix(ANIMAL_IDS.filter((a) => !used.has(a))), size = t === (this.clients[0]?.team ?? 0) ? Math.floor(total / 2) : Math.ceil(total / 2);
       for (const c of mine) { c.animal ??= free.pop()!; w.add(c.id, c.name, t, c.animal, c.skin); }
       if (this.mode === 'range') { if (t === 1) this.dummies(w, b); continue; }
-      for (let i = mine.length; i < 5; i++) { const a = free.pop()!; b.addBot(w.add(bid--, names.pop()!, t, a, Math.floor(Math.random() * 4), true), SKILLS[this.diff]); }
+      for (let i = mine.length; i < size; i++) { const a = free.pop()!; b.addBot(w.add(bid--, names.pop()!, t, a, Math.floor(R() * 4), true), SKILLS[this.diff]); }
     }
     this.setup();
     w.start();
@@ -104,7 +113,8 @@ export class Room {
     const run = () => {
       if (this.closed || this.state !== 'play') return;
       const now = performance.now(); let n = 0;
-      while (this.next <= now && n++ < 5) { this.tick(); this.next += DT * 1000; if (this.state !== 'play') return; }
+      if (this.paused) this.next = now + 1;
+      while (this.next <= now && n++ < 12) { this.tick(); this.next += DT * 1000; if (this.state !== 'play') return; }
       if (now - this.next > 500) this.next = now;
       this.timer = setTimeout(run, Math.max(1, this.next - performance.now()));
     };
@@ -113,7 +123,7 @@ export class Room {
   onInput(c: Client, a: number[]) {
     if (a.length !== 7 || a.some((v) => typeof v !== 'number' || !Number.isFinite(v))) return;
     const [seq, b, mx, mz, yaw, pitch, rt] = a; if (seq <= c.ack || (c.queue.length && seq <= c.queue[c.queue.length - 1].seq)) return;
-    if (c.queue.length > 20) c.queue.shift();
+    if (c.queue.length > 40) c.queue.shift();
     c.queue.push({ seq, b: b & 255, mx: Math.max(-1, Math.min(1, mx)), mz: Math.max(-1, Math.min(1, mz)), yaw, pitch, rt });
   }
   tick() {
@@ -122,32 +132,31 @@ export class Room {
       if (c.lost) { if (Date.now() - c.lost > 60000) this.leave(c); continue; }
       const p = w.get(c.id); if (!p) continue;
       // „kreditas“ riboja komandų skaičių iki tikro laiko – greičio sukčiavimas neįmanomas
-      c.credit = Math.min(8, c.credit + 1);
-      let n = c.queue.length > 3 ? 2 : 1;
-      if (!c.queue.length) { if (++c.empty > 8) { w.input(p, noInput(p.yaw, p.pitch)); c.credit = Math.max(0, c.credit - 1); } }
+      c.credit = Math.min(16, c.credit + 1.02);
+      let n = c.queue.length > 5 ? 2 : 1;
+      if (!c.queue.length) { if (++c.empty > 14) { w.input(p, noInput(p.yaw, p.pitch)); c.credit = Math.max(0, c.credit - 1); } }
       while (n-- > 0 && c.queue.length && c.credit >= 1) { const i = c.queue.shift()!; c.credit--; c.empty = 0; c.ack = i.seq; w.input(p, i); }
     }
     this.bots!.update();
     if (this.mode === 'range') this.range(w);
     w.step();
-    if (w.tick % 3 === 0) this.visCache.clear();
-    const ev = w.ev; w.ev = [];
-    const base = this.shared(w);
-    for (const c of this.clients) if (c.ws) this.snap(c, w, ev, base);
+    if (w.tick % ticks(0.1) === 0) this.visCache.clear();
+    if (w.ev.length) { for (const e of w.ev) { this.evq.push(e); if (e.k === 'kill' && (e.by as number) !== e.id) this.slain.set(e.id as number, { by: e.by as number, t: w.tick }); if (this.opts.local) { this.log.push({ tikas: w.tick, ...e }); if (this.log.length > 400) this.log.shift(); } } w.ev = []; }
+    if (w.tick % NET === 0) { const ev = this.evq; this.evq = []; const base = this.shared(w); for (const c of this.clients) if (c.ws) this.snap(c, w, ev, base); }
     if (w.phase === 'end') { this.overAt += DT; if (this.overAt > 14) this.finish(); }
-    this.stepMs = this.stepMs * 0.95 + (performance.now() - t0) * 0.05;
+    const ms = performance.now() - t0; this.stepMs = this.stepMs * 0.95 + ms * 0.05; if (this.opts.local) { this.stepLog.push(ms); if (this.stepLog.length > 600) this.stepLog.shift(); }
   }
   private range(w: World) {
-    const spots = w.map.hold.mid; let i = 0;
+    const spots = w.map.targets ?? [w.map.centre]; let i = 0;
     for (const p of w.players) if (p.bot) {
-      const s = spots[i % spots.length], move = i % 2 === 1, k = Math.sin(w.tick * 0.03 + i) * 3; i++;
+      const s = spots[i % spots.length], move = i % 2 === 1, k = Math.sin((w.tick / TICK) * 0.9 + i) * 3; i++;
       if (!p.alive) { continue; }
-      if (p.hp < ANIMALS[p.animal].hp && p.shotT <= 0 && w.tick % 90 === 0) p.hp = ANIMALS[p.animal].hp;
+      if (p.hp < p.maxHp && p.hurtT > 3) p.hp = p.maxHp;
       if (dist2(p.x, p.z, s.x, s.z) > 9) { p.x = s.x; p.z = s.z; p.y = s.y; }
       const inp = noInput(Math.PI); if (move) { const dz = s.z + k - p.z; inp.mz = Math.max(-0.6, Math.min(0.6, -dz)); }
       w.input(p, inp);
     }
-    for (const c of this.clients) { const p = w.get(c.id); if (p) { p.ult = p.ultMax; if (w.tick % 30 === 0 && p.alive) p.hp = Math.min(ANIMALS[p.animal].hp, p.hp + 10); } }
+    for (const c of this.clients) { const p = w.get(c.id); if (p) { p.ult = p.ultMax; if (w.tick % TICK === 0 && p.alive) p.hp = Math.min(p.maxHp, p.hp + 10); } }
   }
   private finish() { this.state = 'lobby'; this.w = null; this.bots = null; for (const c of this.clients) { c.ready = false; c.queue = []; } for (const c of [...this.clients]) if (c.lost) this.leave(c); if (!this.closed) this.lobby(); }
   close() { this.closed = true; clearInterval(this.cd); if (this.timer) clearTimeout(this.timer); this.onEmpty(this); }
@@ -156,7 +165,7 @@ export class Room {
   private shared(w: World) {
     const all = new Map<number, number[]>(); for (const p of w.players) all.set(p.id, packPlayer(p, w));
     const e = w.egg;
-    return { all, g: [w.phase, +w.timer.toFixed(2), w.score[0], w.score[1], w.attacker, w.round, e.st, e.by, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.t.toFixed(2), e.site, w.cap.own, +w.cap.prog.toFixed(3)] as (number | string)[] };
+    return { all, g: [w.phase, +w.timer.toFixed(2), w.score[0], w.score[1], w.over ? 1 : 0, w.round, e.st, e.by, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.t.toFixed(2), e.site, w.cap.own, +w.cap.prog.toFixed(3), e.team, +e.warm[0].toFixed(2), +e.warm[1].toFixed(2)] as (number | string)[] };
   }
   /** Priešo padėtis siunčiama tik tada, kai komanda jį tikrai gali pamatyti – „matymo pro sienas“ programoms nėra ko rodyti. */
   private visible(p: Player, q: Player, w: World) {
@@ -166,7 +175,7 @@ export class Room {
     if (w.hidden(q, d)) v = d < 8; else if (d < 6) v = true;
     else {
       const e = ANIMALS[p.animal].eye, h = ANIMALS[q.animal].h * 0.7, f = dirOf(p.yaw, p.pitch), eye = { x: p.x, y: p.y + e, z: p.z };
-      const back = w.space.ray(eye, { x: -f.x, y: -f.y, z: -f.z }, 3.6) - 0.2;
+      const back = w.space.ray(eye, { x: -f.x, y: -f.y, z: -f.z }, CAM[p.animal].d) - 0.2;
       const eyes = [{ x: eye.x - f.x * back, y: Math.max(0.2, eye.y - f.y * back), z: eye.z - f.z * back }, { x: p.x + p.vx * 0.3, y: p.y + e, z: p.z + p.vz * 0.3 }];
       const ts = [{ x: q.x, y: q.y + h, z: q.z }, { x: q.x + q.vx * 0.35, y: q.y + h, z: q.z + q.vz * 0.35 }];
       v = eyes.some((a) => ts.some((b) => w.space.clear(a, b)));
@@ -177,7 +186,7 @@ export class Room {
     const p = w.get(c.id), team = p?.team ?? c.team, ps: number[][] = [], shown = new Set<number>();
     for (const q of w.players) {
       let v = q.team === team || w.phase === 'end' || !q.alive;
-      if (!v) { v = !!p && p.alive ? this.visible(p, q, w) : w.teamSees[team].has(q.id); const k = c.id * 1000 + q.id; if (v) this.lastSeen.set(k, w.tick); else if (w.tick - (this.lastSeen.get(k) ?? -99) < 8) v = true; }
+      if (!v) { v = !!p && p.alive ? this.visible(p, q, w) : w.teamSees[team].has(q.id); const k = c.id * 1000 + q.id; if (v) this.lastSeen.set(k, w.tick); else if (w.tick - (this.lastSeen.get(k) ?? -99) < ticks(0.25)) v = true; const s = this.slain.get(c.id); if (s && s.by === q.id && p && !p.alive && w.tick - s.t < ticks(3)) v = true; }
       const a = base.all.get(q.id)!;
       if (v) { shown.add(q.id); ps.push(a); } else ps.push([q.id, a[1] & 1]);
     }
@@ -196,10 +205,9 @@ export class Room {
     // spąstai priešams nerodomi, kol nesuveikė
     const zs = w.zones.filter((q) => q.kind !== 'sense' && (q.team === team || (q.kind !== 'trap' && q.kind !== 'mound') || dist2(q.x, q.z, x, z) < 3)).map((q) => [q.id, q.kind, q.team, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2), q.r, +q.t.toFixed(2), q.dur, +q.yaw.toFixed(2), q.by]);
     const m: Record<string, unknown> = { t: 's', k: w.tick, a: c.ack, p: ps, j: w.proj.map((q) => [q.id, q.kind, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2), +q.vx.toFixed(1), +q.vy.toFixed(1), +q.vz.toFixed(1), q.by]), z: zs, g: base.g };
-    if (p) { m.me = packSelf(p); m.x = [+p.blindT.toFixed(2), p.money, p.fangs, p.armorLvl, p.bought.length, +p.respawn.toFixed(1), +p.poisonT.toFixed(1)]; }
-    if (w.tick % 15 === 0) m.st = w.players.map((q) => [q.id, q.k, q.d, q.a, q.team === team || w.phase === 'end' ? q.money : -1, Math.round(q.dmgDone)]);
+    if (p) { m.me = packSelf(p); m.x = [+p.blindT.toFixed(2), p.drops, ...p.it, ...p.prev, +p.respawn.toFixed(1), +p.poisonT.toFixed(1)]; if (p.it[2] === 2 && p.alive && w.tick % ticks(0.5) < NET) m.sc = w.scent.filter((s) => s.team !== p.team && dist2(s.x, s.z, x, z) < 30).map((s) => [+s.x.toFixed(1), +s.z.toFixed(1), +((w.tick - s.t) / TICK).toFixed(1)]); }
+    if (w.tick % ticks(0.5) < NET) m.st = w.players.map((q) => [q.id, q.k, q.d, q.a, q.team === team || w.phase === 'end' ? q.drops : -1, Math.round(q.dmgDone), ...(q.team === team ? q.it : [0, 0, 0])]);
     if (e.length) m.e = e;
     send(c, m);
   }
 }
-void TICK;

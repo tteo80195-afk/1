@@ -23,7 +23,7 @@ export class Nav {
     const isBrk = (s: { kind: string }) => s.kind === 'break';
     for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) {
       const L: number[] = []; grid.push(L);
-      if (!map.open[z * sx + x]) continue;
+      if (!map.open[z * sx + x] || space.pit(x + 0.5, z + 0.5) || space.pit(x, z + 0.5) || space.pit(x + 1, z + 0.5) || space.pit(x + 0.5, z) || space.pit(x + 0.5, z + 1)) continue;
       const cx = x + 0.5, cz = z + 0.5;
       const hs = new Set<number>([0]);
       for (const s of space.query(cx - 0.01, cz - 0.01, cx + 0.01, cz + 0.01)) if (s.kind !== 'wall' && s.kind !== 'lintel' && !isBrk(s)) hs.add(+(s.ramp !== undefined ? rampTop(s, cx, cz) : s.y1).toFixed(3));
@@ -89,7 +89,7 @@ export class Nav {
   }
   /** Atstumų laukas iki mazgo (Dijkstra). mask – jau išlaužtos sienos. */
   field(goal: number, mask: number): Float64Array {
-    const key = goal * 256 + (mask & 255); const hit = this.cache.get(key);
+    const key = goal * 1048576 + (mask & 1048575); const hit = this.cache.get(key);
     if (hit) return hit;
     if (this.cache.size > 900) { let k = 0; for (const q of this.cache.keys()) { this.cache.delete(q); if (++k > 300) break; } }
     const D = new Float64Array(this.n).fill(1e9), H: number[] = [goal], P: number[] = [0]; D[goal] = 0;

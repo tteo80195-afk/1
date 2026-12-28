@@ -38,7 +38,7 @@ export class Space {
   private mark: Int32Array;
   private stamp = 1;
   private buf: Solid[] = [];
-  constructor(public solids: Solid[], public sizeX: number, public sizeZ: number) {
+  constructor(public solids: Solid[], public sizeX: number, public sizeZ: number, public pits: { x0: number; z0: number; x1: number; z1: number }[] = []) {
     this.w = Math.ceil(sizeX / CELL); this.h = Math.ceil(sizeZ / CELL);
     for (let i = 0; i < this.w * this.h; i++) this.cells.push([]);
     let maxId = 0;
@@ -50,6 +50,8 @@ export class Space {
     }
     this.mark = new Int32Array(maxId + 1);
   }
+  /** Ar taškas virš bedugnės. */
+  pit(x: number, z: number) { for (const p of this.pits) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return true; return false; }
   active(s: Solid) { return !s.dead && (s.barrier === undefined || this.barriers); }
 
   /** Kūnai, kurių XZ stačiakampis kertasi su duotuoju. Grąžina bendrą buferį. */
@@ -74,7 +76,7 @@ export class Space {
 
   /** Aukščiausias paviršius po apskritimu, ne aukščiau maxY. */
   floor(x: number, z: number, r: number, maxY: number, skip?: (s: Solid) => boolean) {
-    let y = 0;
+    let y = this.pits.length && this.pit(x, z) ? -40 : 0;
     const q = this.query(x - r, z - r, x + r, z + r);
     for (const s of q) {
       if (skip && skip(s)) continue;
@@ -147,7 +149,7 @@ export class Space {
   rn: V3 = { x: 0, y: 1, z: 0 };
   ray(o: V3, d: V3, L: number, ignoreTemp = false): number {
     let best = L; this.rayHit = null;
-    if (d.y < -1e-6) { const t = -o.y / d.y; if (t >= 0 && t < best) { best = t; this.rn = { x: 0, y: 1, z: 0 }; } }
+    if (d.y < -1e-6) { const t = -o.y / d.y; if (t >= 0 && t < best && !(this.pits.length && this.pit(o.x + d.x * t, o.z + d.z * t))) { best = t; this.rn = { x: 0, y: 1, z: 0 }; } }
     const st = ++this.stamp;
     const test = (s: Solid) => {
       let t0 = 0, t1 = best, nx = 0, ny = 0, nz = 0;

@@ -1,0 +1,319 @@
+{
+ "mačai": 36,
+ "sėkla": 1,
+ "žemėlapiai": [
+  "coast",
+  "ice",
+  "jungle"
+ ],
+ "raundai": 390,
+ "raundoTrukmėS": {
+  "mediana": 31.9,
+  "p10": 21.1,
+  "p90": 53
+ },
+ "pabaiga": {
+  "wipe": 76.4,
+  "hatched": 23.6
+ },
+ "kiaušiniu": 23.6,
+ "vakaraiLaimiRaundų": 46.2,
+ "vakaraiLaimiMačų": 44.4,
+ "pagalŽemėlapį": {
+  "coast": 25,
+  "ice": 58.3,
+  "jungle": 50
+ },
+ "gyvūnai": {
+  "lion": {
+   "vardas": "Liūtas",
+   "mačai": 42,
+   "laimiMačų": 45.2,
+   "laimiRaundų": 46.7,
+   "kd": 0.45,
+   "nukovimaiRaunde": 0.38,
+   "žalaRaunde": 102,
+   "gyvenaS": 19.1,
+   "pirmaAuka": 46.2,
+   "gebėjimai": {
+    "pounce": {
+     "perRaundą": 0.81,
+     "pataiko": 72.4
+    },
+    "roar": {
+     "perRaundą": 0.87,
+     "pataiko": 99
+    },
+    "mane": {
+     "perRaundą": 0.78,
+     "pataiko": 0
+    },
+    "hunt": {
+     "perRaundą": 0.31,
+     "pataiko": 0
+    }
+   }
+  },
+  "cobra": {
+   "vardas": "Kobra",
+   "mačai": 39,
+   "laimiMačų": 53.8,
+   "laimiRaundų": 51.9,
+   "kd": 1.34,
+   "nukovimaiRaunde": 0.84,
+   "žalaRaunde": 199,
+   "gyvenaS": 28.3,
+   "pirmaAuka": 14.4,
+   "gebėjimai": {
+    "pool": {
+     "perRaundą": 1.31,
+     "pataiko": 49.5
+    },
+    "hood": {
+     "perRaundą": 1.21,
+     "pataiko": 86.2
+    },
+    "lunge": {
+     "perRaundą": 0.45,
+     "pataiko": 100
+    },
+    "rain": {
+     "perRaundą": 0.62,
+     "pataiko": 78.4
+    }
+   }
+  },
+  "anaconda": {
+   "vardas": "Anakonda",
+   "mačai": 31,
+   "laimiMačų": 38.7,
+   "laimiRaundų": 47.3,
+   "kd": 0.7,
+   "nukovimaiRaunde": 0.52,
+   "žalaRaunde": 133,
+   "gyvenaS": 24.4,
+   "pirmaAuka": 15.5,
+   "gebėjimai": {
+    "coil": {
+     "perRaundą": 0.95,
+     "pataiko": 71.5
+    },
+    "sweep": {
+     "perRaundą": 0.81,
+     "pataiko": 97
+    },
+    "shed": {
+     "perRaundą": 0.83,
+     "pataiko": 4.8
+    },
+    "knot": {
+     "perRaundą": 0.38,
+     "pataiko": 100
+    }
+   }
+  },
+  "bear": {
+   "vardas": "Poliarinė meška",
+   "mačai": 30,
+   "laimiMačų": 43.3,
+   "laimiRaundų": 48.2,
+   "kd": 1.12,
+   "nukovimaiRaunde": 0.81,
+   "žalaRaunde": 177,
+   "gyvenaS": 24.7,
+   "pirmaAuka": 13.5,
+   "gebėjimai": {
+    "breath": {
+     "perRaundą": 1.06,
+     "pataiko": 98.8
+    },
+    "smash": {
+     "perRaundą": 0.8,
+     "pataiko": 83.5
+    },
+    "blizzard": {
+     "perRaundą": 0.53,
+     "pataiko": 97.7
+    },
+    "icewall": {
+     "perRaundą": 0.09,
+     "pataiko": 0
+    }
+   }
+  },
+  "eagle": {
+   "vardas": "Erelis",
+   "mačai": 36,
+   "laimiMačų": 55.6,
+   "laimiRaundų": 51.3,
+   "kd": 1.59,
+   "nukovimaiRaunde": 0.96,
+   "žalaRaunde": 188,
+   "gyvenaS": 26.8,
+   "pirmaAuka": 12,
+   "gebėjimai": {
+    "keen": {
+     "perRaundą": 1.12,
+     "pataiko": 0
+    },
+    "dive": {
+     "perRaundą": 0.87,
+     "pataiko": 56.3
+    },
+    "gust": {
+     "perRaundą": 0.86,
+     "pataiko": 98.5
+    },
+    "storm": {
+     "perRaundą": 0.59,
+     "pataiko": 0
+    }
+   }
+  },
+  "porcupine": {
+   "vardas": "Dygliuotis",
+   "mačai": 36,
+   "laimiMačų": 44.4,
+   "laimiRaundų": 48.6,
+   "kd": 1.16,
+   "nukovimaiRaunde": 0.78,
+   "žalaRaunde": 170,
+   "gyvenaS": 28.5,
+   "pirmaAuka": 15.3,
+   "gebėjimai": {
+    "snipe": {
+     "perRaundą": 1.35,
+     "pataiko": 50.9
+    },
+    "roll": {
+     "perRaundą": 1.17,
+     "pataiko": 29.4
+    },
+    "trap": {
+     "perRaundą": 1.11,
+     "pataiko": 43
+    },
+    "needles": {
+     "perRaundą": 0.45,
+     "pataiko": 96
+    }
+   }
+  },
+  "rhino": {
+   "vardas": "Raganosis",
+   "mačai": 38,
+   "laimiMačų": 52.6,
+   "laimiRaundų": 51.6,
+   "kd": 0.9,
+   "nukovimaiRaunde": 0.67,
+   "žalaRaunde": 168,
+   "gyvenaS": 23,
+   "pirmaAuka": 26.4,
+   "gebėjimai": {
+    "charge": {
+     "perRaundą": 0.96,
+     "pataiko": 58.4
+    },
+    "hide": {
+     "perRaundą": 0.99,
+     "pataiko": 1.2
+    },
+    "stomp": {
+     "perRaundą": 0.91,
+     "pataiko": 88.2
+    },
+    "stampede": {
+     "perRaundą": 0.45,
+     "pataiko": 91.9
+    }
+   }
+  },
+  "chameleon": {
+   "vardas": "Chameleonas",
+   "mačai": 34,
+   "laimiMačų": 50,
+   "laimiRaundų": 49.7,
+   "kd": 0.56,
+   "nukovimaiRaunde": 0.36,
+   "žalaRaunde": 88,
+   "gyvenaS": 28.9,
+   "pirmaAuka": 14.4,
+   "gebėjimai": {
+    "veil": {
+     "perRaundą": 1.05,
+     "pataiko": 0
+    },
+    "hook": {
+     "perRaundą": 1.08,
+     "pataiko": 89
+    },
+    "burst": {
+     "perRaundą": 1.05,
+     "pataiko": 0
+    },
+    "rainbow": {
+     "perRaundą": 0.31,
+     "pataiko": 0
+    }
+   }
+  },
+  "frog": {
+   "vardas": "Varlė",
+   "mačai": 36,
+   "laimiMačų": 58.3,
+   "laimiRaundų": 53.7,
+   "kd": 1.4,
+   "nukovimaiRaunde": 0.69,
+   "žalaRaunde": 142,
+   "gyvenaS": 30.5,
+   "pirmaAuka": 8.5,
+   "gebėjimai": {
+    "mud": {
+     "perRaundą": 1.41,
+     "pataiko": 4.2
+    },
+    "fog": {
+     "perRaundą": 0.42,
+     "pataiko": 34.1
+    },
+    "pond": {
+     "perRaundą": 1.01,
+     "pataiko": 98.5
+    },
+    "chorus": {
+     "perRaundą": 0.4,
+     "pataiko": 100
+    }
+   }
+  },
+  "mole": {
+   "vardas": "Kurmis",
+   "mačai": 38,
+   "laimiMačų": 55.3,
+   "laimiRaundų": 50.5,
+   "kd": 0.88,
+   "nukovimaiRaunde": 0.6,
+   "žalaRaunde": 127,
+   "gyvenaS": 26.4,
+   "pirmaAuka": 13.4,
+   "gebėjimai": {
+    "burrow": {
+     "perRaundą": 1.08,
+     "pataiko": 49
+    },
+    "mound": {
+     "perRaundą": 1.22,
+     "pataiko": 24.4
+    },
+    "sense": {
+     "perRaundą": 1.12,
+     "pataiko": 10.7
+    },
+    "quake": {
+     "perRaundą": 0.39,
+     "pataiko": 93.3
+    }
+   }
+  }
+ }
+}

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { ANIMALS, type AnimalId } from '../../shared/animals.ts';
+import { CAM } from '../../shared/camera.ts';
 import { Space, type Solid } from '../../shared/collision.ts';
 import { MAPS, type MapDef } from '../../shared/maps/index.ts';
 import { clamp, dirOf, DT, lerp, raySphere, TICK, wrap, yawTo } from '../../shared/math.ts';
 import { aimOrigin, newBody, stepBody, type Body, type Env, type Hooks, type Input } from '../../shared/movement.ts';
 import { F, unpackSelf, type Snap } from '../../shared/protocol.ts';
-import type { Mode, Phase } from '../../shared/world.ts';
+import { RULES, type Mode, type Phase } from '../../shared/world.ts';
 import { SKINS } from '../../shared/skins.ts';
 import type { Audio } from './audio.ts';
 import type { Controls } from './input.ts';
@@ -17,21 +18,23 @@ import { Fx, K } from './render/fx.ts';
 import { MapView } from './render/scene.ts';
 
 export interface Info { id: number; name: string; team: 0 | 1; animal: AnimalId; skin: number; bot: number }
-export interface Ent { info: Info; am: AnimalMesh; anim: Animator; pose: Pose; buf: { k: number; a: number[] }[]; cur: number[]; f: number; seen: boolean; atkT: number; castT: number; deadT: number; flash: number; stepD: number; hurtT: number; k: number; d: number; as: number; money: number; dmg: number; alpha: number }
-export interface Hud { phase: Phase; timer: number; score: [number, number]; attacker: number; round: number; egg: { st: string; by: number; x: number; y: number; z: number; t: number; site: string }; cap: { own: number; prog: number }; blind: number; money: number; fangs: number; armorLvl: number; bought: number; respawn: number; poison: number }
+export interface Ent { info: Info; am: AnimalMesh; anim: Animator; pose: Pose; buf: { k: number; a: number[] }[]; cur: number[]; f: number; seen: boolean; atkT: number; castT: number; deadT: number; flash: number; stepD: number; hurtT: number; k: number; d: number; as: number; drops: number; it: number[]; dmg: number; alpha: number }
+export interface Hud { phase: Phase; timer: number; score: [number, number]; over: boolean; round: number; egg: { st: string; by: number; team: number; warm: [number, number]; x: number; y: number; z: number; t: number; site: string }; cap: { own: number; prog: number }; blind: number; drops: number; it: number[]; prev: number[]; respawn: number; poison: number }
 export type GameEvent = { k: string; [x: string]: unknown };
-const INTERP = 3;
+/** Paskutinis mirties aprašas: kas, kuo ir kiek. */
+export interface Fall { by: number; how: string; back: boolean; n: number; tot: number; left: number; t: number }
 const lerpA = (a: number, b: number, t: number) => a + wrap(b - a) * t;
 
 export class Game {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(settings.fov, 1, 0.08, 420); map: MapDef; space: Space; env: Env; view: MapView; fx: Fx;
   ents = new Map<number, Ent>(); me: number; mode: Mode; code: string; win: number; team: 0 | 1 = 0;
   pred: Body; pending: Input[] = []; seq = 0; acc = 0; private err = new THREE.Vector3(); private off = NaN; renderTick = 0; lastSnap = 0; snaps = 0; corr = 0;
-  hud: Hud = { phase: 'buy', timer: 0, score: [0, 0], attacker: 0, round: 0, egg: { st: 'done', by: -1, x: 0, y: 0, z: 0, t: 0, site: '' }, cap: { own: -1, prog: 0 }, blind: 0, money: 0, fangs: 0, armorLvl: 0, bought: 0, respawn: 0, poison: 0 };
-  onEvent: (e: GameEvent) => void = () => {}; spect = -1; kick = 0; fov = settings.fov; private eggMesh: THREE.Group; private camPos = new THREE.Vector3(); private camY = NaN; private stepT = 0; private tickSec = -1; time = 0; hitT = 9; hitHead = false; hitKill = false; dmgDir: { a: number; t: number }[] = []; nums: { x: number; y: number; z: number; n: number; head: boolean; weak: boolean; t: number; id: number }[] = []; marks: { x: number; y: number; z: number; t: number; id: number }[] = []; wasUlt = false; pubPos = new THREE.Vector3();
+  hud: Hud = { phase: 'buy', timer: 0, score: [0, 0], over: false, round: 0, egg: { st: 'none', by: -1, team: -1, warm: [0, 0], x: 0, y: 0, z: 0, t: 0, site: '' }, cap: { own: -1, prog: 0 }, blind: 0, drops: 0, it: [0, 0, 0], prev: [0, 0, 0], respawn: 0, poison: 0 };
+  interp = 4; private jit = 0; fall: Fall | null = null; scent: number[][] = []; private camYaw = NaN;
+  onEvent: (e: GameEvent) => void = () => {}; spect = -1; kick = 0; fov = settings.fov; private eggMesh: THREE.Group; private camPos = new THREE.Vector3(); private camL = 9; private camY = NaN; private stepT = 0; private tickSec = -1; time = 0; hitT = 9; hitHead = false; hitKill = false; dmgDir: { a: number; t: number }[] = []; nums: { x: number; y: number; z: number; n: number; head: boolean; weak: boolean; t: number; id: number }[] = []; marks: { x: number; y: number; z: number; t: number; id: number }[] = []; wasUlt = false; pubPos = new THREE.Vector3();
   constructor(m: Record<string, unknown>, public net: Net, public ctl: Controls, public audio: Audio, quality: number) {
     this.me = m.you as number; this.mode = m.mode as Mode; this.code = m.code as string; this.win = m.win as number;
-    this.map = MAPS[m.map as string](); this.space = new Space(this.map.solids, this.map.sx, this.map.sz); this.env = { space: this.space, map: this.map, freeze: true };
+    this.map = MAPS[m.map as string](); this.space = new Space(this.map.solids, this.map.sx, this.map.sz, this.map.pits); this.env = { space: this.space, map: this.map, freeze: true };
     this.view = new MapView(this.map, this.space, quality); this.scene.add(this.view.group); this.scene.fog = new THREE.Fog(this.view.theme.fog, ...this.view.theme.fogD); this.fx = new Fx([0.45, 0.8, 1][quality]); this.scene.add(this.fx.g);
     for (const id of m.broken as number[]) this.breakWall(id, true); for (const s of m.ice as Solid[]) this.addIce(s);
     this.pred = newBody('lion'); this.roster(m.p as Info[]);
@@ -41,22 +44,23 @@ export class Game {
   get my() { return this.ents.get(this.me); }
   roster(L: Info[]) {
     const ids = new Set(L.map((p) => p.id)); for (const [id, e] of this.ents) if (!ids.has(id)) { this.scene.remove(e.am.root); this.ents.delete(id); }
-    for (const p of L) { let e = this.ents.get(p.id); if (e && (e.info.animal !== p.animal || e.info.skin !== p.skin)) { this.scene.remove(e.am.root); this.ents.delete(p.id); e = undefined; } if (e) { e.info = p; continue; } const am = makeAnimal(p.animal, p.skin); this.scene.add(am.root); this.ents.set(p.id, { info: p, am, anim: new Animator(am), pose: restPose(), buf: [], cur: [], f: 0, seen: false, atkT: 9, castT: 9, deadT: -1, flash: 0, stepD: 0, hurtT: 9, k: 0, d: 0, as: 0, money: 0, dmg: 0, alpha: 1 }); }
+    for (const p of L) { let e = this.ents.get(p.id); if (e && (e.info.animal !== p.animal || e.info.skin !== p.skin)) { this.scene.remove(e.am.root); this.ents.delete(p.id); e = undefined; } if (e) { e.info = p; continue; } const am = makeAnimal(p.animal, p.skin); this.scene.add(am.root); this.ents.set(p.id, { info: p, am, anim: new Animator(am), pose: restPose(), buf: [], cur: [], f: 0, seen: false, atkT: 9, castT: 9, deadT: -1, flash: 0, stepD: 0, hurtT: 9, k: 0, d: 0, as: 0, drops: 0, it: [0, 0, 0], dmg: 0, alpha: 1 }); }
     const me = L.find((p) => p.id === this.me); if (me) { this.team = me.team; if (this.pred.animal !== me.animal) { const o = this.pred; this.pred = newBody(me.animal); Object.assign(this.pred, { x: o.x, y: o.y, z: o.z, yaw: o.yaw }); } }
     for (const e of this.ents.values()) { const u = e.am.mat.u; if (e.info.id === this.me) { u.rim.value.setHex(0xfff2d8); u.rimP.value = 0.22; } else if (e.info.team === this.team) { u.rim.value.setHex(0x3fe0d0); u.rimP.value = 0.55; } else { u.rim.value.set(settings.enemy); u.rimP.value = 1.25; } }
   }
   // ------------------------------------------------------------ iš serverio
   snap(s: Snap) {
     const now = performance.now() / 1000; this.lastSnap = now; this.snaps++;
-    const o = s.k - now * TICK; if (Number.isNaN(this.off) || Math.abs(o - this.off) > 15) this.off = o; else this.off += (o - this.off) * (o > this.off ? 0.12 : 0.03);
+    const o = s.k - now * TICK; if (Number.isNaN(this.off) || Math.abs(o - this.off) > 30) this.off = o; else this.off += (o - this.off) * (o > this.off ? 0.12 : 0.03); this.jit = Math.max(this.jit * 0.985, Math.abs(o - this.off)); this.interp += (clamp(3 + this.jit * 1.3, this.net.local ? 3 : 4, 8) - this.interp) * 0.05;
     for (const a of s.p) { const e = this.ents.get(a[0]); if (!e) continue; const was = e.f & F.alive; e.f = a[1]; if (a.length > 2) { e.buf.push({ k: s.k, a }); if (e.buf.length > 24) e.buf.shift(); e.seen = true; e.cur = a; } else { e.seen = false; e.buf.length = 0; } if (!was && a[1] & F.alive) { e.deadT = -1; e.buf.splice(0, Math.max(0, e.buf.length - 1)); } }
-    const g = s.g, h = this.hud, ph = h.phase; h.phase = g[0] as Phase; h.timer = g[1] as number; h.score = [g[2] as number, g[3] as number]; h.attacker = g[4] as number; h.round = g[5] as number; h.egg = { st: g[6] as string, by: g[7] as number, x: g[8] as number, y: g[9] as number, z: g[10] as number, t: g[11] as number, site: g[12] as string }; h.cap = { own: g[13] as number, prog: g[14] as number };
+    const g = s.g, h = this.hud, ph = h.phase; h.phase = g[0] as Phase; h.timer = g[1] as number; h.score = [g[2] as number, g[3] as number]; h.over = !!g[4]; h.round = g[5] as number; h.egg = { st: g[6] as string, by: g[7] as number, x: g[8] as number, y: g[9] as number, z: g[10] as number, t: g[11] as number, site: g[12] as string, team: g[15] as number, warm: [g[16] as number, g[17] as number] }; h.cap = { own: g[13] as number, prog: g[14] as number };
     this.env.freeze = h.phase === 'end' || (this.mode === 'classic' && h.phase === 'buy'); this.space.barriers = this.mode === 'classic' && h.phase === 'buy'; this.view.barriers.visible = this.space.barriers;
     if (ph !== 'buy' && h.phase === 'buy') this.resetWalls();
-    if (s.x) [h.blind, h.money, h.fangs, h.armorLvl, h.bought, h.respawn, h.poison] = s.x;
+    if (s.x) { const x = s.x; h.blind = x[0]; h.drops = x[1]; h.it = x.slice(2, 5); h.prev = x.slice(5, 8); h.respawn = x[8]; h.poison = x[9]; }
+    const sc = (s as unknown as { sc?: number[][] }).sc; if (sc) for (const q of sc) if (Math.random() < 0.85) this.fx.p.add({ x: q[0], y: 0.12, z: q[1], vy: 0.25, size: 0.34, grow: 0.3, color: 0xc77dff, a: 0.85 * (1 - q[2] / 6.5), kind: K.dot, add: 0.6, life: 0.6 });
     if (s.me) this.reconcile(s.me, s.a);
     this.fx.syncZones(s.z, this.team, (id) => { const e = this.ents.get(id); return e ? { animal: e.info.animal, skin: e.info.skin } : null; }); this.fx.syncProj(s.j);
-    const st = (s as unknown as { st?: number[][] }).st; if (st) for (const [id, k, d, a, mo, dm] of st) { const e = this.ents.get(id); if (e) { e.k = k; e.d = d; e.as = a; e.money = mo; e.dmg = dm; } }
+    const st = (s as unknown as { st?: number[][] }).st; if (st) for (const [id, k, d, a, mo, dm, i0, i1, i2] of st) { const e = this.ents.get(id); if (e) { e.k = k; e.d = d; e.as = a; e.drops = mo; e.dmg = dm; e.it = [i0, i1, i2]; } }
     if (s.e) for (const e of s.e) this.event(e as GameEvent);
   }
   private reconcile(a: number[], ack: number) {
@@ -81,19 +85,21 @@ export class Game {
         if (n('to') === this.me) { if (!e.dot) { A.play('hurt', null, 0.7); this.fx.shake = Math.max(this.fx.shake, clamp(n('n') / 90, 0.12, 0.5)); } const b = this.ents.get(n('by')); if (b && n('by') !== this.me && b.cur.length) this.dmgDir.push({ a: yawTo(b.cur[2] - this.pred.x, b.cur[4] - this.pred.z), t: 0 }); if (this.dmgDir.length > 6) this.dmgDir.shift(); }
         break;
       }
-      case 'kill': { const q = this.ents.get(n('id')); if (!q) break; q.deadT = 0; q.cur[2] = at.x; q.cur[3] = at.y; q.cur[4] = at.z; const kind = q.info.animal === 'eagle' ? K.feather : ['frog', 'cobra', 'anaconda', 'chameleon'].includes(q.info.animal) ? K.leaf : K.dot; setTimeout(() => this.fx.puff(at.x, at.y, at.z, this.colors(q), kind), 420); A.play('death', at); if (n('by') === this.me && n('id') !== this.me) { A.play('kill', null); this.hitT = 0; this.hitKill = true; this.kick = 1; } if (n('id') === this.me) this.spect = -1; break; }
-      case 'spawn': { const q = this.ents.get(n('id')); if (q) { q.deadT = -1; q.anim.pts = []; } if (n('id') === this.me) { this.err.set(0, 0, 0); this.camY = NaN; this.pending = []; this.spect = -1; } break; }
+      case 'kill': { const q = this.ents.get(n('id')); if (!q) break; q.deadT = 0; q.cur[2] = at.x; q.cur[3] = at.y; q.cur[4] = at.z; const kind = q.info.animal === 'eagle' ? K.feather : ['frog', 'cobra', 'anaconda', 'chameleon'].includes(q.info.animal) ? K.leaf : K.dot; setTimeout(() => this.fx.puff(at.x, at.y, at.z, this.colors(q), kind), 420); A.play('death', at); if (n('by') === this.me && n('id') !== this.me) { A.play('kill', null); this.hitT = 0; this.hitKill = true; this.kick = 1; } if (n('id') === this.me) { this.spect = -1; this.camYaw = this.ctl.yaw; this.fall = { by: n('by'), how: e.how as string, back: !!e.head, n: n('n'), tot: n('tot'), left: n('left'), t: 0 }; } break; }
+      case 'spawn': { const q = this.ents.get(n('id')); if (q) { q.deadT = -1; q.anim.pts = []; } if (n('id') === this.me) { this.err.set(0, 0, 0); this.camY = NaN; this.pending = []; this.spect = -1; this.fall = null; } break; }
       case 'break': this.breakWall(n('id')); break;
       case 'crack': { const s = this.map.solids.find((q) => q.id === n('id')) ?? this.space.dyn.find((q) => q.id === n('id')); if (s) { const p = { x: (s.x0 + s.x1) / 2, y: 1.4, z: (s.z0 + s.z1) / 2 }; A.play(s.kind === 'ice' ? 'ice' : 'crack', p); this.fx.burst(p.x, p.y, p.z, 9, { colors: s.kind === 'ice' ? [0xdff6ff, 0x9fdcff] : [0x8a5a30, 0xb8834e], kind: K.feather, size: 0.2, grav: 9, sp: 4, spread: 0.9, life: 0.7 }); } break; }
       case 'ice': this.addIce(e.s as Solid); break;
       case 'iceEnd': this.space.dyn = this.space.dyn.filter((s) => s.id !== n('id')); this.view.removeIce(n('id')); this.fx.burst(at.x, 1.2, at.z, 40, { colors: [0xdff6ff, 0x9fdcff], kind: K.feather, size: 0.32, grav: 11, sp: 5, spread: 1.6, life: 1 }); A.play('ice', at); break;
       case 'boom': this.fx.burst(at.x, at.y, at.z, 14, { colors: [0xffe45c, 0xffffff], kind: K.feather, sp: 6, size: 0.24, life: 0.35 }); break;
       case 'pop': this.fx.burst(at.x, at.y, at.z, 10, { colors: e.s === 'frog' ? [0x9fe8d0, 0xffffff] : [0x9be03a, 0xd7ff6a], sp: 3.4, size: 0.16, grav: 6, life: 0.4 }); A.play('splat', at, 0.4); break;
-      case 'fx': { const q = this.ents.get(n('id')); if (e.s === 'emerge') { this.fx.emerge(at.x, at.y, at.z); A.play('dig', at); if (q) q.castT = 0; } else if (e.s === 'paint') { this.fx.paint(at.x, at.y, at.z); A.play('splat', at, 1.3); } else if (e.s === 'impact') { this.fx.burst(at.x, at.y, at.z, 22, { colors: [0xffffff, 0xffd27a], kind: K.star, sp: 8, size: 0.32, add: 0.8, life: 0.35 }); this.fx.ring(at.x, at.y - 0.6, at.z, 1.8, 0xffe0a0, 0.3); A.play('boom', at, 0.6); } else { this.fx.emerge(at.x, at.y, at.z); A.play(e.s === 'trap' ? 'atk:porcupine' : 'boom', at, 1.2); } break; }
+      case 'fx': { const q = this.ents.get(n('id')); if (e.s === 'emerge') { this.fx.emerge(at.x, at.y, at.z); A.play('dig', at); if (q) q.castT = 0; } else if (e.s === 'paint') { this.fx.paint(at.x, at.y, at.z); A.play('splat', at, 1.3); } else if (e.s === 'impact') { this.fx.burst(at.x, at.y, at.z, 22, { colors: [0xffffff, 0xffd27a], kind: K.star, sp: 8, size: 0.32, add: 0.8, life: 0.35 }); this.fx.ring(at.x, at.y - 0.6, at.z, 1.8, 0xffe0a0, 0.3); A.play('boom', at, 0.6); } else if (e.s === 'crash') { this.fx.burst(at.x, at.y + 0.8, at.z, 26, { colors: [0xe8dcc0, 0xb9a988], kind: K.smoke, sp: 5, size: 0.6, life: 0.7 }); this.fx.shake = Math.max(this.fx.shake, n('id') === this.me ? 0.6 : 0.15); A.play('crash', at); } else { this.fx.emerge(at.x, at.y, at.z); A.play(e.s === 'trap' ? 'atk:porcupine' : 'boom', at, 1.2); } break; }
       case 'heal': if (n('to') === this.me || n('by') === this.me) { const q = this.ents.get(n('to')); if (q?.cur.length && Math.random() < 0.5) this.fx.burst(q.pose.x, q.pose.y + 0.6, q.pose.z, 3, { color: 0x7dffa8, kind: K.star, sp: 1, up: 2, size: 0.26, add: 1, life: 0.8 }); if (n('n') > 20) A.play('heal', null, 0.8); } break;
       case 'blind': if (n('id') === this.me) A.play('blind', null); break;
       case 'snd': A.play(e.s as string, at, 0.8); break;
-      case 'egg': if (e.s === 'placed') A.play('placed', null); else if (e.s === 'planting' || e.s === 'cooling') A.play(e.s === 'planting' ? 'dig' : 'ice', at, 1.4); else if (e.s === 'hatched') { this.fx.burst(at.x, at.y + 0.7, at.z, 120, { colors: [0xffc04a, 0xfff0b0, 0xff7a2a], kind: K.star, sp: 14, size: 0.5, add: 1, life: 1.2, up: 5 }); this.fx.ring(at.x, at.y, at.z, 16, 0xffb03a, 1); this.fx.shake = 0.7; A.play('boom', at, 2); } break;
+      case 'thud': A.play('thud', at, 0.8); this.fx.burst(at.x, at.y, at.z, 4, { colors: [0xb8834e], sp: 2, size: 0.12, grav: 8, life: 0.4 }); break;
+      case 'over': A.play('over', null, 0.9); break; case 'gift': if (n('to') === this.me || n('id') === this.me) A.play('buy', null); break;
+      case 'egg': if (e.s === 'appear') { A.play('appear', null, 0.8); this.fx.ring(at.x, at.y + 0.1, at.z, 7, 0xffb03a, 0.9); this.fx.burst(at.x, at.y + 0.8, at.z, 50, { colors: [0xffc04a, 0xfff0b0], kind: K.star, sp: 7, size: 0.36, add: 1, life: 0.9, up: 4 }); } else if (e.s === 'placed') A.play(n('team') === this.team ? 'placed' : 'placedBad', null); else if (e.s === 'pick' || e.s === 'loot') A.play(n('team') === this.team ? 'pick' : 'pickBad', null, 0.8); else if (e.s === 'placing' || e.s === 'looting') A.play(e.s === 'placing' ? 'dig' : 'crack', at, 1.4); else if (e.s === 'hatched') { this.fx.burst(at.x, at.y + 0.7, at.z, 120, { colors: [0xffc04a, 0xfff0b0, 0xff7a2a], kind: K.star, sp: 14, size: 0.5, add: 1, life: 1.2, up: 5 }); this.fx.ring(at.x, at.y, at.z, 16, 0xffb03a, 1); this.fx.shake = 0.7; A.play('boom', at, 2); } break;
       case 'live': A.play('live', null, 0.9); break;
       case 'roundEnd': A.play(n('w') === this.team ? 'win' : 'lose', null, 0.7); break;
       case 'end': A.play(n('w') === this.team ? 'win' : 'lose', null, 1); break;
@@ -113,12 +119,14 @@ export class Game {
     land: (v) => { if (v > 5) { this.audio.play('land', null, 0.4); this.fx.dust(this.pred.x, this.pred.y, this.pred.z, 8); this.fx.shake = Math.max(this.fx.shake, Math.min(0.2, v * 0.012)); } }, jump: () => this.audio.play('jump', null, 0.4),
   };
   // ------------------------------------------------------------ kadras
+  private last3: number[][] = [];
   frame(dt: number) {
-    this.time += dt; this.acc = Math.min(this.acc + dt, 0.25); const me = this.my, alive = !!me && !!(me.f & F.alive); this.renderTick = performance.now() / 1000 * TICK + this.off - INTERP;
-    while (this.acc >= DT) { this.acc -= DT; const c = this.ctl.sample(); if (!me) continue; const i: Input = { seq: ++this.seq, ...c, rt: this.renderTick }; if (alive) { stepBody(this.pred, i, this.env, DT, this.hooks); this.pending.push(i); if (this.pending.length > 60) this.pending.shift(); } this.net.send({ t: 'i', i: [[i.seq, i.b, i.mx, i.mz, +i.yaw.toFixed(5), +i.pitch.toFixed(5), +this.renderTick.toFixed(2)]] }); }
+    if (this.fall) this.fall.t += dt;
+    this.time += dt; this.acc = Math.min(this.acc + dt, 0.25); const me = this.my, alive = !!me && !!(me.f & F.alive); this.renderTick = performance.now() / 1000 * TICK + this.off - this.interp;
+    while (this.acc >= DT) { this.acc -= DT; const c = this.ctl.sample(); if (!me) continue; const i: Input = { seq: ++this.seq, ...c, rt: this.renderTick }; if (alive) { stepBody(this.pred, i, this.env, DT, this.hooks); this.pending.push(i); if (this.pending.length > 120) this.pending.shift(); } this.last3.push([i.seq, i.b, i.mx, i.mz, +i.yaw.toFixed(5), +i.pitch.toFixed(5), +this.renderTick.toFixed(2)]); if (this.last3.length > (this.net.local ? 1 : 3)) this.last3.shift(); this.net.send({ t: 'i', i: this.last3 }); }
     this.err.multiplyScalar(Math.exp(-dt * 14)); this.corr *= Math.exp(-dt * 0.6);
     // tarp žingsnių padėtį pratęsiame ta pačia fizika – jokio papildomo vėlavimo
-    let P = this.pred; if (alive) { P = { ...this.pred, ch: [...this.pred.ch], cd: [...this.pred.cd] }; if (this.acc > 0.001) stepBody(P, { seq: 0, b: this.lastHeld(), mx: this.held().mx, mz: this.held().mz, yaw: this.ctl.yaw, pitch: this.ctl.pitch }, this.env, this.acc); }
+    let P = this.pred; if (alive) { P = { ...this.pred, cd: [...this.pred.cd] }; if (this.acc > 0.001) stepBody(P, { seq: 0, b: this.lastHeld(), mx: this.held().mx, mz: this.held().mz, yaw: this.ctl.yaw, pitch: this.ctl.pitch }, this.env, this.acc); }
     for (const e of this.ents.values()) this.entity(e, dt, P, alive);
     this.ambient(dt); this.eggView(dt); this.fx.update(dt, this.map.theme); this.camera(dt, P, alive); this.view.update(this.time, this.cam.position);
     this.hitT += dt; for (const d of this.dmgDir) d.t += dt; this.dmgDir = this.dmgDir.filter((d) => d.t < 1); for (const n of this.nums) n.t += dt; this.nums = this.nums.filter((n) => n.t < 0.9); for (const m of this.marks) m.t += dt; this.marks = this.marks.filter((m) => m.t < 6);
@@ -152,21 +160,21 @@ export class Game {
   }
   private ambient(dt: number) { const c = this.cam.position, th = this.map.theme; if (Math.random() < dt * (th === 'ice' ? 50 : 9) * this.fx.p.density) this.fx.p.add({ x: c.x + (Math.random() - 0.5) * 26, y: c.y + (th === 'ice' ? 4 : Math.random() * 3), z: c.z + (Math.random() - 0.5) * 26, vx: 0.8 + Math.random(), vy: th === 'ice' ? -1.6 : (Math.random() - 0.4) * 0.3, vz: Math.random() * 0.6, size: th === 'ice' ? 0.09 : 0.055, color: th === 'jungle' ? 0xe8ff9a : 0xffffff, a: 0.75, life: 4, add: th === 'ice' ? 0 : 0.5 }); }
   private eggView(dt: number) {
-    const e = this.hud.egg, g = this.eggMesh; g.visible = this.mode === 'classic' && e.st !== 'done' && (e.st !== 'carried' || !!this.ents.get(e.by)?.seen); if (!g.visible) return; const placed = e.st === 'placed';
+    const e = this.hud.egg, g = this.eggMesh; g.visible = this.mode === 'classic' && e.st !== 'done' && e.st !== 'none' && (e.st !== 'carried' || !!this.ents.get(e.by)?.seen); if (!g.visible) return; const placed = e.st === 'placed';
     if (e.st === 'carried') { const q = this.ents.get(e.by)!; g.position.set(q.pose.x - Math.cos(q.pose.yaw) * 0.15, q.pose.y + ANIMALS[q.info.animal].h * q.am.model.scale + (q.info.animal === 'cobra' && q.pose.rear ? 1.1 : 0.35), q.pose.z - Math.sin(q.pose.yaw) * 0.15); g.scale.setScalar(0.42); if (q.info.id === this.me) g.visible = false; } else { g.position.set(e.x, e.y + 0.52, e.z); g.scale.setScalar(1); }
-    const u = placed ? 1 - e.t / 38 : 0, pu = placed ? Math.sin(this.time * (3 + u * 16)) * 0.5 + 0.5 : Math.sin(this.time * 3) * 0.5 + 0.5; ((g.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + pu * (0.5 + u * 1.6); g.children[1].scale.setScalar(1 + pu * (0.25 + u * 0.8)); g.rotation.y += dt * 0.8; if (placed) g.position.x += Math.sin(this.time * 40) * 0.02 * u;
-    if (placed) { const s = e.t < 5 ? 0.25 : e.t < 15 ? 0.5 : 1, k = Math.floor(e.t / s); if (k !== this.tickSec) { this.tickSec = k; this.audio.play('eggTick', { x: e.x, y: e.y, z: e.z }, 1.6); } if (Math.random() < 0.3) this.fx.p.add({ x: e.x + (Math.random() - 0.5), y: e.y + 0.3, z: e.z + (Math.random() - 0.5), vy: 1.4, size: 0.2, color: 0xffb03a, kind: K.star, add: 1, life: 0.9 }); }
+    const u = placed ? clamp(e.warm[e.team] / RULES.warm, 0, 1) : 0, pu = placed ? Math.sin(this.time * (3 + u * 16)) * 0.5 + 0.5 : Math.sin(this.time * 3) * 0.5 + 0.5; ((g.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + pu * (0.5 + u * 1.6); g.children[1].scale.setScalar(1 + pu * (0.25 + u * 0.8)); g.rotation.y += dt * 0.8; if (placed) g.position.x += Math.sin(this.time * 40) * 0.02 * u;
+    if (placed) { const left = RULES.warm - e.warm[e.team], s = left < 4 ? 0.25 : left < 11 ? 0.5 : 1, k = Math.floor(left / s); ((g.children[1] as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setHex(e.team === this.team ? 0x45d6c4 : 0xff5a3c); if (k !== this.tickSec) { this.tickSec = k; this.audio.play('eggTick', { x: e.x, y: e.y, z: e.z }, 1.6); } if (Math.random() < 0.3) this.fx.p.add({ x: e.x + (Math.random() - 0.5), y: e.y + 0.3, z: e.z + (Math.random() - 0.5), vy: 1.4, size: 0.2, color: 0xffb03a, kind: K.star, add: 1, life: 0.9 }); } else ((g.children[1] as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setHex(0xffa030);
   }
   spectList() { return [...this.ents.values()].filter((e) => e.info.team === this.team && e.f & F.alive && e.info.id !== this.me); }
   nextSpect() { const L = this.spectList(); if (!L.length) return; const i = L.findIndex((e) => e.info.id === this.spect); this.spect = L[(i + 1) % L.length].info.id; this.camY = NaN; }
   private camera(dt: number, P: Body, alive: boolean) {
     let o: { x: number; y: number; z: number }, yaw = this.ctl.yaw, pitch = this.ctl.pitch, D = 3.5; const me = this.my;
-    if (alive || !me) { const a = ANIMALS[P.animal]; o = aimOrigin({ ...P, yaw, pitch }, this.space); o.x += this.err.x; o.y += this.err.y; o.z += this.err.z; D = a.r > 0.7 ? 4.5 : a.snake ? 3.1 : 3.6; if (P.roll > 0 || P.dash > 0) D += 0.5; this.pubPos.set(P.x, P.y + a.h * 0.5, P.z); }
-    else { let q = this.ents.get(this.spect); if ((!q || !(q.f & F.alive)) && me.deadT > 1.6) { this.spect = this.spectList()[0]?.info.id ?? -1; q = this.ents.get(this.spect); } const w = q && q.f & F.alive ? q : me; if (w !== me) { yaw = w.pose.yaw; pitch = w.pose.pitch * 0.6 - 0.12; } o = { x: w.pose.x, y: w.pose.y + ANIMALS[w.info.animal].eye + 0.35, z: w.pose.z }; D = 4.6; this.pubPos.set(0, -99, 0); }
+    if (alive || !me) { const a = ANIMALS[P.animal]; o = aimOrigin({ ...P, yaw, pitch }, this.space); o.x += this.err.x; o.y += this.err.y; o.z += this.err.z; D = CAM[P.animal].d; if (P.roll > 0 || P.dash > 0) D += 0.5; this.pubPos.set(P.x, P.y + a.h * 0.5, P.z); }
+    else { let q = this.ents.get(this.spect); if ((!q || !(q.f & F.alive)) && me.deadT > 3) { this.spect = this.spectList()[0]?.info.id ?? -1; q = this.ents.get(this.spect); } const w = q && q.f & F.alive ? q : me, sl = this.fall && this.fall.t < 3 ? this.ents.get(this.fall.by) : null; if (w === me && sl && sl !== me && sl.cur.length) { const y = yawTo(sl.pose.x - me.pose.x, sl.pose.z - me.pose.z); this.camYaw = lerpA(Number.isNaN(this.camYaw) ? y : this.camYaw, y, 1 - Math.exp(-dt * 7)); yaw = this.camYaw; pitch = -0.1; } if (w !== me) { yaw = w.pose.yaw; pitch = w.pose.pitch * 0.6 - 0.12; } o = { x: w.pose.x, y: w.pose.y + ANIMALS[w.info.animal].eye + 0.35, z: w.pose.z }; D = 4.6; this.pubPos.set(0, -99, 0); }
     if (Number.isNaN(this.camY)) this.camY = o.y; this.camY = lerp(this.camY, o.y, 1 - Math.exp(-dt * 22)); if (Math.abs(this.camY - o.y) > 1.2) this.camY = o.y - Math.sign(o.y - this.camY) * 1.2; const oy = this.camY;
-    const d = dirOf(yaw, pitch), hit = this.space.ray({ x: o.x, y: oy, z: o.z }, { x: -d.x, y: -d.y, z: -d.z }, D + 0.3) - 0.3; const L = Math.max(0.25, Math.min(D, hit)); this.camPos.set(o.x - d.x * L, Math.max(0.18, oy - d.y * L), o.z - d.z * L);
+    const d = dirOf(yaw, pitch), hit = this.space.ray({ x: o.x, y: oy, z: o.z }, { x: -d.x, y: -d.y, z: -d.z }, D + 0.3) - 0.3; const L = Math.max(0.25, Math.min(D, hit)); this.camL = L < this.camL ? L : lerp(this.camL, L, 1 - Math.exp(-dt * 9)); const K1 = this.camL; this.camPos.set(o.x - d.x * K1, Math.max(0.18, oy - d.y * K1), o.z - d.z * K1);
     const sh = this.fx.shake * settings.shake, t = this.time * 38; this.cam.position.copy(this.camPos); if (sh > 0.001) { this.cam.position.x += Math.sin(t * 1.3) * sh * 0.13; this.cam.position.y += Math.sin(t * 1.7 + 2) * sh * 0.13; } this.cam.lookAt(this.cam.position.x + d.x, this.cam.position.y + d.y, this.cam.position.z + d.z); this.cam.rotateZ(Math.sin(t) * sh * 0.02);
-    this.kick = Math.max(0, this.kick - dt * 5); const sp = alive ? Math.hypot(P.vx, P.vz) : 0; this.fov = lerp(this.fov, settings.fov + clamp((sp - 6) * 1.6, 0, 12), 1 - Math.exp(-dt * 8)); const fv = this.fov - this.kick * 2.4 * settings.shake; if (Math.abs(this.cam.fov - fv) > 0.02) { this.cam.fov = fv; this.cam.updateProjectionMatrix(); }
+    this.kick = Math.max(0, this.kick - dt * 5); const sp = alive ? Math.hypot(P.vx, P.vz) : 0; this.fov = lerp(this.fov, settings.fov + (alive ? CAM[P.animal].fov : 0) + clamp((sp - 6) * 1.6, 0, 12), 1 - Math.exp(-dt * 8)); const fv = this.fov - this.kick * 2.4 * settings.shake; if (Math.abs(this.cam.fov - fv) > 0.02) { this.cam.fov = fv; this.cam.updateProjectionMatrix(); }
     this.audio.listen(this.cam.position.x, this.cam.position.y, this.cam.position.z, yaw);
   }
 }
