@@ -2,7 +2,7 @@
 
 | Nr. | Sprendimas | Priežastis | Ką atmečiau |
 |---|---|---|---|
-| S1 | Darbinis vardas **NASRAI** (viename faile, lengva pakeisti) | trumpas, lietuviškas, tinka plėšrūnams | vardai, primenantys esamus žaidimus. Prekės ženklo užimtumas **netikrintas** |
+| S1 | Vardas **„Laukinis lizdas“** (Code pasiūlymas, pakeitė mano „Nasrai“) | susietas su tikslu: kiaušinis ir lizdas | vardai, primenantys esamus žaidimus. Prekės ženklo užimtumas **netikrintas** |
 | S2 | Trečio asmens kamera, ne pirmo | žaidėjas turi matyti savo gyvūną; kobros ir meškos judėjimo skirtumo iš akių beveik nesimato | pirmas asmuo; vaizdas iš viršaus (lengvesnis, bet dingsta vertikalumas) |
 | S3 | Artima ir vidutinio nuotolio kova, jokių šaunamųjų ginklų | gyvūnai; tai kartu ir aiškiausias skirtumas nuo šaudyklių | ginklai |
 | S4 | Three.js + TypeScript + Vite, viskas naršyklėje | veikia be diegimo, didelė bendruomenė, 5–10 MB riba įmanoma | Unity WebGL (sunkus krovimas), Babylon (tinka, bet daugiau svorio nei reikia) |
@@ -11,6 +11,9 @@
 | S7 | Kas raundą atgimsta visi, raundo viduje neatgimsta niekas | mirtis turi svorį, todėl kiekvienas judesys tampa sprendimu | nuolatinis atgimimas |
 | S8 | Rungtynės iki 7 laimėtų raundų | apie 12–15 min.: naršyklės žaidimui ilgiau per daug | iki 13 |
 | S9 | Kodas ir sąsaja lietuviškai, visi tekstai viename faile | vėliau pridėti anglų kalbą bus vienas failas | tekstai kode |
+| S11 | Gyvūnų rinkinys iš Code: liūtas, kobra, anakonda, poliarinė meška, erelis, dygliuotis, raganosis, chameleonas, varlė, kurmis | jau parašyti ir veikia; kurmis po žeme yra stipresnė idėja nei mano skunkas. Kengūra, gorila, skunkas lieka vėliau | mano pirmas rinkinys |
+| S12 | „Gintaro širdis“ tampa **Saulės kiaušiniu**, taisyklės žemiau tos pačios | geresnė istorija, taisyklės lieka simetriškos | |
+| S13 | Pašalinti kreditų ekonomiką ir A/B taškus | skaičiai sutapo su Valorant (3000/1900/200/300/9000, šarvai 400/1000): https://www.hotspawn.com/valorant/guide/how-to-manage-the-valorant-economy | palikti ir tik pervadinti |
 | S10 | Botai atlieka balanso matuoklio vaidmenį, bet jų rezultatas nėra tiesa apie žmones | botai per gerai taikosi ir prastai bendradarbiauja | balansuoti vien pagal nuojautą |
 
 ## Pasaulis

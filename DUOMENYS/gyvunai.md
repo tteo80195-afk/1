@@ -1,6 +1,8 @@
 # 10 gyvūnų kortelės
 
-Skaičiai kodui: `gyvunai.json` (šis failas sugeneruotas iš jo). Vienetai: m, s, ms.
+> Rašyta prieš pamatant Code rinkinį. Galioja kaip **judėjimo ir pojūčio taikiniai**; kovos skaičių tiesa yra `shared/animals.ts` ir `balansas.md`.
+
+Duomenys: `gyvunai.json`. Vienetai: m, s, ms.
 
 | Gyvūnas | Vaidmuo | Gyvybės | Spindulys × aukštis | Greitis (sprintas) | Iki 90 % | Stabdymas | Posūkis | Šuolis aukštyn / tolyn | Laipioja | Telpa siaurai |
 |---|---|---|---|---|---|---|---|---|---|---|
