@@ -1,41 +1,44 @@
 # Kas ką įveikia
 
-Laimėtų raundų % tikrame variklyje: **penki vienodi prieš penkis vienodus** (30–47 raundai porai, skaičiai iš `balansas.json`). Tai kraštutinumų ieškiklis, ne tikros rungtynės: taip matosi, kas ką naikina.
+Laimėtų raundų % tikrame žaidime (commit e2b2a95): **penki vienodi prieš penkis vienodus**, trys žemėlapiai, keičiamos pusės, 24–39 raundų porai. Paklaida porai apie ± 15 %, tad skaitytini tik ryškūs skirtumai. Tai kraštutinumų ieškiklis: mišriose komandose visi gyvūnai laimi 45–57 %.
 
 | | Liūtas | Kobra | Anakonda | Meška | Erelis | Dygliuotis | Raganosis | Chameleonas | Varlė | Kurmis | **Vid.** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **Liūtas** | – | 54 | 74 | 86 | 81 | 41 | 14 | 76 | 88 | 86 | **67** |
-| **Kobra** | 46 | – | 73 | 94 | 28 | 88 | 43 | 62 | 0 | 51 | **54** |
-| **Anakonda** | 26 | 27 | – | 23 | 62 | 37 | 6 | 88 | 68 | 45 | **42** |
-| **Meška** | 14 | 6 | 77 | – | 88 | 62 | 3 | 81 | 60 | 91 | **54** |
-| **Erelis** | 19 | 72 | 38 | 12 | – | 43 | 24 | 25 | 61 | 12 | **34** |
-| **Dygliuotis** | 59 | 12 | 63 | 38 | 57 | – | 6 | 9 | 17 | 67 | **36** |
-| **Raganosis** | 86 | 57 | 94 | 97 | 76 | 94 | – | 76 | 66 | 100 | **83** |
-| **Chameleonas** | 24 | 38 | 12 | 19 | 75 | 91 | 24 | – | 68 | 0 | **39** |
-| **Varlė** | 12 | 100 | 32 | 40 | 39 | 83 | 34 | 32 | – | 3 | **42** |
-| **Kurmis** | 14 | 49 | 55 | 9 | 88 | 33 | 0 | 100 | 97 | – | **49** |
+| **Liūtas** | – | 77 | 83 | 77 | 43 | 17 | 42 | 69 | 83 | 38 | **59** |
+| **Kobra** | 23 | – | 53 | 38 | 27 | 86 | 31 | 80 | 0 | 61 | **44** |
+| **Anakonda** | 17 | 47 | – | 25 | 17 | 33 | 44 | 100 | 71 | 29 | **43** |
+| **Meška** | 23 | 62 | 75 | – | 53 | 25 | 8 | 73 | 67 | 37 | **47** |
+| **Erelis** | 57 | 73 | 83 | 47 | – | 63 | 73 | 14 | 77 | 56 | **60** |
+| **Dygliuotis** | 83 | 14 | 67 | 75 | 37 | – | 63 | 17 | 17 | 57 | **48** |
+| **Raganosis** | 58 | 69 | 56 | 92 | 27 | 37 | – | 59 | 62 | 50 | **57** |
+| **Chameleonas** | 31 | 20 | 0 | 27 | 86 | 83 | 41 | – | 69 | 11 | **41** |
+| **Varlė** | 17 | 100 | 29 | 33 | 23 | 83 | 38 | 31 | – | 39 | **44** |
+| **Kurmis** | 62 | 39 | 71 | 63 | 44 | 43 | 50 | 89 | 61 | – | **58** |
 
-## Ką daryti
+## Trumpai: ką rinktis
 
-- **Raganosis 83 %** vienodose komandose: penki taranai išardo bet ką. Taranas turi turėti atsakymą: užmojis ≥ 450 ms, pataikius į sieną 1,2 s apsvaigęs pats.
-- **Kobra prieš varlę 0:100**: varlei nuodai × 0,7, ir ji gydosi. Siūlau 0,85.
-- **Varlė prieš kurmį 3:97, kobra prieš liūtą 46, erelis prieš mešką 12**: erelis turėtų būti atsakas į mešką, dabar yra auka. Jam reikia išlikti ore, kai priešas artimas (botas leidžiasi per žemai).
-- **Raganosis prieš kurmį 100:0**.
-- Tikslas: nė viena pora ne kraštutinesnė nei 85/15 vienodose komandose ir 70/30 mišriose.
+| Gyvūnas | Aiškiai įveikia (≥ 70 %) | Aiškiai pralaimi (≤ 30 %) |
+|---|---|---|
+| **Liūtas** | Anakonda, Varlė, Kobra, Meška | Dygliuotis |
+| **Kobra** | Dygliuotis, Chameleonas | Varlė, Liūtas, Erelis |
+| **Anakonda** | Chameleonas, Varlė | Liūtas, Erelis, Meška, Kurmis |
+| **Meška** | Anakonda, Chameleonas | Raganosis, Liūtas, Dygliuotis |
+| **Erelis** | Anakonda, Varlė, Kobra, Raganosis | Chameleonas |
+| **Dygliuotis** | Liūtas, Meška | Kobra, Chameleonas, Varlė |
+| **Raganosis** | Meška | Erelis |
+| **Chameleonas** | Erelis, Dygliuotis | Anakonda, Kurmis, Kobra, Meška |
+| **Varlė** | Kobra, Dygliuotis | Liūtas, Erelis, Anakonda |
+| **Kurmis** | Chameleonas, Anakonda | – |
 
-## Numatyti ryšiai (kaip turėtų būti)
+## Per kraštutinės poros (≥ 85 %)
 
-| Gyvūnas | Baudžia | Bijo | Kodėl tai jaučiasi teisingai |
-|---|---|---|---|
-| Liūtas | erelis nusileidęs, chameleonas, varlė | dygliuotis, meška | spurtas prieš trapius, dygliai prieš nagus |
-| Kobra | meška, raganosis, anakonda | kurmis, dygliuotis | nuodai prieš daug gyvybių, po žeme jos nemato |
-| Anakonda | liūtas, kurmis, varlė | kobra, erelis | pagauna įšokusį, bet pati nejuda |
-| Meška | dygliuotis, liūtas, sienos | kobra, erelis | nesustabdoma arti, didelis taikinys toli |
-| Erelis | meška, raganosis, anakonda | chameleonas, anakonda po stogu | aukštis prieš lėtus, liežuvis ištraukia iš oro |
-| Dygliuotis | liūtas, kurmis, chameleonas | raganosis, kobra | baudžia prisilietimą, bejėgis prieš buką smūgį |
-| Raganosis | dygliuotis, chameleonas atvirumoje | kobra, erelis, kas pasitraukia į šoną | tiesė prieš judrumą |
-| Chameleonas | erelis, varlė, vieniši | liūto riaumojimas, raganosio trypimas | pasala, kurią išduoda garsas |
-| Varlė | (stiprina savus) | liūtas, chameleonas | gydytoja be palydos žūsta |
-| Kurmis | kobra, varlė, stovintys Lizde | dygliuotis, liūtas, triukšmas | ateina iš po žemių, paviršiuje silpnas |
+- Anakonda prieš Chameleonas: 100 %
+- Varlė prieš Kobra: 100 %
+- Raganosis prieš Meška: 92 %
+- Kurmis prieš Chameleonas: 89 %
+- Kobra prieš Dygliuotis: 86 %
+- Chameleonas prieš Erelis: 86 %
 
-Mano ankstesnė skaičiuotė su kitu gyvūnų rinkiniu liko `gyvunai.md`; ja nebesiremti.
+Vienodose komandose tai leistina kaip ženklas, kad atsakas egzistuoja, bet virš 90 % reiškia „nėra ką daryti“. Šias poras derinti pirmas po atšokio (022).
+
+Kortelės su stiprybėmis ir silpnybėmis: `gyvunai.md`.
