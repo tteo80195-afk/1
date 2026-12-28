@@ -39,7 +39,9 @@ export class Bots {
     if (w.round !== this.round || (w.phase !== this.phase && w.phase === 'buy')) { this.round = w.round; this.newRound(); }
     this.phase = w.phase;
     if (w.tick % ticks(0.1) === 0) this.sense();
-    for (const [id, b] of this.bots) {
+    // eilė kas žingsnį apsiverčia, kad nė viena komanda nebūtų visada pirma
+    const all = [...this.bots]; if (w.tick & 1) all.reverse();
+    for (const [id, b] of all) {
       const p = w.get(id); if (!p) { this.bots.delete(id); continue; }
       if (!p.alive) { w.input(p, noInput(b.yaw, 0)); continue; }
       const i = this.think(p, b); i.rt = w.tick; w.input(p, i);
@@ -99,14 +101,14 @@ export class Bots {
     if (w.mode !== 'classic') { const k = id * 2.4; const rr = ANIMALS[p.animal].ai.far > 5 ? 5.4 : 3.5; return { at: { x: c.x + Math.cos(k) * rr, y: 0, z: c.z + Math.sin(k) * rr }, r: 1.6 }; }
     const mates = w.players.filter((q) => q.alive && q.team === p.team), foes = w.players.reduce((n, q) => n + (q.alive && q.team !== p.team ? 1 : 0), 0);
     const nearest = (x: number, z: number) => { let best = id, bd = 1e9; for (const q of mates) { const d = dist2(q.x, q.z, x, z) / ANIMALS[q.animal].speed - (q.useT > 0 ? 50 : 0) + (q.hp < q.maxHp * 0.3 ? 2 : 0); if (d < bd) { bd = d; best = q.id; } } return best; };
-    const dir = p.team ? -1 : 1, around = (at: V3, r: number, k = slot): V3 => { const a = (k / 5) * Math.PI * 2 + (p.team ? 0.4 : 0); return { x: at.x + Math.cos(a) * r, y: at.y, z: at.z + Math.sin(a) * r }; };
+    const dir = p.team ? -1 : 1, around = (at: V3, r: number, k = slot): V3 => this.pull(p, at, ring(at, r, k)), ring = (at: V3, r: number, k: number): V3 => { const a = (k / 5) * Math.PI * 2 + (p.team ? Math.PI : 0); return { x: at.x + Math.cos(a) * r, y: at.y, z: at.z + Math.sin(a) * r }; };
     // laimime laiku ir likome mažumoje – nebesikišame
     if (!w.over && w.timer < 12 && e.warm[p.team] > e.warm[1 - p.team] + 0.5 && e.st !== 'placed' && mates.length < foes) { const h = w.map.spawns[p.team]; return { at: { x: (h.x0 + h.x1) / 2 + dir * 2, y: 0, z: (h.z0 + h.z1) / 2 }, r: 3 }; }
     if (w.over) return { at: around(c, 3), r: 1.5 };
     const safe = !p.carry && !(e.st === 'placed' && e.team === p.team && this.threat(p.team, e, 14) === 0);
     if (s.back && safe) {
       if (e.st === 'ground' && this.threat(p.team, e, 14) === 0 && nearest(e.x, e.z) === id) return { at: e, r: 0.9, use: true };
-      if (s.save) { const h = w.map.spawns[p.team]; return { at: around({ x: (h.x0 + h.x1) / 2 + dir * 4, y: 0, z: h.z0 + ((h.z1 - h.z0) * ((w.round * 3 + slot) % 5) + 2) / 5 }, 1.5), r: 1.5 }; }
+      if (s.save) { const h = w.map.spawns[p.team]; return { at: around({ x: (h.x0 + h.x1) / 2 + dir * 4, y: 0, z: (h.z0 + h.z1) / 2 + (dir * (h.z1 - h.z0) * (((w.round * 3 + slot) % 5) - 2)) / 5 }, 1.5), r: 1.5 }; }
       const q = w.map.lanes[p.team][1]; return { at: around(q, 2.5), r: 1.5 };
     }
     if (s.cede) { const q = w.map.sites[(w.round + p.team) % 2], H = w.map.hold[q.id]; return { at: H[(slot + w.round) % H.length], r: 1.4 }; }
@@ -115,7 +117,7 @@ export class Bots {
       if (!b.wpDone && (ln !== 1) && dist2(p.x, p.z, wp.x, wp.z) > 5) return { at: wp, r: 3 };
       b.wpDone = true;
       const side = ln === 1 ? 0 : (ln - 1) * 9; // laukiame savo pusėje, kol atsiras kiaušinis
-      if (e.st === 'none') return { at: { x: c.x - dir * (ln === 1 ? 15 + (slot % 3) * 2 : 13), y: 0, z: c.z + side + ((slot * 5) % 3) * 3 - 3 }, r: 1.5 };
+      if (e.st === 'none') return { at: this.pull(p, { x: c.x - dir * 15, y: 0, z: c.z }, { x: c.x - dir * (ln === 1 ? 15 + (slot % 3) * 2 : 13), y: 0, z: c.z + dir * (side + ((slot * 5) % 3) * 3 - 3) }), r: 1.5 };
     }
     if (e.st === 'ground') return nearest(e.x, e.z) === id ? { at: e, r: 0.9, use: true } : { at: around(e, ANIMALS[p.animal].ai.far > 4 ? 7 : 4.5), r: 1.4 };
     const site = (k: string) => w.map.sites.find((q) => q.id === k)!, holds = (k: string) => w.map.hold[k];
@@ -126,9 +128,9 @@ export class Bots {
         s.nest = best; s.nestAt = w.tick;
       }
       const q = site(s.nest);
-      if (k.id === id) return { at: { x: q.x + ((w.round * 3) % 4) - 1.5, y: 0, z: q.z + ((w.round * 5) % 3) - 1 }, r: 0.9, use: true };
+      if (k.id === id) return { at: { x: q.x + dir * (((w.round * 3) % 4) - 1.5), y: 0, z: q.z + dir * (((w.round * 5) % 3) - 1) }, r: 0.9, use: true };
       if (slot % 5 < 2 || dist2(k.x, k.z, q.x, q.z) < 9) { const L = holds(s.nest); return { at: L[(slot * 2 + w.round) % L.length], r: 1.5 }; } // dalis užima Lizdą iš anksto
-      const dx = q.x - k.x, dz = q.z - k.z, l = hypot(dx, dz) || 1, sd = slot % 2 ? 2.5 : -2.5; return { at: { x: k.x + (dx / l) * 4 - (dz / l) * sd, y: k.y, z: k.z + (dz / l) * 4 + (dx / l) * sd }, r: 1.6 }; // palyda
+      const dx = q.x - k.x, dz = q.z - k.z, l = hypot(dx, dz) || 1, sd = slot % 2 ? 2.5 : -2.5; return { at: this.pull(p, k, { x: k.x + (dx / l) * 4 - (dz / l) * sd, y: k.y, z: k.z + (dz / l) * 4 + (dx / l) * sd }), r: 1.6 }; // palyda
     }
     if (e.st === 'placed' && e.team === p.team) {
       const L = holds(e.site); if (slot === 0 || mates.length <= 2) return { at: around(e, 4.5), r: 1.4 };
@@ -143,9 +145,14 @@ export class Bots {
     s.go = 0;
     // priešai neša: persekiojame matomą nešėją arba saugome Lizdus
     const m = s.mem.get(e.by); if (m && w.tick - m.t < 3 * TICK) return { at: { x: m.x + m.vx * 0.7, y: m.y, z: m.z + m.vz * 0.7 }, r: 1 };
-    const L = w.map.sites[slot % 2] ?? w.map.sites[0], H = holds(L.id); return { at: H[(slot + w.round) % H.length], r: 1.5 };
+    const L = w.map.sites[(slot + p.team) % 2] ?? w.map.sites[0], H = holds(L.id); return { at: H[(slot + w.round) % H.length], r: 1.5 };
   }
 
+  /** Taškas aplink ką nors neturi atsidurti sienoje ar už jos: traukiamas link centro, kol tarp jų laisva (kitaip botas apeitų visą namą). */
+  private pull(p: Player, c: V3, at: V3): V3 {
+    const w = this.w, r = ANIMALS[p.animal].r + 0.15, a = { x: c.x, y: c.y + 0.6, z: c.z }; for (const f of [1, 0.75, 0.5, 0.25]) { const x = c.x + (at.x - c.x) * f, z = c.z + (at.z - c.z) * f; const b = { x: x + Math.sign(at.x - c.x) * r, y: a.y, z: z + Math.sign(at.z - c.z) * r }; if (w.space.clear(a, b) && w.map.open[Math.floor(b.z) * w.map.sx + Math.floor(b.x)] && !w.space.pit(x, z)) return { x, y: at.y, z }; }
+    return c;
+  }
   // ------------------------------------------------------------ vienas botas
   private think(p: Player, b: Bot): Input {
     const w = this.w, a = ANIMALS[p.animal], s = this.squads[p.team], sk = b.skill, t = w.tick;
@@ -252,12 +259,13 @@ export class Bots {
       const st = this.steer(p, b, go, stop);
       if (st) {
         const wx = st.x - p.x, wz = st.z - p.z, my = yawTo(wx, wz);
-        if (!q) { const f = b.F && b.goal >= 0 ? b.nav.next(b.nav.node(p.x, p.y, p.z), b.F, w.broken, 9).i : -1; wantYaw = f >= 0 && dist2(b.nav.nx[f], b.nav.nz[f], p.x, p.z) > 1.5 ? yawTo(b.nav.nx[f] - p.x, b.nav.nz[f] - p.z) : my; wantPitch = st.brk ? 0 : 0; turn *= 0.8; }
+        if (!q) { const f = b.F && b.goal >= 0 ? b.nav.next(b.nav.node(p.x, p.y, p.z), b.F, w.broken, 9, p.team === 1).i : -1; wantYaw = f >= 0 && dist2(b.nav.nx[f], b.nav.nz[f], p.x, p.z) > 1.5 ? yawTo(b.nav.nx[f] - p.x, b.nav.nz[f] - p.z) : my; wantPitch = st.brk ? 0 : 0; turn *= 0.8; }
         const rel = wrap(my - b.yaw);
         out.mx = Math.cos(rel); out.mz = Math.sin(rel);
         if (engage && !melee) out.mz += b.strafe * 0.3;
         const near = hypot(wx, wz);
         if (st.up && near < 1.9 && !(a.climb && st.y - p.y > 1.2)) out.b |= B.jump;
+        if (p.climb && !st.up && st.y < p.y - 0.4 && t % 24 === 0) out.b |= B.jump; // netyčia užlipo – atsispiria nuo sienos
         if (a.glide && st.y > p.y + 0.3) out.b |= B.jump;
         if (st.brk) { if (!q) { wantYaw = my; } if (Math.abs(rel) < 0.6) out.b |= B.atk; }
         // sunkieji prieš posūkį pristabdo, varlė sutrumpina šuolį
@@ -286,7 +294,7 @@ export class Bots {
     if (!b.F) return null;
     const n = b.nav.node(p.x, p.y, p.z); if (n < 0) return null;
     if (n === b.goal || b.F[n] > 1e8) return { x: at.x, y: at.y, z: at.z, brk: false, up: at.y > p.y + 0.5 };
-    const k = b.nav.next(n, b.F, w.broken, 4), c = b.nav.pos(k.i); return { ...c, brk: k.brk, up: k.up };
+    const k = b.nav.next(n, b.F, w.broken, 4, p.team === 1), c = b.nav.pos(k.i); return { ...c, brk: k.brk, up: k.up };
   }
 
   /** Lanko kampas mestam gebėjimui. */

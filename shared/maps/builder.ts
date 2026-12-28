@@ -101,6 +101,9 @@ export function fromGrid(o: Opt): MapDef {
     const L: V3[] = []; while (L.length < 6 && c.length) { let b = 0, bw = -1e9; c.forEach((q, i) => { const w = q.w + Math.min(9, ...L.map((l) => Math.hypot(l.x - q.p.x, l.z - q.p.z))) * 1.4; if (w > bw) { bw = w; b = i; } }); L.push(c.splice(b, 1)[0].p); }
     hold[s.id] = L;
   }
-  const lane = [p3(34, 7), p3(30, sz / 2), p3(34, sz - 7)];
+  if (sites.length === 2) hold[sites[1].id] = hold[sites[0].id].map(rot); // pietinis Lizdas – tikslus šiaurinio atspindys
+  // kelio taškas negali atsidurti kliūtyje – tada artimiausias laisvas
+  const at0 = (x: number, z: number) => { for (let d = 0; d < 9; d++) for (const [a, b] of [[d, 0], [-d, 0], [0, d], [0, -d]]) if (free(x + a, z + b, 0.9)) return p3(x + a, z + b); return p3(x, z); };
+  const lane = [at0(34, 7), at0(30, sz / 2), at0(34, sz - 7)];
   return { id: o.id, name: o.name, theme: o.theme, sx, sz, wallH: H, ceil: 5.4, solids, open, sites, spawns, water: rects('~'), grass, pits: rects('X'), hold, lanes: [lane, lane.map(rot).reverse()], centre };
 }

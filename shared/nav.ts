@@ -107,13 +107,14 @@ export class Nav {
     }
     this.cache.set(key, D); return D;
   }
-  /** Kitas taškas link tikslo; žiūri kelis mazgus į priekį. */
-  next(from: number, F: Float32Array, mask: number, ahead = 4): { i: number; brk: boolean; up: boolean } {
+  /** Kitas taškas link tikslo; žiūri kelis mazgus į priekį. flip – briaunos peržiūrimos atvirkščiai, kad rytų komanda iš vienodo ilgio kelių rinktųsi veidrodinį vakarų kelią. */
+  next(from: number, F: Float32Array, mask: number, ahead = 4, flip = false): { i: number; brk: boolean; up: boolean } {
     let i = from, brk = false, up = false;
     for (let s = 0; s < ahead; s++) {
       let b = -1, bd = F[i], bb = 0;
-      for (let e = this.eStart[i]; e < this.eStart[i + 1]; e++) {
-        const j = this.eTo[e], bk = this.eBrk[e]; const shut = bk && !(mask & (1 << (bk - 1))); if (shut && !this.breaker) continue;
+      const E0 = this.eStart[i], E1 = this.eStart[i + 1];
+      for (let h = E0; h < E1; h++) {
+        const e = flip ? E0 + E1 - 1 - h : h, j = this.eTo[e], bk = this.eBrk[e]; const shut = bk && !(mask & (1 << (bk - 1))); if (shut && !this.breaker) continue;
         const v = F[j] + this.eCost[e] * 0.999; if (v < bd + 0.01 && F[j] < F[i]) { bd = v; b = j; bb = shut ? 1 : 0; }
       }
       if (b < 0) break;

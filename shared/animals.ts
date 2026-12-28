@@ -65,7 +65,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     ab: [
       { id: 'pool', name: t('Nuodų bala', 'Venom pool'), desc: t('Išspjauna balą, kuri 6 s nuodija ir lėtina priešus.', 'Lobs a pool that poisons and slows enemies for 6 s.'), cd: 15, cast: 0.3, v: { speed: 17, r: 3, dur: 6, dps: 14, slow: 0.2 } },
       { id: 'lunge', name: t('Dūris', 'Lunge'), desc: t('Staigus dūris pirmyn: įkanda ir stipriai apnuodija.', 'A sudden lunge that bites and heavily poisons.'), cd: 9, v: { speed: 18, time: 0.28, up: 0.6, dmg: 30, poison: 20 } },
-      { id: 'hood', name: t('Gaubto žybsnis', 'Hood flare'), desc: t('Išskleistas gaubtas apakina į kobrą žiūrinčius priešus.', 'The flared hood blinds enemies looking at the cobra.'), cd: 16, cast: 0.25, v: { range: 17, dur: 1.7 } },
+      { id: 'hood', name: t('Gaubto žybsnis', 'Hood flare'), desc: t('Išskleistas gaubtas apakina į kobrą žiūrinčius priešus.', 'The flared hood blinds enemies looking at the cobra.'), cd: 16, cast: 0.25, v: { range: 17, dur: 1.2 } },
       { id: 'rain', name: t('Nuodų lietus', 'Venom rain'), desc: t('Nurodytoje vietoje 5 s lyja nuodais.', 'Venom rains on the targeted area for 5 s.'), cd: 0, cast: 0.5, v: { range: 34, r: 6, dur: 5, dps: 34, slow: 0.25 } },
     ],
     hit: [{ f: 0.25, y: 0.42, r: 0.24, head: true }, { f: -0.2, y: 0.24, r: 0.3 }], snake: 3,
@@ -165,7 +165,7 @@ export const ANIMALS: Record<AnimalId, Animal> = {
     resist: { sonic: 1.2 },
     atk: { kind: 'ray', dmg: 23.11, rate: 0.55, range: 9, pellets: 1, spread: 0, falloff: 9, type: 'blunt', name: t('Liežuvio pliaukštelėjimas', 'Tongue lash') },
     ab: [
-      { id: 'burst', name: t('Spalvų sprogimas', 'Colour burst'), desc: t('Mesta dažų pūslė sprogsta ir apakina.', 'A thrown paint bubble bursts and blinds.'), cd: 15, cast: 0.25, v: { speed: 20, r: 6, dur: 1.6 } },
+      { id: 'burst', name: t('Spalvų sprogimas', 'Colour burst'), desc: t('Mesta dažų pūslė sprogsta ir apakina.', 'A thrown paint bubble bursts and blinds.'), cd: 15, cast: 0.25, v: { speed: 20, r: 6, dur: 1.2 } },
       { id: 'hook', name: t('Liežuvio kablys', 'Tongue hook'), desc: t('Pagauna priešą iki 16 m ir pritraukia.', 'Grabs an enemy up to 16 m away and pulls them in.'), cd: 12, cast: 0.3, v: { range: 16, dmg: 18, pull: 15 } },
       { id: 'veil', name: t('Nematomumas', 'Veil'), desc: t('4 s nematomas net judėdamas. Ataka nutraukia.', 'Invisible for 4 s even while moving. Attacking breaks it.'), cd: 18, v: { dur: 4, haste: 0.15 } },
       { id: 'rainbow', name: t('Vaivorykštė', 'Rainbow'), desc: t('Visa komanda 5 s nematoma, o priešai 1 s apakę.', 'The whole team is invisible for 5 s and enemies in view are blinded for 1 s.'), cd: 0, v: { dur: 5, r: 25, blind: 1 } },

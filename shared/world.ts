@@ -113,7 +113,7 @@ export class World {
     const fresh = newBody(p.animal), ult = p.ult;
     Object.assign(p, fresh);
     p.ult = ult;
-    const fr = i % 2 ? 0.92 : 0.6; p.x = s.x0 + 1 + (s.x1 - s.x0 - 2) * (side === 0 ? fr : 1 - fr); p.z = s.z0 + 1 + ((s.z1 - s.z0 - 2) * (i + 0.5)) / Math.max(1, mates.length);
+    const fr = i % 2 ? 0.92 : 0.6; p.x = s.x0 + 1 + (s.x1 - s.x0 - 2) * (side === 0 ? fr : 1 - fr); { const f = (i + 0.5) / Math.max(1, mates.length); p.z = s.z0 + 1 + (s.z1 - s.z0 - 2) * (side ? 1 - f : f); }
     if (this.mode !== 'classic') { p.x += (this.rnd() - 0.5) * 2; p.z += (this.rnd() - 0.5) * 2; }
     p.y = 0; p.yaw = side === 0 ? 0 : Math.PI; p.ground = true;
     if (!keep) p.it = [0, 0, 0];
@@ -283,7 +283,7 @@ export class World {
     const m = q.maxHp; if (!q.alive || q.hp >= m) return 0;
     const g = Math.min(n, m - q.hp); q.hp += g; return g;
   }
-  private kill(q: Player, by: Player | null, how: string, head: boolean) {
+  private kill(q: Player, by: Player | null, how: string, head: boolean) { q.blindT = 0;
     q.alive = false; q.hp = 0; q.d++; q.useT = 0;
     if (q.coilTo !== -1) this.uncoil(q);
     if (q.coilBy !== -1) { const c = this.get(q.coilBy); if (c) this.uncoil(c); }
@@ -501,7 +501,7 @@ export class World {
     }
   }
   private sonic(q: Player, by: Player, dmg: number) { q.still = 0; q.invisT = 0; this.damage(q, dmg, 'sonic', by, { how: 'roar' }); }
-  blind(q: Player, dur: number, by: Player) { q.blindT = Math.max(q.blindT, dur); this.ev.push({ k: 'blind', id: q.id, by: by.id, t: dur }); }
+  blind(q: Player, dur: number, by: Player) { dur = Math.min(dur, 1.2); q.blindT = Math.max(q.blindT, dur); this.ev.push({ k: 'blind', id: q.id, by: by.id, t: dur }); }
 
   private dashTouch(p: Player) {
     const a = ANIMALS[p.animal], ab = a.ab[1], v = ab.v;

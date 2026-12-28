@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { Bots, SKILLS } from '../shared/bots.ts';
+import { World } from '../shared/world.ts';
 import { Space } from '../shared/collision.ts';
 import { MAP_IDS, MAPS } from '../shared/maps/index.ts';
 import { COAST, ICE, JUNGLE } from '../shared/maps/layouts.ts';
@@ -15,4 +17,18 @@ for (const id of MAP_IDS) describe(id, () => {
     for (const s of m.sites) { expect(D(s.x, s.z), s.id).toBeLessThan(200); expect(m.hold[s.id].length).toBe(6); for (const h of m.hold[s.id]) expect(D(h.x, h.z)).toBeLessThan(250); }
   });
   it('turi laužomų sienų ir du pavadintus Lizdus', () => { expect(m.solids.filter((s) => s.kind === 'break').length).toBeGreaterThanOrEqual(4); expect(m.sites.map((s) => s.name.lt).every((n) => n.length > 5)).toBe(true); });
+});
+
+describe('botų taškai nešališki', () => {
+  for (const id of MAP_IDS) it(`${id}: niekas nelaukia sienoje, o kelio ilgis abiem komandoms vienodas`, () => {
+    // Klaida, dėl kurios vakarai „Gintaro įlankoje“ laimėdavo tik 32 % rungtynių: laukimo taškas buvo sienos viduje ir viena pusė apeidavo visą namą.
+    for (const a of ['chameleon', 'eagle', 'bear', 'frog'] as const) {
+      const w = new World({ map: id, seed: 4, win: 7, buyTime: 0.1, history: false, mode: 'classic' }), b = new Bots(w, 9), m = w.map; for (const t of [0, 1] as const) for (let i = 0; i < 5; i++) b.addBot(w.add(-100 - t * 5 - i, a, t, a, 0, true), SKILLS[1]); w.start();
+      for (let k = 0; k < 60; k++) { b.update(); w.step(); }
+      for (const t of [0, 1] as const) { const q = b.squads[t]; q.back = q.cede = false; w.players.filter((p) => p.team === t).forEach((p, i) => { q.slot.set(p.id, i); q.lane.set(p.id, [1, 1, 1, 0, 2][i]); }); }
+      const plan = b as unknown as { objective(p: unknown, b: unknown): { at: { x: number; y: number; z: number } }; bots: Map<number, { wpDone: boolean; nav: { node(x: number, y: number, z: number): number; field(g: number, m: number): Float32Array } }> };
+      const len = w.players.map((p) => { const B = plan.bots.get(p.id)!; B.wpDone = true; const S = w.map.spawns[p.team], g = plan.objective(p, B).at, F = B.nav.field(B.nav.node(g.x, g.y, g.z), 0), sx = (S.x0 + S.x1) / 2, sz = (S.z0 + S.z1) / 2; expect(m.open[Math.floor(g.z) * m.sx + Math.floor(g.x)], `${a} ${g.x},${g.z}`).toBe(1); return F[B.nav.node(sx, 0, sz)]; });
+      for (let i = 0; i < 5; i++) expect(Math.abs(len[i] - len[i + 5]), `${a} vieta ${i}: ${len[i].toFixed(0)} ir ${len[i + 5].toFixed(0)} m`).toBeLessThan(4);
+    }
+  }, 30000);
 });
