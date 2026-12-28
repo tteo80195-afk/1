@@ -1,8 +1,10 @@
-import { ANIMAL_IDS, type AnimalId } from '../shared/animals.ts';
+import { ANIMAL_IDS, ANIMALS, type AnimalId } from '../shared/animals.ts';
 import { Bots, SKILLS } from '../shared/bots.ts';
 import { rng, TICK } from '../shared/math.ts';
 import { RULES, World, type Mode } from '../shared/world.ts';
 
+if (process.env.GYDO) RULES.nest = +process.env.GYDO;
+if (process.env.HP) for (const a of ANIMAL_IDS) ANIMALS[a].hp = Math.round(ANIMALS[a].hp * +process.env.HP);
 if (process.env.SILTA) RULES.warm = +process.env.SILTA; // bandymui: SILTA=20 npm run sim
 
 export interface Result { win: number; score: [number, number]; teams: [AnimalId[], AnimalId[]]; rounds: { win: number; why: string; t: number; warm: [number, number] }[]; ticks: number; plants: number; map: string; stats: { a: AnimalId; k: number; d: number; as: number; dmg: number; life: number; first: number; ab: Record<string, [number, number]> }[]; time: number }

@@ -28,7 +28,7 @@ export interface Zone { id: number; kind: string; by: number; team: number; x: n
 export interface Egg { st: 'none' | 'carried' | 'ground' | 'placed' | 'done'; by: number; team: number; warm: [number, number]; x: number; y: number; z: number; t: number; site: string }
 export type Ev = { k: string; [x: string]: unknown };
 
-export const RULES = { prep: 15, firstPrep: 20, live: 90, eggAt: 10, pick: 1, place: 2, loot: 3, warm: 20, over: 20, drain: 0.03, post: 5, win: 7, quickTime: 420, quickRespawn: 4 };
+export const RULES = { prep: 15, firstPrep: 20, live: 90, eggAt: 10, pick: 1, place: 2, loot: 3, warm: 20, nest: 4, over: 20, drain: 0.03, post: 5, win: 7, quickTime: 420, quickRespawn: 4 };
 export const REWIND = 0.15; // delsos kompensacijos riba (s)
 const HIST = 40, HW = 14;
 
@@ -752,7 +752,7 @@ export class World {
       if (e.st === 'none') { e.t -= DT; if (e.t <= 0) { e.st = 'ground'; e.t = 0; this.ev.push({ k: 'egg', s: 'appear', x: e.x, y: e.y, z: e.z }); } }
       if (e.st === 'carried') { const c = this.get(e.by); if (c) { e.x = c.x; e.y = c.y; e.z = c.z; if (this.tick % ticks(1) === 0) this.sound(c, 'beat', 20); } }
       if (e.st === 'placed') {
-        e.warm[e.team] += DT;
+        e.warm[e.team] += DT; for (const q of this.players) if (q.alive && q.team === e.team && dist2(q.x, q.z, e.x, e.z) < 7) this.heal(q, RULES.nest * DT); // šiltas Lizdas gydo sergėtojus
         if (e.warm[e.team] >= RULES.warm) { this.ev.push({ k: 'egg', s: 'hatched', x: e.x, y: e.y, z: e.z }); e.st = 'done'; return this.endRound(e.team as 0 | 1, 'hatched'); }
       }
       const al = [0, 0]; for (const p of this.players) if (p.alive) al[p.team]++;

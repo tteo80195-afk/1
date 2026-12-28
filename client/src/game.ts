@@ -63,12 +63,13 @@ export class Game {
     if (s.x) { const x = s.x; h.blind = x[0]; h.drops = x[1]; h.it = x.slice(2, 5); h.prev = x.slice(5, 8); h.respawn = x[8]; h.poison = x[9]; }
     const sc = (s as unknown as { sc?: number[][] }).sc; if (sc) for (const q of sc) if (Math.random() < 0.85) this.fx.p.add({ x: q[0], y: 0.12, z: q[1], vy: 0.25, size: 0.34, grow: 0.3, color: 0xc77dff, a: 0.85 * (1 - q[2] / 6.5), kind: K.dot, add: 0.6, life: 0.6 });
     { const ls = (s as unknown as { ls?: number[] }).ls; if (ls) this.lesson = ls; }
-    if (s.me) this.reconcile(s.me, s.a);
+    if (s.me) this.reconcile(s.me, s.a, !!s.e?.some((e) => e.k === 'spawn' && e.id === this.me));
     this.fx.syncZones(s.z, this.team, (id) => { const e = this.ents.get(id); return e ? { animal: e.info.animal, skin: e.info.skin } : null; }); this.fx.syncProj(s.j);
     const st = (s as unknown as { st?: number[][] }).st; if (st) for (const [id, k, d, a, mo, dm, i0, i1, i2] of st) { const e = this.ents.get(id); if (e) { e.k = k; e.d = d; e.as = a; e.drops = mo; e.dmg = dm; e.it = [i0, i1, i2]; } }
     if (s.e) for (const e of s.e) this.event(e as GameEvent);
   }
-  private reconcile(a: number[], ack: number) {
+  private reconcile(a: number[], ack: number, born = false) {
+    if (born) { unpackSelf(a, this.pred); this.pending = []; this.err.set(0, 0, 0); this.camY = NaN; return; } // atgimimas – ne paklaida
     const p = this.pred, ox = p.x, oy = p.y, oz = p.z; this.pending = this.pending.filter((i) => i.seq > ack);
     const yaw = p.yaw, pitch = p.pitch; unpackSelf(a, p); for (const i of this.pending) stepBody(p, i, this.env, DT); if (!this.pending.length) { p.yaw = yaw; p.pitch = pitch; }
     const ex = ox - p.x, ey = oy - p.y, ez = oz - p.z, d = Math.hypot(ex, ey, ez); this.fixes.push(d); if (this.fixes.length > 3000) this.fixes.shift(); if (d > 0.01) this.corr = Math.max(this.corr * 0.98, d); if (d > 5) { this.err.set(0, 0, 0); this.camY = NaN; } else if (d > 0.002) this.err.add(new THREE.Vector3(ex, ey, ez)); if (this.err.length() > 3) this.err.setLength(3);
@@ -172,7 +173,7 @@ export class Game {
     }
     p.stun = !!(e.f & F.stun); p.use = !!(e.f & F.use); p.coil = !!(e.f & F.coil); p.dead = e.f & F.alive ? -1 : e.deadT < 0 ? 9 : e.deadT; p.atk = e.atkT < 0 ? e.atkT : Math.max(0, e.atkT - e.lag); p.cast = Math.max(0, e.castT - e.lag);
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw); p.fwd = vx * c + vz * s; p.side = -vx * s + vz * c;
-    const m = e.am.mat; let al = 1; const inv = !!(e.f & (F.invis | F.camo)); if (inv) al = self ? 0.4 : e.info.team === this.team ? 0.4 : 0.09; e.alpha = lerp(e.alpha, al, 1 - Math.exp(-dt * 8)); let A = e.alpha; if (self && alive) { const d = this.cam.position.distanceTo(this.pubPos); A *= clamp((d - 0.7) / 1.1, 0.08, 1); }
+    const m = e.am.mat; let al = 1; const inv = !!(e.f & (F.invis | F.camo)); if (inv) al = self ? 0.4 : e.info.team === this.team ? 0.4 : 0.09; e.alpha = lerp(e.alpha, al, 1 - Math.exp(-dt * 8)); let A = e.alpha; if (self && alive) { const d = this.cam.position.distanceTo(this.pubPos); A *= clamp((d - 1.15) / 0.9, 0.06, 1); }
     const tr = A < 0.97; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = A; m.depthWrite = A > 0.5; e.am.mesh.castShadow = A > 0.35;
     m.u.flash.value = !settings.flash ? 0 : e.flash > 0.5 ? 0.95 : e.flash * 0.9; const cold = e.f & F.slow, poi = e.f & F.poison, gu = e.f & F.guard; m.u.tintA.value = lerp(m.u.tintA.value, gu ? 0.3 : poi ? 0.35 : cold ? 0.25 : 0, 0.15); if (gu || poi || cold) m.u.tint.value.setHex(gu ? 0xffc04a : poi ? 0x8ed13a : 0x8fd8ff);
     const vis = e.seen || (e.deadT >= 0 && e.deadT < 1); if (vis) e.anim.update(p, adt); if (e.tellT > 0) { e.tellT -= dt; const u = Math.min(1, (1.1 - e.tellT) * 2.2); e.am.root.rotateZ(u * 0.62); e.am.root.position.y += u * 0.55; } e.am.root.visible = vis && e.am.root.visible; if (vis && !(p.dead > 0.9)) e.am.root.visible = true;

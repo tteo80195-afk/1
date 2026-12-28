@@ -341,7 +341,7 @@ export class Bots {
         if (can(2) && hp < 0.6) return use(2); if (can(0) && D < 3.6 && p.coilTo === -1) return use(0); break;
       case 'bear':
         if (can(3) && (near >= 2 || D < 6)) return use(3); if (can(2) && D < 7.5 && off < 0.4) return use(2); if (can(1) && D > 2.8 && D < 6.6 && al && level) return use(1, 0);
-        if (can(0) && D > 7 && hp < 0.75 && al && (ANIMALS[q.animal].atk.kind !== 'melee' || hp < 0.35)) return use(0); break;
+        if (can(0) && D > 5.5 && al && ((ANIMALS[q.animal].atk.kind !== 'melee' && D > 7) || hp < 0.4 || p.carry)) return use(0); break;
       case 'eagle':
         if (can(3) && D < 24) return use(3); if (can(0) && D < 6 && off < 0.6) return use(0); if (can(1) && D > 3 && D < 8.5 && al && (q.hp < 55 || hp > 0.7)) return use(1, clamp(Math.atan2(dy + 0.2 - a.h * 0.5, D), -1, 0.5));
         if (can(2) && this.rnd() < 0.2) return use(2); break;
@@ -373,6 +373,7 @@ export class Bots {
       case 'frog': if (can(1) && w.players.some((m) => m.alive && m.team === p.team && m.hp < m.maxHp * 0.75 && dist2(m.x, m.z, p.x, p.z) < 4)) return use(1);
         if (can(0) && siteNear && p.team === w.egg.team && md < 24) { b.castPitch = 0.1; return use(0); } break;
       case 'rhino': if (can(2) && md < 14) return use(2); break;
+      case 'bear': if (can(0) && holding && w.egg.st === 'placed' && w.egg.team === p.team && md < 24 && md > 8) return use(0); break; // užtveria priėjimą prie Lizdo
     }
   }
 }

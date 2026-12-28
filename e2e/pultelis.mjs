@@ -1,0 +1,9 @@
+// Dirbtinis žaidimų pultelis: judėjimas, žvilgsnis, puolimas, atšokis ir pauzė. node e2e/pultelis.mjs
+import { launch, page } from './lib.mjs';
+const URL0 = process.env.URL0 ?? 'http://localhost:5173/', b = await launch(), p = await page(b, URL0, { w: 640, h: 400 }), ok = {};
+await p.evaluate(() => { window.P = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0 })) }; navigator.getGamepads = () => [P]; });
+await p.waitForSelector('[data-go=range]'); await p.click('[data-go=range]'); await p.waitForFunction(() => __ui.game?.my && __ui.game.my.f & 1); await p.waitForTimeout(600);
+const G = (f, a) => p.evaluate(f, a), st = () => G(() => { const g = __ui.game; return { x: g.pred.x, z: g.pred.z, yaw: g.ctl.yaw, hop: g.pred.hopCd, atk: g.pred.atkCd, pause: !!document.querySelector('.pause') }; }), hold = async (f, ms) => { await G(f); await p.waitForTimeout(ms); };
+const a = await st(); await hold(() => { P.axes[1] = -1; }, 700); const c = await st(); ok.eina = Math.hypot(c.x - a.x, c.z - a.z) > 1; await hold(() => { P.axes[1] = 0; P.axes[2] = 0.9; }, 500); const d = await st(); ok.ziuri = Math.abs(d.yaw - c.yaw) > 0.3;
+await hold(() => { P.axes[2] = 0; P.buttons[7].value = 1; }, 250); ok.puola = await G(() => __ui.game.my.atkT < 2); await hold(() => { P.buttons[7].value = 0; }, 700); await hold(() => { P.buttons[1].value = 1; }, 250); ok.atsoka = (await st()).hop > 2; await hold(() => { P.buttons[1].value = 0; P.buttons[9].value = 1; }, 300); ok.pauze = (await st()).pause; await hold(() => { P.buttons[9].value = 0; }, 200); await hold(() => { P.buttons[9].value = 1; }, 300); ok.testi = !(await st()).pause;
+console.log(JSON.stringify(ok), 'klaidos', p.errors.length, p.errors[0] ?? ''); await b.close(); if (Object.values(ok).includes(false) || p.errors.length) process.exit(1);
