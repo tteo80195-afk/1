@@ -147,13 +147,13 @@ function chameleon(s: Skin): Model {
 }
 // ---------------------------------------------------------------- gyvatės
 function snake(s: Skin, cobra: boolean): Model {
-  const r = new Rig(), N = cobra ? 14 : 18, len = cobra ? 2.9 : 4.6, seg = len / (N - 1), R = cobra ? 0.105 : 0.28, Y = cobra ? 0.12 : 0.29;
+  const r = new Rig(), N = cobra ? 14 : 18, len = cobra ? 2.9 : 4.6, seg = len / (N - 1), R = cobra ? 0.105 : 0.37, Y = cobra ? 0.12 : 0.36;
   for (let i = 0; i < N; i++) r.bone('s' + i, null, [-i * seg, Y, 0]);
   r.bone('jaw', 's0', [0.03, Y - R * 0.3, 0]);
   const S: Sec[] = [];
   for (let i = 0; i < N; i++) { const u = i / (N - 1); let w = R * (cobra ? 1 : 1) * Math.pow(Math.sin(Math.min(1, u * 0.86 + 0.2) * Math.PI), 0.62); if (i < 2) w = R * (cobra ? 0.75 : 0.7); if (i === N - 1) w = 0.012; S.push(sec(-i * seg, Y, w, w * (cobra && i > 0 && i < 4 ? 1.25 : 1), 's' + i)); }
   r.loft(S, { n: 12, belly: -0.45, smooth: 3 });
-  const H = cobra ? 1 : 1.95, y = Y + 0.015;
+  const H = cobra ? 1 : 2.35, y = Y + 0.015;
   r.loft([sec(-0.05 * H, y, 0.075 * H, 0.085 * H, 's0'), sec(0.05 * H, y + 0.012, 0.09 * H, 0.115 * H, 's0'), sec(0.17 * H, y, 0.07 * H, 0.09 * H, 's0'), sec(0.28 * H, y - 0.015, 0.042 * H, 0.06 * H, 's0'), sec(0.32 * H, y - 0.02, 0.02 * H, 0.035 * H, 's0')], { n: 12 });
   r.loft([sec(0.0, y - 0.055 * H, 0.03 * H, 0.085 * H, 'jaw', 'belly'), sec(0.15 * H, y - 0.06 * H, 0.026 * H, 0.07 * H, 'jaw', 'belly'), sec(0.29 * H, y - 0.045 * H, 0.012 * H, 0.03 * H, 'jaw', 'belly')], { n: 8 });
   both((q) => { r.ball([0.13 * H, y + 0.045 * H, q * 0.075 * H], [0.03 * H, 0.03 * H, 0.022 * H], 's0', 'eye', 8); r.ball([0.137 * H, y + 0.045 * H, q * 0.09 * H], [0.009 * H, 0.024 * H, 0.012 * H], 's0', 'pupil', 5); r.cone([0.25 * H, y - 0.03 * H, q * 0.032 * H], [0.24 * H, y - 0.1 * H, q * 0.032 * H], 0.009 * H, 's0', 'white', 4); r.ball([0.3 * H, y + 0.005, q * 0.022 * H], [0.007, 0.007, 0.006], 's0', 'pupil', 4); });
@@ -161,7 +161,7 @@ function snake(s: Skin, cobra: boolean): Model {
     r.loft([sec(-0.02, Y, 0.05, 0.07, 's0'), sec(-seg * 0.6, Y - 0.02, 0.1, 0.21, ['s0', 's1', 0.7]), sec(-seg * 1.35, Y - 0.035, 0.15, 0.29, 's1'), sec(-seg * 2.2, Y - 0.02, 0.12, 0.23, 's2'), sec(-seg * 3.1, Y, 0.08, 0.11, 's3')], { n: 14, belly: -0.2, smooth: 3 });
     both((q) => { const g = new THREE.TorusGeometry(0.05, 0.014, 5, 12); g.rotateX(Math.PI / 2); g.translate(-seg * 1.35, Y + 0.115, q * 0.12); r.geo(g, 's1', 'accent'); r.ball([-seg * 1.35, Y + 0.112, q * 0.12], [0.022, 0.012, 0.022], 's1', 'dark', 6); });
   } else for (let i = 1; i < N - 3; i++) both((q) => { const u = (i + 0.4) / (N - 1), w = R * Math.pow(Math.sin(Math.min(1, u * 0.86 + 0.2) * Math.PI), 0.62), k = w / R; r.ball([-i * seg - seg * 0.4, Y + w * 0.74, q * w * 0.5], [0.075 * k, 0.03 * k, 0.05 * k], 's' + i, i % 2 ? 'dark' : 'accent', 6); });
-  accessory(r, s, { head: [0.05 * H, y + 0.02, 0], hr: 0.1 * H, neck: [-seg * (cobra ? 0.15 : 0.6), Y, 0], nr: cobra ? 0.1 : 0.25, back: [-seg * 3, Y, 0], br: R, hb: 's0', nb: cobra ? 's0' : 's1', bb: 's3' });
+  accessory(r, s, { head: [0.05 * H, y + 0.02, 0], hr: 0.1 * H, neck: [-seg * (cobra ? 0.15 : 0.6), Y, 0], nr: cobra ? 0.1 : 0.33, back: [-seg * 3, Y, 0], br: R, hb: 's0', nb: cobra ? 's0' : 's1', bb: 's3' });
   return { rig: r, kind: 'snake', snake: { n: N, seg }, muzzle: [0.35, 0.3, 0], scale: cobra ? 1.25 : 1.1, height: 0.8 };
 }
 // ---------------------------------------------------------------- erelis

@@ -16,7 +16,7 @@ export interface Player extends Body {
   drops: number; it: [number, number, number]; prev: [number, number, number]; maxHp: number; hurtT: number; // hurtT – laikas nuo paskutinės žalos
   k: number; d: number; a: number; dmgDone: number; plants: number; steals: number;
   useT: number; swingK: number; respawn: number; shotT: number; noise: number;
-  dashHit: number[]; sph: number[]; trail: V3[]; hist: Float32Array; hurt: Map<number, number>; hurtBy: Map<number, number>;
+  next?: { a: AnimalId; skin: number }; dashHit: number[]; sph: number[]; trail: V3[]; hist: Float32Array; hurt: Map<number, number>; hurtBy: Map<number, number>;
   rt: number; // kurią serverio akimirką matė žaidėjas (delsos kompensacija)
   tookTotal: number;
 }
@@ -84,7 +84,7 @@ export class World {
   enemies(t: number) { return this.players.filter((p) => p.alive && p.team !== t); }
 
   /** Pamoka: raundų taisyklės išjungtos, viską veda scenarijus. */
-  script = false;
+  script = false; recast = false;
   start() {
     if (this.mode === 'classic') this.newRound(true);
     else {
@@ -111,7 +111,10 @@ export class World {
     p.maxHp = m; p.hp = m * f; p.armor = p.it[0] === 2 ? 25 : 0; p.cdm = p.it[2] === 1 ? 0.9 : 1;
   }
 
+  /** Keičiant gyvūną ankstesnio gyvūno zonos ir šūviai dingsta. */
+  clearOf(p: Player) { for (const z of this.zones) if (z.by === p.id) this.endZone(z); this.zones = this.zones.filter((z) => z.by !== p.id); this.proj = this.proj.filter((q) => q.by !== p.id); }
   spawn(p: Player) {
+    if (p.next) { if (p.next.a !== p.animal) { this.clearOf(p); p.animal = p.next.a; p.ult = 0; } p.skin = p.next.skin; p.next = undefined; this.recast = true; }
     const a = ANIMALS[p.animal], keep = p.alive && this.mode === 'classic';
     const side = p.team;
     const s: Rect = this.map.spawns[side];
@@ -158,6 +161,7 @@ export class World {
   gift(p: Player, to: Player, id: string) {
     const i = ITEMS.find((q) => q.id === id);
     if (!i || p === to || p.team !== to.team || !to.alive || this.phase !== 'buy' || this.mode !== 'classic' || p.drops < i.cost || to.it[i.slot] >= i.lvl) return false;
+    const old = to.it[i.slot] !== to.prev[i.slot] ? ITEMS.find((q) => q.slot === i.slot && q.lvl === to.it[i.slot]) : undefined; if (old) to.drops += old.cost; // šį raundą pirktą silpnesnį priedą grąžiname
     p.drops -= i.cost; to.it[i.slot] = i.lvl; to.prev[i.slot] = i.lvl; this.equip(to); this.ev.push({ k: 'gift', id: p.id, to: to.id, it: id }); return true;
   }
   /** „Pirk už mane“: protingas rinkinys pagal gyvūną. */
@@ -207,16 +211,18 @@ export class World {
     return out;
   }
   private tb = new Float64Array(9);
+  /** Kobra visada rodoma iškelta galva, tad ten turi būti ir pataikymo sfera. */
+  private up(p: Player) { return !!ANIMALS[p.animal].rear && !p.climb; }
   spheres(p: Player) {
     let tr: Float64Array | null = null;
     if (p.trail.length) { tr = this.tb; for (let k = 0; k < 3; k++) { tr[k * 3] = p.trail[k].x; tr[k * 3 + 1] = p.trail[k].y; tr[k * 3 + 2] = p.trail[k].z; } }
     if (p.burrow > 0) { p.sph.length = 0; return p.sph; }
-    return this.build(p.sph, p.animal, p.x, p.y, p.z, p.yaw, p.rear > 0, p.roll > 0, tr);
+    return this.build(p.sph, p.animal, p.x, p.y, p.z, p.yaw, this.up(p), p.roll > 0, tr);
   }
   private record(p: Player, t: number) {
     const o = (((t % HIST) + HIST) % HIST) * HW, h = p.hist;
     h[o] = p.x; h[o + 1] = p.y; h[o + 2] = p.z; h[o + 3] = p.yaw;
-    h[o + 4] = p.burrow > 0 ? 3 : p.roll > 0 ? 2 : p.rear > 0 ? 1 : 0;
+    h[o + 4] = p.burrow > 0 ? 3 : p.roll > 0 ? 2 : this.up(p) ? 1 : 0;
     for (let k = 0; k < 3 && k < p.trail.length; k++) { h[o + 5 + k * 3] = p.trail[k].x; h[o + 6 + k * 3] = p.trail[k].y; h[o + 7 + k * 3] = p.trail[k].z; }
   }
   private tmp: number[] = [];
@@ -306,9 +312,10 @@ export class World {
     this.ev.push({ k: 'kill', id: q.id, by: by?.id ?? -1, how, n: Math.round(by ? q.hurtBy.get(by.id) ?? 0 : 0), tot: Math.round(tot), left: by ? Math.ceil(by.hp) : 0, head: head ? 1 : 0, as, x: q.x, y: q.y, z: q.z });
   }
   dropEgg(p: Player) {
-    this.egg = { st: 'ground', by: -1, team: -1, warm: this.egg.warm, x: p.x, y: this.space.floor(p.x, p.z, 0.3, p.y + 0.3), z: p.z, t: 0, site: '' };
+    let { x, z } = p, y = this.space.floor(x, z, 0.3, p.y + 0.3); if (y < -1) ({ x, y, z } = this.map.centre); // iš bedugnės kiaušinis grįžta į centrą
+    this.egg = { st: 'ground', by: -1, team: -1, warm: this.egg.warm, x, y, z, t: 0, site: '' };
     p.useT = 0; p.carry = false;
-    this.ev.push({ k: 'egg', s: 'drop', x: p.x, y: p.y, z: p.z });
+    this.ev.push({ k: 'egg', s: 'drop', x, y, z });
   }
   slow(q: Player, amt: number, dur: number) { if (q.slowT <= 0 || amt >= q.slowA) { q.slowA = amt; q.slowT = Math.max(dur, 0); } }
   stun(q: Player, dur: number) { q.stunT = Math.max(q.stunT, dur); if (q.dash > 0) q.dash = 0; q.useT = 0; }
@@ -704,7 +711,7 @@ export class World {
     const d = dist2(p.x, p.z, q.x, q.z);
     if (this.hidden(q, d)) return false;
     const a: V3 = { x: p.x, y: p.y + ANIMALS[p.animal].eye, z: p.z }, h = ANIMALS[q.animal].h;
-    const c: V3 = { x: q.x, y: q.y + h * 0.9 + (q.rear > 0 ? 0.4 : 0), z: q.z };
+    const c: V3 = { x: q.x, y: q.y + h * 0.9 + (this.up(q) ? 0.4 : 0), z: q.z };
     if (this.zones.length && this.fogged(a, c)) return false;
     return this.space.clear(a, c) || this.space.clear(a, { x: q.x, y: q.y + h * 0.35, z: q.z });
   }

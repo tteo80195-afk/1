@@ -29,6 +29,17 @@ export class Audio {
       case 'atk:porcupine': for (let i = 0; i < 4; i++) this.noise(o, t + i * 0.013, 0.07, 3000 * r, 1200, 4, 0.5); this.tone(o, t, 0.12, 260 * r, 90, 0.4, 'triangle'); break;
       case 'atk:chameleon': this.tone(o, t, 0.1, 280 * r, 1100, 0.3, 'triangle'); this.noise(o, t + 0.07, 0.06, 1800, 700, 2, 0.6); break;
       case 'atk:frog': this.tone(o, t, 0.13, 340 * r, 760 * r, 0.4); this.tone(o, t + 0.05, 0.08, 800, 300, 0.16); break;
+      // pataikymo „parašas“ pagal puolusį gyvūną; bendras smūgio svoris skamba kartu
+      case 'imp:lion': this.noise(o, t, 0.1, 2400 * r, 700, 1.6, 0.5); this.noise(o, t + 0.035, 0.08, 1900 * r, 600, 1.6, 0.4); break;
+      case 'imp:cobra': this.noise(o, t, 0.12, 5200 * r, 2400, 2, 0.4); this.tone(o, t + 0.03, 0.09, 620 * r, 240, 0.22); break;
+      case 'imp:anaconda': this.noise(o, t, 0.16, 700 * r, 180, 1, 0.7); this.tone(o, t, 0.16, 190 * r, 70, 0.4, 'square'); break;
+      case 'imp:bear': this.tone(o, t, 0.24, 96 * r, 44, 0.9); this.noise(o, t, 0.16, 520 * r, 140, 0.7, 0.7, 'lowpass'); break;
+      case 'imp:eagle': this.noise(o, t, 0.07, 3800 * r, 1500, 2.6, 0.5); break;
+      case 'imp:porcupine': for (let i = 0; i < 3; i++) this.tone(o, t + i * 0.018, 0.05, (1500 + i * 260) * r, 700, 0.2, 'triangle'); break;
+      case 'imp:rhino': this.tone(o, t, 0.18, 150 * r, 58, 0.8, 'triangle'); this.noise(o, t, 0.07, 2000 * r, 500, 1.4, 0.6); break;
+      case 'imp:chameleon': this.noise(o, t, 0.09, 1200 * r, 320, 1, 0.55); this.tone(o, t, 0.08, 420 * r, 150, 0.35); break;
+      case 'imp:frog': this.tone(o, t, 0.11, 520 * r, 180, 0.45); this.noise(o, t + 0.02, 0.08, 900, 300, 1, 0.4); break;
+      case 'imp:mole': this.noise(o, t, 0.06, 2600 * r, 1000, 1.8, 0.5); this.noise(o, t + 0.045, 0.06, 2200 * r, 800, 1.8, 0.45); break;
       case 'hit': this.noise(o, t, 0.07, 1800 * r, 600, 1.2, 0.8); this.tone(o, t, 0.08, 320 * r, 150, 0.45, 'triangle'); break;
       case 'hitM': this.noise(o, t, 0.08, 1500 * r, 450, 1.1, 0.8); this.tone(o, t, 0.14, 140 * r, 90, 0.8, 'triangle', 0.003); break;
       case 'hitH': this.noise(o, t, 0.09, 1200 * r, 260, 0.9, 1, 'bandpass', 0.002); this.tone(o, t, 0.2, 130 * r, 62, 1, 'sine', 0.003); this.noise(o, t + 0.03, 0.25, 420, 110, 0.6, 0.45, 'lowpass'); break;

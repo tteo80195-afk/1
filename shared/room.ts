@@ -2,15 +2,15 @@ import type { Limit } from './filtras.ts';
 import { ANIMAL_IDS, ANIMALS, ENERGY, type AnimalId } from './animals.ts';
 import { Bots, SKILLS } from './bots.ts';
 import { CAM } from './camera.ts';
-import { MAPS } from './maps/index.ts';
-import { dirOf, dist2, DT, NET, rng, TICK, ticks, type Rng } from './math.ts';
+import { MAP_IDS } from './maps/index.ts';
+import { dirOf, dist2, DT, NET, rng, TICK, ticks, wrap, type Rng } from './math.ts';
 import { noInput, type Input } from './movement.ts';
 import { packPlayer, packSelf } from './protocol.ts';
 import { Lesson } from './pamoka.ts';
 import { World, type Mode, type Player } from './world.ts';
 
 /** Ryšys su žaidėju: tikras WebSocket serveryje arba tiesioginis kvietimas naršyklėje. */
-export interface Conn { up(): boolean; send(m: unknown): void }
+export interface Conn { up(): boolean; send(m: unknown): void; kill?(): void }
 type Timer = ReturnType<typeof setTimeout>;
 /** Vietinio ar bandomojo žaidimo parinktys. */
 export interface RoomOpts { seed?: number; bots?: number; buyTime?: number; local?: boolean }
@@ -46,34 +46,41 @@ export class Room {
   private taken(c: Client, a: AnimalId) { return this.mode === 'classic' || this.mode === 'quick' ? this.clients.some((q) => q !== c && q.team === c.team && q.animal === a) : false; }
   leave(c: Client) {
     this.clients = this.clients.filter((q) => q !== c); c.room = null;
-    if (this.w) { const p = this.w.get(c.id); if (p) { p.on = true; p.bot = true; p.name = p.name + ' (botas)'; this.bots!.addBot(p, SKILLS[this.diff]); } }
+    if (this.w) { const p = this.w.get(c.id); if (p) { this.rename(p, Math.min(-100, ...this.w.players.map((q) => q.id)) - 1); p.on = true; p.bot = true; p.name = p.name + ' (botas)'; this.bots!.addBot(p, SKILLS[this.diff]); this.roster(); } }
     if (this.host === c.id) this.host = this.clients[0]?.id ?? -1;
     if (!this.clients.length) return this.close();
     if (this.state === 'lobby') this.lobby();
   }
+  /** Kūnas keičia šeimininką: naujas numeris visur, kur jis minimas. */
+  private rename(p: Player, id: number) {
+    const w = this.w!, was = p.id; this.bots!.removeBot(was); w.byId.delete(was); if (w.egg.by === was) w.egg.by = id;
+    for (const z of w.zones) if (z.by === was) z.by = id; for (const q of w.proj) if (q.by === was) q.by = id;
+    for (const q of w.players) { if (q.coilBy === was) q.coilBy = id; if (q.coilTo === was) q.coilTo = id; for (const m of [q.hurt, q.hurtBy]) { const v = m.get(was); if (v !== undefined) { m.delete(was); m.set(id, v); } } }
+    p.id = id; w.byId.set(id, p);
+  }
   /** Ryšys nutrūko – kūną laikinai valdo botas. */
   drop(c: Client) { c.ws = null; c.lost = Date.now(); const p = this.w?.get(c.id); if (this.state === 'lobby') return this.leave(c); if (p) { p.on = false; this.bots!.addBot(p, SKILLS[this.diff]); } }
-  back(c: Client) { const p = this.w?.get(c.id); c.lost = 0; c.queue = []; c.credit = 0; if (p) { p.on = true; this.bots!.removeBot(c.id); } this.sendStart(c); }
+  back(c: Client) { const p = this.w?.get(c.id); c.lost = 0; c.ack = 0; c.queue = []; c.credit = 0; if (p) { p.on = true; this.bots!.removeBot(c.id); } this.sendStart(c); }
   pick(c: Client, a: AnimalId, skin: number) {
-    if (!ANIMALS[a]) return;
+    if (typeof a !== 'string' || !Object.hasOwn(ANIMALS, a)) return;
     if (this.state === 'play') { // poligone galima keisti gyvūną bet kada; greitame režime – atgimstant
-      const p = this.w!.get(c.id); if (!p || this.mode === 'classic' || (this.mode === 'quick' && this.w!.players.some((q) => q !== p && q.team === p.team && q.animal === a))) return;
-      c.animal = a; c.skin = skin; p.skin = skin;
-      if (p.animal !== a) { p.animal = a; p.ultMax = ENERGY.max; p.ult = 0; if (this.mode === 'range') p.ult = p.ultMax; this.w!.spawn(p); }
+      const p = this.w!.get(c.id); if (!p || this.mode === 'classic' || (this.mode === 'quick' && this.w!.players.some((q) => q !== p && q.team === p.team && (q.next?.a ?? q.animal) === a))) return;
+      c.animal = a; c.skin = skin; if (this.mode === 'quick') { p.next = { a, skin }; return; } p.skin = skin;
+      if (p.animal !== a) { this.w!.clearOf(p); p.animal = a; p.ultMax = ENERGY.max; p.ult = 0; if (this.mode === 'range') p.ult = p.ultMax; this.w!.spawn(p); }
       this.roster(); return;
     }
     if (this.taken(c, a)) return send(c, { t: 'err', m: 'taken' });
     c.animal = a; c.skin = skin; this.lobby();
   }
   setTeam(c: Client, t: 0 | 1) { if (this.state !== 'lobby' || this.clients.filter((q) => q.team === t && q !== c).length >= 5) return; c.team = t; if (c.animal && this.taken(c, c.animal)) c.animal = null; c.ready = false; this.lobby(); }
-  setReady(c: Client, v: boolean) { c.ready = v && !!c.animal; this.lobby(); if (this.clients.every((q) => q.ready)) this.startIn = Math.min(this.startIn < 0 ? 99 : this.startIn, 3); else if (!this.open) this.startIn = -1; }
-  config(c: Client, m: { map?: string; diff?: number; mode?: Mode }) { if (c.id !== this.host || this.state !== 'lobby') return; if (m.map && MAPS[m.map] && m.map !== 'range' && m.map !== 'pamoka') this.map = m.map; if (m.diff !== undefined && SKILLS[m.diff]) this.diff = m.diff; if (m.mode === 'classic' || m.mode === 'quick') this.mode = m.mode; this.lobby(); }
+  setReady(c: Client, v: boolean) { if (this.state !== 'lobby') return; c.ready = v && !!c.animal; this.lobby(); if (this.clients.every((q) => q.ready)) this.startIn = Math.min(this.startIn < 0 ? 99 : this.startIn, 3); else if (!this.open) this.startIn = -1; }
+  config(c: Client, m: { map?: string; diff?: number; mode?: Mode }) { if (c.id !== this.host || this.state !== 'lobby') return; if (typeof m.map === 'string' && MAP_IDS.includes(m.map)) this.map = m.map; if (m.diff === 0 || m.diff === 1 || m.diff === 2) this.diff = m.diff; if (m.mode === 'classic' || m.mode === 'quick') this.mode = m.mode; this.lobby(); }
   private countdown() {
     if (this.state !== 'lobby') return;
-    if (this.startIn > 0) { this.startIn--; this.lobby(); if (this.startIn === 0) this.start(); }
+    if (this.startIn > 0) { this.startIn--; this.lobby(); if (this.startIn === 0) try { this.start(); } catch (e) { return this.fail(e); } }
     for (const c of this.clients) if (c.lost && Date.now() - c.lost > 60000) this.leave(c);
   }
-  lobby() { for (const c of this.clients) send(c, { t: 'lobby', code: this.code, mode: this.mode, map: this.map, diff: this.diff, open: this.open, host: this.host, you: c.id, in: this.startIn, p: this.clients.map((q) => ({ id: q.id, name: q.name, team: q.team, animal: q.animal, skin: q.skin, ready: q.ready })) }); }
+  lobby() { if (this.state !== 'lobby') return; for (const c of this.clients) send(c, { t: 'lobby', code: this.code, mode: this.mode, map: this.map, diff: this.diff, open: this.open, host: this.host, you: c.id, in: this.startIn, p: this.clients.map((q) => ({ id: q.id, name: q.name, team: q.team, animal: q.animal, skin: q.skin, ready: q.ready })) }); }
 
   // ------------------------------------------------------------ mačas
   start() {
@@ -103,10 +110,7 @@ export class Room {
   private midJoin(c: Client) { // užima boto vietą
     const w = this.w!; const bot = w.players.find((p) => p.bot && p.team === c.team) ?? w.players.find((p) => p.bot);
     if (!bot) { this.sendStart(c); return; }
-    this.bots!.removeBot(bot.id); w.byId.delete(bot.id);
-    if (w.egg.by === bot.id) w.egg.by = c.id;
-    for (const z of w.zones) if (z.by === bot.id) z.by = c.id; for (const q of w.proj) if (q.by === bot.id) q.by = c.id;
-    bot.id = c.id; bot.name = c.name; bot.bot = false; c.team = bot.team; c.animal = bot.animal; c.skin = bot.skin; w.byId.set(c.id, bot);
+    this.rename(bot, c.id); bot.name = c.name; bot.bot = false; c.team = bot.team; c.animal = bot.animal; c.skin = bot.skin;
     this.sendStart(c); this.roster();
   }
   private rosterMsg() { const w = this.w!; return w.players.map((p) => ({ id: p.id, name: p.name, team: p.team, animal: p.animal, skin: p.skin, bot: p.bot ? 1 : 0 })); }
@@ -131,7 +135,7 @@ export class Room {
     if (a.length !== 7 || a.some((v) => typeof v !== 'number' || !Number.isFinite(v))) return;
     const [seq, b, mx, mz, yaw, pitch, rt] = a; if (seq <= c.ack || (c.queue.length && seq <= c.queue[c.queue.length - 1].seq)) return;
     if (c.queue.length > 40) c.queue.shift();
-    c.queue.push({ seq, b: b & 255, mx: Math.max(-1, Math.min(1, mx)), mz: Math.max(-1, Math.min(1, mz)), yaw, pitch, rt });
+    c.queue.push({ seq, b: b & 511, mx: Math.max(-1, Math.min(1, mx)), mz: Math.max(-1, Math.min(1, mz)), yaw: wrap(yaw), pitch: Math.max(-1.5, Math.min(1.5, pitch)), rt });
   }
   tick() {
     const t0 = performance.now(), w = this.w!;
@@ -146,7 +150,7 @@ export class Room {
     }
     this.bots!.update();
     if (this.mode === 'range') this.range(w);
-    w.step(); if (this.lesson) { this.lesson.update(); if (this.lesson.dirty) { this.lesson.dirty = false; this.roster(); } }
+    w.step(); if (w.recast) { w.recast = false; this.roster(); } if (this.lesson) { this.lesson.update(); if (this.lesson.dirty) { this.lesson.dirty = false; this.roster(); } }
     if (w.tick % ticks(0.1) === 0) this.visCache.clear();
     if (w.ev.length) { for (const e of w.ev) { this.evq.push(e); if (e.k === 'kill' && (e.by as number) !== e.id) this.slain.set(e.id as number, { by: e.by as number, t: w.tick }); if (this.opts.local) { this.log.push({ tikas: w.tick, ...e }); if (this.log.length > 400) this.log.shift(); } } w.ev = []; }
     if (w.tick % NET === 0) { const ev = this.evq; this.evq = []; const base = this.shared(w); for (const c of this.clients) if (c.ws) this.snap(c, w, ev, base); }

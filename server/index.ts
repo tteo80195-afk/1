@@ -26,9 +26,10 @@ const http = createServer((q, r) => {
 const MAX_CONN = 500, MAX_IP = 40; const ips = new Map<string, number>(); // iš vieno adreso (klasė, šeima) – iki 40 langų
 const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 4096, perMessageDeflate: false });
 wss.on('connection', (ws, q) => {
+  ws.on('error', () => {}); // pirmiausia: net atmesta jungtis gali atsiųsti sugadintą kadrą
   const ip = q.socket.remoteAddress ?? '', had = ips.get(ip) ?? 0; if (wss.clients.size > MAX_CONN || had >= MAX_IP) return ws.close(1013, 'pilna'); ips.set(ip, had + 1);
   let c: Client | null = null, count = 0, alive = true; const rl = setInterval(() => (count = 0), 1000);
-  const conn: Conn = { up: () => ws.readyState === 1 && ws.bufferedAmount < 1 << 20, send: (m) => ws.send(JSON.stringify(m)) };
+  const conn: Conn = { up: () => ws.readyState === 1 && ws.bufferedAmount < 1 << 20, send: (m) => ws.send(JSON.stringify(m)), kill: () => ws.terminate() };
   const hb = setInterval(() => { if (!alive) return ws.terminate(); alive = false; ws.ping(); }, 10000); ws.on('pong', () => (alive = true));
   const hi = setTimeout(() => { if (!c) ws.terminate(); }, 10000); // neprisistačiusius atjungia
   ws.on('message', (raw, bin) => {
@@ -38,6 +39,5 @@ wss.on('connection', (ws, q) => {
     if (c) try { hub.handle(c, m); } catch (e) { console.error('žinutė', m.t, e); }
   });
   ws.on('close', () => { clearInterval(rl); clearInterval(hb); clearTimeout(hi); const n = (ips.get(ip) ?? 1) - 1; if (n > 0) ips.set(ip, n); else ips.delete(ip); if (c) hub.close(c, conn); });
-  ws.on('error', () => {});
 });
 http.listen(PORT, () => console.log(`Laukinis lizdas: http://localhost:${PORT}`));

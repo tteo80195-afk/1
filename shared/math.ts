@@ -6,11 +6,7 @@ export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b
 /** Trukmė žingsniais. */
 export const ticks = (s: number) => Math.round(s * TICK);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const wrap = (a: number) => {
-  while (a > Math.PI) a -= Math.PI * 2;
-  while (a < -Math.PI) a += Math.PI * 2;
-  return a;
-};
+export const wrap = (a: number) => (a >= -Math.PI && a <= Math.PI ? a : a - Math.PI * 2 * Math.round(a / (Math.PI * 2)));
 export const dist2 = (ax: number, az: number, bx: number, bz: number) => Math.sqrt((ax - bx) ** 2 + (az - bz) ** 2);
 export interface V3 { x: number; y: number; z: number }
 export const d3 = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);

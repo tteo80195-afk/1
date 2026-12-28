@@ -35,6 +35,8 @@ export class Space {
   w: number; h: number;
   dyn: Solid[] = [];
   barriers = false;
+  /** Laužytojo taranas: medinės sienos jo nestabdo (serveris jas tuo pat metu sugriauna). */
+  soft = false;
   private mark: Int32Array;
   private stamp = 1;
   private buf: Solid[] = [];
@@ -52,7 +54,7 @@ export class Space {
   }
   /** Ar taškas virš bedugnės. */
   pit(x: number, z: number) { for (const p of this.pits) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return true; return false; }
-  active(s: Solid) { return !s.dead && (s.barrier === undefined || this.barriers); }
+  active(s: Solid) { return !s.dead && !(this.soft && s.kind === 'break') && (s.barrier === undefined || this.barriers); }
 
   /** Kūnai, kurių XZ stačiakampis kertasi su duotuoju. Grąžina bendrą buferį. */
   query(x0: number, z0: number, x1: number, z1: number): Solid[] {

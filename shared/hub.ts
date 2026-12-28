@@ -1,4 +1,4 @@
-import type { AnimalId } from './animals.ts';
+import { ANIMALS, type AnimalId } from './animals.ts';
 import { cleanChat, cleanName, Limit } from './filtras.ts';
 import { skinCode } from './skins.ts';
 import { SKILLS } from './bots.ts';
@@ -22,7 +22,7 @@ export class Hub {
   }
   hello(ws: Conn, m: Record<string, unknown>): Client {
     const old = typeof m.token === 'string' ? this.clients.get(m.token) : undefined;
-    if (old && !old.ws) { old.ws = ws; old.name = cleanName(m.name); send(old, { t: 'hi', v: PROTO, id: old.id, token: old.token, maps: MAP_IDS, back: !!old.room }); if (old.room) old.room.back(old); return old; }
+    if (old && (!old.ws || m.again === true)) { const was = old.ws; old.ws = ws; was?.kill?.(); /* tas pats puslapis grįžo anksčiau, nei serveris pastebėjo dingusį ryšį */ old.name = cleanName(m.name); send(old, { t: 'hi', v: PROTO, id: old.id, token: old.token, maps: MAP_IDS, back: !!old.room }); if (old.room) old.room.back(old); return old; }
     const c: Client = { ws, id: this.nextId++, token: this.token(), name: cleanName(m.name), room: null, team: 0, animal: null, skin: 0, ready: false, queue: [], ack: 0, credit: 0, lost: 0, rate: 0, alive: true, empty: 0, spect: -1 };
     this.clients.set(c.token, c); send(c, { t: 'hi', v: PROTO, id: c.id, token: c.token, maps: MAP_IDS }); return c;
   }
@@ -38,12 +38,12 @@ export class Hub {
       case 'ping': send(c, { t: 'pong', c: m.c }); break;
       case 'name': c.name = cleanName(m.name); r?.lobby(); break;
       case 'play': { // public – ieško atviro kambario; go – iškart pradeda be laukiamojo
-        if (this.rooms.size >= MAX_ROOMS && !this.local) return send(c, { t: 'err', m: 'busy' }); if (r) r.leave(c); const mode: Mode = m.mode === 'quick' ? 'quick' : m.mode === 'range' ? 'range' : 'classic', diff = SKILLS[m.diff as number] ? (m.diff as number) : 1;
+        if (this.rooms.size >= MAX_ROOMS && !this.local) return send(c, { t: 'err', m: 'busy' }); if (r) r.leave(c); const mode: Mode = m.mode === 'quick' ? 'quick' : m.mode === 'range' ? 'range' : 'classic', diff = m.diff === 0 || m.diff === 2 ? m.diff : 1;
         const map = mode === 'range' ? 'range' : m.map === 'pamoka' && this.local ? 'pamoka' : typeof m.map === 'string' && MAP_IDS.includes(m.map) ? m.map : MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)];
         if (m.public) { const f = [...this.rooms.values()].filter((x) => x.open && x.mode === mode && x.clients.length < 10 && (x.state === 'lobby' || x.w?.phase !== 'end')).sort((a, b) => b.clients.length - a.clients.length)[0]; if (f) { f.join(c); break; } }
         const o: RoomOpts = {}; if (this.local) for (const k of ['seed', 'bots', 'buyTime'] as const) if (Number.isFinite(m[k])) o[k] = m[k] as number;
         const room = this.make(mode, map, diff, !!m.public, o); if (m.public) room.startIn = 30;
-        if (map === 'pamoka') { m.animal = 'lion'; m.go = true; o.buyTime = 0; } const fast = mode === 'range' || !!m.go; if (fast) { if (MAPS[map] && typeof m.animal === 'string') c.animal = m.animal as AnimalId; c.skin = skinCode(m.skin); }
+        if (map === 'pamoka') { m.animal = 'lion'; m.go = true; o.buyTime = 0; } const fast = mode === 'range' || !!m.go; if (fast) { if (MAPS[map] && typeof m.animal === 'string' && Object.hasOwn(ANIMALS, m.animal)) c.animal = m.animal as AnimalId; c.skin = skinCode(m.skin); }
         room.join(c, fast); if (fast) room.start(); break;
       }
       case 'join': { const x = this.rooms.get(String(m.code ?? '').toUpperCase()); if (!x) return send(c, { t: 'err', m: 'noroom' }); if (r === x) return; if (r) r.leave(c); if (!x.join(c)) send(c, { t: 'err', m: 'full' }); break; }

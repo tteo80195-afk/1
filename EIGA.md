@@ -7,6 +7,32 @@ Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta�
 - Pamoka: 8 žingsniai, vienas darbas ekrane, pabaigoje – tikras mačas prieš lengvus botus.
 - Žaidimas tinkle per serverį: kambariai, kodai, botai tuščiose vietose, sugrįžimas iš naujo. Išbandyta dviem naršyklėmis.
 
+## Užsakovo eilė (patikra 14:40)
+| Darbas | Būklė | Kaip tikrinau |
+|---|---|---|
+| Balansas ir žemėlapių pusės | @BAL@ | @BALT@ |
+| Kamera ankštumoje, žymeklis su atstumu, takelis pirmus 2 raundus | padaryta | nuotraukos ir automatinis naujokas; takelis grįžta, jei 1,2 s stovi įrėmęs |
+| Bendražygių vardai | padaryta | @VARD@ |
+| Smūgio pojūtis | padaryta | `node e2e/smugis.mjs lion <aplankas>` išsaugo 10 kadrų prieš smūgį ir 10 po jo; kiekvieno gyvūno pataikymas turi savo garsą (ausimis **neišbandyta**) |
+| Pradžiamokslis per 90 s | padaryta | `node e2e/pamoka.mjs`: @PAM@ |
+| Poligonas be laukimo, žalos skaitiklis | padaryta | `node e2e/poligonas.mjs`: @POL@ |
+| Kambarių apsauga | padaryta | `tests/apsauga.test.ts`: vardų ir pokalbio filtras, riba kiekvienai žinučių rūšiai, 4 KB dydžio riba, 40 jungčių iš vieno adreso |
+| Priėmimas: naujokas nuneša kiaušinį per 3 raundus | @NAUJ@ | `node e2e/naujokas.mjs <žemėlapis> <gyvūnas> <sėkla>`: mato tik ekraną, seka rodykles ir žymeklį, nekovoja |
+
+## Užduotys (3 ratas)
+| Nr. | Būklė | Kaip tikrinau | Kas neveikia ar neišbandyta |
+|---|---|---|---|
+| 022 | įgyvendinta | `tests/atsokis.test.ts`: iš 2,7 m reaguodami per 0,2 s visi 8 lengvieji išvengia meškos ir raganosio, per 0,3 s – ne | |
+| 005 | įgyvendinta | išbandžiau po vieną: šilimas 25→20 s, gydymas Lizde (3 ir 4 per s), 17–18 s šilimas, +8 ir +15 % gyvybių. Liko: 20 s, 4 gyvybės per s Lizde, +15 % gyvybių. @KIAU@ | |
+| 001 | @BAL@ | @BALT@ | |
+| 010 | ištaisyta | `node e2e/tinklas.mjs`: piešimas išjungtas, kad matuotume tinklą. RTT 123 ms (prašyta 100 ± 20), pataisų p95 0,00 m, didžiausia 0,79 m (pastūmimas). Atgimimas nebelaikomas paklaida | tikras internetas **neišbandyta** |
+| 012 | iš dalies | jei pirmos 5 s mačo lėtos, kokybė sumažėja pati ir tai parašoma. @SILP@ | tikri kadrai su vaizdo plokšte **neišbandyta** |
+| 020 | įgyvendinta | @GALAS@ | |
+| 021 | @PILN@ | `node e2e/pilnos.mjs`: dvi pilnos rungtynės per „Dar kartą“ | |
+| 023 | įgyvendinta | F laikymas nenutraukiamas puolant; pamokos pradžioje liūtas nebėga; klavišai keičiami nustatymuose; pultelis (`node e2e/pultelis.mjs`, dirbtinis pultelis); priešai pažymėti kita forma, ne tik spalva; kamera prie sienos daro kūną permatomą; kobros gobtas ir storesnė anakonda (`node e2e/siluetai.mjs`) | tikras pultelis rankose **neišbandyta** |
+
+Bandymų metu rasta ir ištaisyta: senas puslapis su atnaujintu serveriu neteisingai suprasdavo būseną ir veikėjas šokinėdavo. Dabar tikrinama protokolo versija ir puslapis persikrauna (`node e2e/versija.mjs`). Kobros galvos pataikymo sfera buvo žemiau matomos galvos; dabar sutampa.
+
 ## Užduotys (atsakymas į 2 ratą)
 | Nr. | Būklė | Kaip tikrinau | Kas neveikia ar neišbandyta |
 |---|---|---|---|

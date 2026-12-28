@@ -254,6 +254,7 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
   if (!jump) p.jumped = false;
 
   // --- perkėlimas dalimis
+  sp.soft = !!a.breaker && p.dash > 0;
   const hgt = bodyHeight(p);
   const dist = hypot(p.vx, p.vz) * dt;
   const n = Math.max(1, Math.ceil(dist / (a.r * 0.6)));
@@ -308,6 +309,7 @@ export function stepBody(p: Body, i: Input, env: Env, dt = DT, h?: Hooks) {
     p.burrow = last ? 0 : p.burrow - dt;
     if (last) { surface(p, env); h?.cast?.(4); }
   }
+  sp.soft = false;
 }
 
 /** Randa artimiausią laisvą vietą išnirti. */

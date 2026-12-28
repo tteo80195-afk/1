@@ -136,7 +136,8 @@ export class Animator {
     const W: THREE.Vector3[] = []; let R = 0;
     for (let i = 0; i < n; i++) {
       const q = P[i], t = P[Math.min(n - 1, i + 1)], s = P[Math.max(0, i - 1)]; let tx = s.x - t.x, tz = s.z - t.z; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const w = wv(i);
-      const u = clamp(1 - i / liftN, 0, 1), e = u * u * (3 - 2 * u), v = new THREE.Vector3(q.x - tz * w, q.y + Y, q.z + tx * w);
+      const u = clamp(1 - i / liftN, 0, 1), e = cobra ? Math.pow(u, 0.85) : u * u * (3 - 2 * u), v = new THREE.Vector3(q.x - tz * w, q.y + Y, q.z + tx * w);
+      if (cobra && i > 0 && i < liftN) { const k = 0.5 * up; v.x += (W[0].x - v.x) * k; v.z += (W[0].z - v.z) * k; } // kaklas stačias, tad gobtas matomas ir iš šono
       v.y += e * H * 1.15; const bk = Math.sin(u * Math.PI) * up * 0.22 - (i === 0 ? 0 : 0); v.x -= cy * (bk + (1 - e) * 0) - cy * e * strike * 0.5; v.z -= sy * bk - sy * e * strike * 0.5;
       if (this.climbA > 0 && i < 2) { v.y += (2 - i) * 0.12 * this.climbA; }
       if (p.coil) R = 0; W.push(v);
@@ -153,7 +154,7 @@ export class Animator {
       const b = this.b('s' + i); b.position.copy(W[i]);
       if (i === 0) { const pt = clamp(p.pitch, -0.8, 0.8) - strike * 0.25 + this.climbA * 1.1; b.rotation.set(0, 0, pt); }
       else { d.copy(W[i - 1]).sub(W[Math.min(n - 1, i + 1)]).normalize(); const ya = Math.atan2(-d.z, d.x) * (cobra ? clamp((i - 1) / 4, 0, 1) : 1), pi = Math.asin(clamp(d.y, -1, 1)); b.rotation.set(0, ya, pi, 'YZX'); }
-      if (cobra && i > 0 && i < 4) b.scale.set(1, 1, 0.42 + this.hood * 1.15); 
+      if (cobra && i > 0 && i < 4) b.scale.set(1, 1 + this.hood * 0.35, 0.42 + this.hood * 1.15); 
     }
     if (cobra) this.b('s0').scale.setScalar(1);
     const j = this.b('jaw'); j.rotation.z = -(strike * 0.8 + (p.dash ? 0.7 : 0) + c * 0.4); void X; void this.q; void R;
