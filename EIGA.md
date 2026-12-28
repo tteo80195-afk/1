@@ -11,7 +11,7 @@ Rašoma sąžiningai: kas tikrinta, parašyta kaip; kas ne – „neišbandyta�
 |---|---|---|---|
 | 000 | įgyvendinta | `grep` nieko neranda; testai `tests/raundas.test.ts`; 40 mačų: vakarai 51,3 % raundų | kiaušiniu baigiasi 20–24 % raundų, reikia ≥ 25 % |
 | 001 | derinama | matuoklis dabar naudoja tuos pačius numerius kaip serveris | naujas judėjimas vėl pakeitė balansą, žr. 008 |
-| 002 | įgyvendinta | Playwright pats žaidė 45 s liūtu ir meška, klaidų konsolėje 0, nuotraukos peržiūrėtos | 3 raundai iš eilės ir ≤ 2 paspaudimai – dar tikrinsiu |
+| 002 | įgyvendinta, grąžinti punktai pataisyti | `node e2e/ekranai.mjs <aplankas> 1440 900` ir `960 540`: 10 ekranų, visus peržiūrėjau. Mirties kortelėje gautos žalos sąrašas pagal gebėjimą ir priešą; mažame lange sąsaja mažėja proporcingai; meniu gyvūnas visada laisvoje vietoje | 3 raundai iš eilės naršyklėje – tikrinama |
 | 003 | įgyvendinta | `npm test` (`tests/judejimas.test.ts`): kiekviena pora skiriasi ≥ 3 iš 6 dydžių ≥ 25 %; 60 s atsitiktinės įvesties 3 žemėlapiuose × 10 gyvūnų | lentelė: `RODYK=1 npx vitest run tests/judejimas.test.ts` |
 | 004 | įgyvendinta | `node e2e/smugis.mjs lion` (ir bear, eagle) matuoja kas 16 ms: blyksnis ir ženklas tame pačiame kadre, kameros pikas ≤ 48 ms, nulis iki 290 ms | garsai girdėti ausimi **neišbandyta**; priešo paprastos atakos užmojis tik animacijoje |
 | 005 | iš dalies | mediana 32 s | tikslas 35–65 s |
