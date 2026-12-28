@@ -66,7 +66,7 @@ export class Game {
   private reconcile(a: number[], ack: number) {
     const p = this.pred, ox = p.x, oy = p.y, oz = p.z; this.pending = this.pending.filter((i) => i.seq > ack);
     const yaw = p.yaw, pitch = p.pitch; unpackSelf(a, p); for (const i of this.pending) stepBody(p, i, this.env, DT); if (!this.pending.length) { p.yaw = yaw; p.pitch = pitch; }
-    const ex = ox - p.x, ey = oy - p.y, ez = oz - p.z, d = Math.hypot(ex, ey, ez); if (d > 0.01) this.corr = Math.max(this.corr * 0.98, d); if (d > 5) { this.err.set(0, 0, 0); this.camY = NaN; } else if (d > 0.002) this.err.add(new THREE.Vector3(ex, ey, ez)); if (this.err.length() > 3) this.err.setLength(3);
+    const ex = ox - p.x, ey = oy - p.y, ez = oz - p.z, d = Math.hypot(ex, ey, ez); this.fixes.push(d); if (this.fixes.length > 3000) this.fixes.shift(); if (d > 0.01) this.corr = Math.max(this.corr * 0.98, d); if (d > 5) { this.err.set(0, 0, 0); this.camY = NaN; } else if (d > 0.002) this.err.add(new THREE.Vector3(ex, ey, ez)); if (this.err.length() > 3) this.err.setLength(3);
   }
   addIce(s: Solid) { this.space.dyn.push(s); this.view.addIce(s); }
   private resetWalls() { for (const s of this.map.solids) if (s.kind === 'break') s.dead = false; for (const m of this.view.breaks.values()) m.visible = true; for (const s of this.space.dyn) this.view.removeIce(s.id); this.space.dyn = []; }
@@ -125,7 +125,8 @@ export class Game {
     land: (v) => { if (v > 5) { this.audio.play('land', null, 0.4); this.fx.dust(this.pred.x, this.pred.y, this.pred.z, 8); this.fx.shake = Math.max(this.fx.shake, Math.min(0.2, v * 0.012)); } }, jump: () => this.audio.play('jump', null, 0.4),
   };
   // ------------------------------------------------------------ kadras
-  freeCam: number[] | null = null; took = new Map<string, { by: number; how: string; n: number; c: number }>(); private last3: number[][] = []; joltDeg = 0;
+  /** Suderinimo su serveriu paklaidos (m) – bandymams. */
+  fixes: number[] = []; freeCam: number[] | null = null; took = new Map<string, { by: number; how: string; n: number; c: number }>(); private last3: number[][] = []; joltDeg = 0;
   frame(dt: number) {
     if (this.fall) this.fall.t += dt;
     this.time += dt; this.acc = Math.min(this.acc + dt, 0.25); const me = this.my, alive = !!me && !!(me.f & F.alive); this.renderTick = performance.now() / 1000 * TICK + this.off - this.interp;
