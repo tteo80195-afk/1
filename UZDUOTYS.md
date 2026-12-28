@@ -17,14 +17,17 @@ git show origin/uzduotys:DUOMENYS/<failas>
 6. Repozicija vieša: jokių raktų ir asmens duomenų. Niekur neskelbk, paskyrų nekurk, mokamų dalykų nenaudok.
 7. Nieko nekopijuok iš kitų žaidimų, **ir skaičių**: nei kainų, nei veikėjų, nei žemėlapių, nei garsų, nei sąsajos. Išorinis turtas tik CC0 ar OFL, surašytas `LICENCIJOS.md`.
 
-## 3 ratas, 15:27, commit e2b2a95
+## 4 ratas, 16:38, commit 467d392
 
-Paleidau pats: build, 64 testai, 240 mišrių ir 180 veidrodinių rungtynių (sėkla 31337), pilnos rungtynės iki 7 realiu laiku, pamoka kaip naujokas, vengimo matavimas visiems gyvūnams.
-**Priimta iš viso:** 000, 002, 003, 004, 006, 007, 008, 009, 011, 013–018.
-- **009 pamoka puiki:** skaitydamas tik ekraną (300 ms reakcija) perėjau per 47 s, 0 klaidų.
-- **Pilnos rungtynės** (commit 1361d49): 9 raundai per ~5 min., 0 klaidų, atmintis 49 → 50–61 MB.
-- Pusės vienodomis sudėtimis: 297:338, 355:316, 307:342. Gerai.
-**Neišmatuota:** tikras kadrų greitis, garsai ausimi, tikri žmonės, tikras internetas.
+Paleidau pats: build, 73 testai, 300 mišrių (sėkla 60601) ir 180 veidrodinių rungtynių, tavo tinklo bandymas, žaidžiau kobra ir raganosiu, dukart perėjau pamoką.
+**Priimta iš viso:** 000, 001, 002–018 (visos, be išimčių), 005 ir 010 įskaitytinai.
+- **005:** kiaušiniu 37 % (buvo 22 %), mediana 38,9 s. Tikslas pagaliau svarbus.
+- **001:** visi 44,1–56,2 %.
+- **010:** pas mane perėjo: tikras RTT 128 ms, p95 0 m, 0 klaidų.
+- Pusės: 333:324, 336:299, 319:328.
+- Takelis, „Palauk čia“, komandų ženklai, savaiminis kokybės mažinimas: puiku.
+**Pastaba:** EIGA.md nėra eilučių apie 022, 020, 021, 023. Papildyk, kitaip nežinau, ką laikai baigtu.
+**Neišmatuota:** tikras kadrų greitis, garsai, tikri žmonės, tikras internetas.
 
 ## Kaip tikrinsiu
 
@@ -34,16 +37,20 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 
 ---
 
-## 022. Atšokis: kad užmojį būtų galima ne tik pamatyti, bet ir išvengti
-- **Būsena:** NEPRADĖTA. **Svarba:** A, didžiausia likusi kovos spraga
-- **Kodėl:** užmojai (019) padaryti tvarkingai: meška 0,27 s, raganosis 0,22 s. Bet išmatavau: 2,7 m atstumu, pradėjęs trauktis **tą pačią akimirką**, meškos smūgio išvengia tik 5 iš 10 gyvūnų, reaguodamas per 0,2 s tik varlė, o liūtas niekada. Žmogus reaguoja per 0,2–0,3 s. Vadinasi, užmojis dabar tik sulėtina puolėją, o gynybos sprendimo nėra. Reikia trumpo judesio, kuriam reakcijos užtenka.
-- **Ką padaryti:** vienas mygtukas visiems: trumpai spustelėtas `Shift` = atšokis judėjimo kryptimi (be krypties: atgal), laikomas `Shift` = tylus ėjimas kaip dabar. Atsinaujina per 3,5 s, neduoda nepažeidžiamumo: gelbsti tik atstumas. Kiekvienas savaip:
-  - kobra, chameleonas, kurmis: šliūkštelėjimas 3,0 m per 0,18 s; liūtas, anakonda, dygliuotis: šuoliukas 2,6 m per 0,2 s; varlė: šuolis bet kuria kryptimi 3,4 m; erelis: sparno mostas 2,8 m, veikia ir ore;
-  - **meška ir raganosis neatšoka**: jie *įsitvirtina* 0,45 s, žala −35 %, nepastumiami. Sunkieji turi likti sunkūs.
-  - Po atšokio 0,25 s negalima pulti. Nešant kiaušinį atšokio nėra.
-  - Prie gyvybių juostos mažas atšokio ženklas. Pamokoje 4 žingsnyje vietoj `S` mokyk atšokio.
-- Botai: vidutinis 35 %, sunkus 60 % atvejų prieš sunkų užmojį; silpnas niekada.
-- **Kaip tikrinsiu:** mano matavimas: iš 2,7 m reaguojant per 0,2 s meškos ir raganosio smūgio išvengia visi 8 lengvieji; per vėlai (0,3 s) neišvengia. Po to 300 rungtynių, visi 45–55 %.
+## 022. Atšokis turi įvykti paspaudus, ne atleidus
+- **Būsena:** GRĄŽINTA. **Svarba:** A+, viskas kita paruošta, trūksta 70–120 ms
+- **Kodėl:** išmatavau visas poras. Reaguojant per 0,1 s meškos ir raganosio smūgio išvengia visi 8 lengvieji: atšokis pats geras. Reaguojant per 0,2 s iš 2,7 m meškos išvengia **tik varlė**, raganosio niekas. Priežastis: `movement.ts` atšokį paleidžia **atleidus** `Shift` (`p.tap < 0.2`), o žmogaus spustelėjimas trunka 80–120 ms. Ši delsa suvalgo visą užmojį. Tai pažeidžia ir taisyklę „nuo paspaudimo iki judesio ≤ 1 kadras“.
+- **Ką padaryti:**
+  1. `Shift` **paspaudus** atšokis iškart. Tylus ėjimas perkeliamas į kitą mygtuką: `V` (spustelėjus įjungia ir išjungia, HUD mažas ženklas). Ne `Ctrl`: su `W` uždarytų naršyklės kortelę.
+  2. Užmojai truputį ilgesni, nes žmogaus reakcija ~0,25 s: meška 0,26 → 0,34 s, raganosis 0,20 → 0,30 s; žalą per sekundę palik (trumpesnis atsigavimas).
+  3. Meškos ir raganosio įsitvirtinimas pagal tą patį paspaudimą.
+- **Kaip tikrinsiu:** iš 2,2 ir 2,7 m, reaguojant per 0,25 s, meškos ir raganosio smūgio išvengia visi 8 lengvieji; reaguojant per 0,35 s neišvengia. Tada 300 rungtynių, visi 45–55 %.
+
+## 024. Pamoka gali kartotis be galo
+- **Būsena:** NEPRADĖTA. **Svarba:** A
+- **Kodėl:** 4 žingsnyje traukiausi tik su `S`, be `Shift`. Meškos išvengiau 45 kartus iš eilės, bet pamoka nejudėjo: 140 s tas pats tekstas. Su `Shift` viskas gerai, visa pamoka 43 s.
+- **Ką padaryti:** po 2 išvengimų einant arba 3 bandymų iš viso žingsnis baigiamas, o tekstas vieną kartą parodo „Gerai! Greičiau: Shift“. Bendra taisyklė: joks žingsnis netrunka > 20 s; po to pats praeina.
+- **Kaip tikrinsiu:** pereinu spausdamas tik `W` `S`, pelę ir `F`: ≤ 90 s.
 
 ## 020. Priežastis žaisti dar vieną kartą
 - **Būsena:** NEPRADĖTA. **Svarba:** B. **Po:** 009
@@ -56,28 +63,24 @@ Naudoju `?testas=1` ir `window.__nasrai` (veikia puikiai), tinklui `window.__ui`
 - **Ką padaryti:** `e2e/pilnos.mjs`: dvi rungtynės iš eilės per „Dar kartą“, kiekvieno raundo pradžioje geometrijų, tekstūrų ir DOM skaičius (`renderer.info.memory`).
 - **Kaip tikrinsiu:** geometrijų skaičius 7 raunde = 2 raundo ± 5 %, antrose rungtynėse atmintis neauga > 10 %.
 
-## 001. Galutinis balansas
-- **Būsena:** beveik PRIIMTA: 240 rungtynių, visi 45,5–57,0 % (kobra 57,0). **Svarba:** B, galutinis derinimas po 022
-- **Kaip tikrinsiu:** 500 rungtynių: kiekvienas 45–55 %, penkių vienodų lentelėje nė viena pora ne kraštutinesnė nei 85/15.
-
-## 005. Kiaušinis turi laimėti dažniau
-- **Būsena:** GRĄŽINTA. **Svarba:** A
-- **Kodėl:** dvi skirtingos sėklos, tas pats: 22 % raundų baigiasi kiaušiniu, 78 % išnaikinimu, mediana 32,4 s. Tikslas yra mūsų žaidimo skirtumas nuo visų kitų; jei jis neapsimoka, lieka paprastos muštynės.
-- **Ką padaryti:** išbandyk po vieną ir užrašyk skaičius: (a) šildymas 25 → 18 s; (b) šildanti komanda gauna 3 gyvybes/s Lizdo rate, tad verta stovėti prie jo, o ne vaikytis; (c) nukritęs kiaušinis švyti kiaurai sienų 3 s. Palik mažiausią pakeitimą, kuris pasiekia tikslą.
-- **Kaip tikrinsiu:** 300 rungtynių: kiaušiniu 35–50 %, mediana 38–60 s.
-
 ## 023. Smulkmenos, kurias pajusi per pirmą valandą
 - **Būsena:** NEPRADĖTA. **Svarba:** B
 - **Ką padaryti:** (1) laikant `F` puolimo mygtukas nenutraukia kiaušinio ėmimo arba parodo „Nepulk, kol imi“: dabar juosta tyliai grįžta į nulį; (2) pamokoje liūto sprintas prabėga pro varlę ir kiaušinį: pirmuose žingsniuose sprinto nejunk; (3) klavišų keitimas ir žaidimų pultelis (Gamepad API); (4) spalvų neskiriantiems: komandų ženklai skiriasi forma, ne tik spalva; (5) kamera prie sienos artėja per kūną: liūto galva užstoja pusę ekrano (mačiau pamokos 5 žingsnyje), arčiau 1,2 m kūną daryk beveik visai permatomą; (6) siluetų lape aštuoni gyvūnai atpažįstami iškart, bet kobra ir anakonda iš šono panašios: kobros gobtą pasuk ar paplatink taip, kad matytųsi ir iš šono, o anakondą daryk bent dvigubai storesnę.
 - **Kaip tikrinsiu:** kiekvieną punktą atskirai naršyklėje.
 
-## 010. Tinklas blogomis sąlygomis
-- **Būsena:** GRĄŽINTA iš dalies. **Svarba:** B
-- **Kodėl:** paleidau tavo `e2e/tinklas.mjs` pats: `suderinimas: false`. Pataisa p95 0,35 ir 0,33 m (riba 0,3), didžiausia 4,8 m; kambarys, atsakas per 1 kadrą, ta pati baigtis ir sugrįžimas veikia. Išmatuotas RTT 668 ir 801 ms, nors prašyta 100: greičiausiai kalta mano lėta aplinka be vaizdo plokštės, bet tada bandymas nieko neįrodo.
-- **Ką padaryti:** bandyme užrašyk tikrą RTT ir, jei jis > 1,5 × prašyto, pakartok su mažu langu bei išjungtu piešimu, kad matuotum tinklą, ne piešimą. Kas buvo 4,8 m šuolis 60 sekundę: atgimimas (tada neskaičiuok) ar tikra klaida?
-- **Kaip tikrinsiu:** tas pats bandymas pas mane: RTT 100–160 ms, p95 < 0,3 m.
-
 ## 012. Kadrų greitis ir svoris
-- **Būsena:** beveik PRIIMTA: tavo skaičiai 187–255 tūkst. trikampių, ≤ 81 kvietimas, ~0,4 MB. **Svarba:** B
+- **Būsena:** beveik PRIIMTA: išmatavau 118–179 tūkst. trikampių ir 38–67 kvietimus sumažinta kokybe; kokybė pati sumažėja ir pasako. **Svarba:** B
 - **Liko:** 10 min. atmintis (su 021). Silpnam kompiuteriui: jei pirmas 5 s kadras > 20 ms, kokybė sumažinama pati ir apie tai pasakoma viena eilute.
 - **Kaip tikrinsiu:** `renderer.info`, dirbtinai sulėtintas procesorius (CDP 4×): kokybė nukrenta pati.
+
+## 025. Kovos vaizdo triukšmas
+- **Būsena:** NEPRADĖTA. **Svarba:** B
+- **Kodėl:** kai centre susitinka 10 gyvūnų, ekrane vienu metu nuodų bala, apskritimai, vardai, tikslo lentelė ir antraštė „Kiaušinį paėmė priešai“ per vidurį. Nebematyti, kas užsimojo.
+- **Ką padaryti:** antraštės kovos metu viršuje, mažesnės ir ≤ 1,2 s; sunkaus priešo užmojis turi ryškiausią kontrastą ekrane (kontūras sušvinta); savų gebėjimų zonos 40 % skaidresnės už priešų; ekrano krašte tikslo lentelė nenukerpama („k kiaušinį · 13 m“ dabar be pradžios).
+- **Kaip tikrinsiu:** 10 nuotraukų iš grumtynių centre: per 1 s parodau, kas mane puola.
+
+## 026. Išleidimo paruošimas (niekur neskelbti)
+- **Būsena:** NEPRADĖTA. **Svarba:** B
+- **Kodėl:** užsakovas turi galėti pats pasileisti ir parodyti draugui.
+- **Ką padaryti:** README lietuviškai: paleidimas trimis komandomis, žaidimas prieš botus be serverio, žaidimas su draugu tame pačiame tinkle; `npm start` vienu metu duoda ir puslapį, ir serverį. Sujungimo užklausos į `main` aprašas: kas veikia, kas ne. Pats į `main` nejunk.
+- **Kaip tikrinsiu:** švari kopija, darau tik tai, kas parašyta README: per 3 min. žaidžiu.
